@@ -1,6 +1,13 @@
 import { createGame } from "./game/createGame.js";
-const g = createGame([
-  { id: "1", name: "A" }, { id: "2", name: "B" }, { id: "3", name: "C" },
-  { id: "4", name: "D" }, { id: "5", name: "E" },
+import { startGame } from "./game/startGame.js";
+
+const lobby = createGame([
+  { id: "1", name: "A" },
+  { id: "2", name: "B" },
+  { id: "3", name: "C" },
+  { id: "4", name: "D" },
+  { id: "5", name: "E" },
 ]);
-console.log(g.phase, g.players.length);
+const started = startGame(lobby);
+console.log(started.phase);
+console.log(started.players.map((p) => `${p.name}:${p.role}/${p.team}`).join(", "));
