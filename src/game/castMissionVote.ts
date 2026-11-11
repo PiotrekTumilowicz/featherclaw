@@ -39,8 +39,7 @@ export function castMissionVote(
     return { ...state, missionVotes, missionResults, phase: "ended", winner: "evil" };
   }
   if (successes >= 3) {
-    // Assassin phase later; for now good wins immediately
-    return { ...state, missionVotes, missionResults, phase: "ended", winner: "good" };
+    return { ...state, missionVotes, missionResults, phase: "assassin" };
   }
 
   const leaderIndex = (state.leaderIndex + 1) % state.players.length;
