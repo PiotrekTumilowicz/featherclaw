@@ -7,6 +7,8 @@ import { visionFor } from "./game/vision.js";
 import { proposeTeam } from "./game/proposeTeam.js";
 import { castTeamVote } from "./game/castTeamVote.js";
 import { missionSize } from "./game/missionSize.js";
+import { castMissionVote } from "./game/castMissionVote.js";
+import { assassinGuess } from "./game/assassinGuess.js";
 import type { GameState, PlayerId } from "./game/types.js";
 
 type ClientMsg =
@@ -14,7 +16,9 @@ type ClientMsg =
   | { type: "join"; roomId: string; name: string }
   | { type: "start" }
   | { type: "propose"; team: string[] }
-  | { type: "team_vote"; vote: "approve" | "reject" };
+  | { type: "team_vote"; vote: "approve" | "reject" }
+  | { type: "mission_vote"; vote: "success" | "fail" }
+  | { type: "assassin_guess"; targetId: string };
 
 type Seat = { id: PlayerId; name: string; socket: WebSocket };
 
@@ -157,7 +161,12 @@ wss.on("connection", (socket) => {
         });
       }
     }
-    if (msg.type === "propose" || msg.type === "team_vote") {
+    if (
+        msg.type === "propose" ||
+        msg.type === "team_vote" ||
+        msg.type === "mission_vote" ||
+        msg.type === "assassin_guess"
+      ) {
         if (!myRoomId || !myId) {
           send(socket, { type: "error", message: "najpierw create/join" });
           return;
@@ -170,8 +179,12 @@ wss.on("connection", (socket) => {
         try {
           if (msg.type === "propose") {
             room.game = proposeTeam(room.game, myId, msg.team);
-          } else {
+          } else if (msg.type === "team_vote") {
             room.game = castTeamVote(room.game, myId, msg.vote);
+          } else if (msg.type === "mission_vote") {
+            room.game = castMissionVote(room.game, myId, msg.vote);
+          } else {
+            room.game = assassinGuess(room.game, myId, msg.targetId);
           }
           pushToRoom(room);
         } catch (e) {
