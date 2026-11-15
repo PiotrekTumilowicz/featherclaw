@@ -4,12 +4,17 @@ import { randomBytes } from "node:crypto";
 import { createGame } from "./game/createGame.js";
 import { startGame } from "./game/startGame.js";
 import { visionFor } from "./game/vision.js";
+import { proposeTeam } from "./game/proposeTeam.js";
+import { castTeamVote } from "./game/castTeamVote.js";
+import { missionSize } from "./game/missionSize.js";
 import type { GameState, PlayerId } from "./game/types.js";
 
 type ClientMsg =
   | { type: "create"; name: string }
   | { type: "join"; roomId: string; name: string }
-  | { type: "start" };
+  | { type: "start" }
+  | { type: "propose"; team: string[] }
+  | { type: "team_vote"; vote: "approve" | "reject" };
 
 type Seat = { id: PlayerId; name: string; socket: WebSocket };
 
@@ -38,6 +43,7 @@ function publicGame(state: GameState) {
     rejectStreak: state.rejectStreak,
     winner: state.winner,
     players: state.players.map((p) => ({ id: p.id, name: p.name })),
+    missionNeed: missionSize(state.players.length, state.missionIndex),
   };
 }
 
@@ -151,6 +157,30 @@ wss.on("connection", (socket) => {
         });
       }
     }
+    if (msg.type === "propose" || msg.type === "team_vote") {
+        if (!myRoomId || !myId) {
+          send(socket, { type: "error", message: "najpierw create/join" });
+          return;
+        }
+        const room = rooms.get(myRoomId);
+        if (!room?.game) {
+          send(socket, { type: "error", message: "brak gry" });
+          return;
+        }
+        try {
+          if (msg.type === "propose") {
+            room.game = proposeTeam(room.game, myId, msg.team);
+          } else {
+            room.game = castTeamVote(room.game, myId, msg.vote);
+          }
+          pushToRoom(room);
+        } catch (e) {
+          send(socket, {
+            type: "error",
+            message: e instanceof Error ? e.message : "akcja failed",
+          });
+        }
+      }
   });
 
   socket.on("close", () => {
