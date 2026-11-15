@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <title>featherclaw lobby</title>
+  <style>
+    body { font-family: ui-monospace, monospace; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    input, button { font: inherit; margin: 0.25rem 0; }
+    #log { white-space: pre-wrap; background: #111; color: #cfc; padding: 1rem; min-height: 8rem; }
+  </style>
+</head>
+<body>
+  <h1>featherclaw</h1>
+  <p>Lobby (Etap C v0) — ten sam port co WebSocket.</p>
+
+  <label>Nick <input id="name" value="Ala" /></label><br />
+  <button id="create">Stwórz pokój</button><br />
+  <label>Kod pokoju <input id="roomId" placeholder="abc123" /></label>
+  <button id="join">Dołącz</button>
+  <button id="start" disabled>Start gry</button>
+
+  <h2>Log</h2>
+  <div id="log"></div>
+
+  <script>
+    const logEl = document.getElementById("log");
+    const nameEl = document.getElementById("name");
+    const roomEl = document.getElementById("roomId");
+    const startBtn = document.getElementById("start");
+    function log(x) {
+      logEl.textContent += (typeof x === "string" ? x : JSON.stringify(x, null, 2)) + "\n";
+    }
+
+    // WS na ten sam host/port co strona
+    const ws = new WebSocket(`ws://${location.host}`);
+    ws.onopen = () => log("WS połączony");
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      log(msg);
+      if (msg.type === "joined") roomEl.value = msg.roomId;
+      if (msg.type === "joined" || msg.type === "state") startBtn.disabled = false;
+    };
+    ws.onerror = () => log("WS błąd");
+
+    function send(obj) {
+      ws.send(JSON.stringify(obj));
+    }
+
+    document.getElementById("create").onclick = () =>
+      send({ type: "create", name: nameEl.value || "Gracz" });
+    document.getElementById("join").onclick = () =>
+      send({ type: "join", roomId: roomEl.value.trim(), name: nameEl.value || "Gracz" });
+    startBtn.onclick = () => send({ type: "start" });
+  </script>
+</body>
+</html>

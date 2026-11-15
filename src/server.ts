@@ -10,6 +10,12 @@ import { missionSize } from "./game/missionSize.js";
 import { castMissionVote } from "./game/castMissionVote.js";
 import { assassinGuess } from "./game/assassinGuess.js";
 import type { GameState, PlayerId } from "./game/types.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(__dirname, "../public");
+
 
 type ClientMsg =
   | { type: "create"; name: string }
@@ -79,10 +85,30 @@ function pushToRoom(room: Room) {
   }
 }
 
-const server = http.createServer((_req, res) => {
-  res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
-  res.end("featherclaw serwer OK\n");
-});
+const server = http.createServer((req, res) => {
+    const url = req.url === "/" ? "/index.html" : (req.url ?? "/");
+    const filePath = path.join(publicDir, path.normalize(url).replace(/^(\.\.[/\\])+/, ""));
+    if (!filePath.startsWith(publicDir)) {
+      res.writeHead(403);
+      res.end("forbidden");
+      return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("featherclaw — brak pliku (albo idź na /)\n");
+        return;
+      }
+      const ext = path.extname(filePath);
+      const type =
+        ext === ".html" ? "text/html; charset=utf-8" :
+        ext === ".js" ? "text/javascript; charset=utf-8" :
+        ext === ".css" ? "text/css; charset=utf-8" :
+        "application/octet-stream";
+      res.writeHead(200, { "Content-Type": type });
+      res.end(data);
+    });
+  });
 
 const wss = new WebSocketServer({ server });
 
