@@ -126,40 +126,60 @@ wss.on("connection", (socket) => {
     }
 
     if (msg.type === "create") {
-      const roomId = randomBytes(3).toString("hex");
-      const id = randomBytes(4).toString("hex");
-      const room: Room = {
-        id: roomId,
-        hostId: id,
-        seats: [{ id, name: msg.name, socket }],
-        game: null,
-      };
-      rooms.set(roomId, room);
-      myRoomId = roomId;
-      myId = id;
-      send(socket, { type: "joined", roomId, you: { id, name: msg.name } });
-      pushToRoom(room);
-      return;
-    }
-
-    if (msg.type === "join") {
-      const room = rooms.get(msg.roomId);
-      if (!room) {
-        send(socket, { type: "error", message: "brak pokoju" });
+        const nick = msg.name.trim();
+        if (!nick) {
+          send(socket, { type: "error", message: "podaj nick" });
+          return;
+        }
+        const roomId = randomBytes(3).toString("hex");
+        const id = randomBytes(4).toString("hex");
+        const room: Room = {
+          id: roomId,
+          hostId: id,
+          seats: [{ id, name: nick, socket }],
+          game: null,
+        };
+        rooms.set(roomId, room);
+        myRoomId = roomId;
+        myId = id;
+        send(socket, { type: "joined", roomId, you: { id, name: nick } });
+        pushToRoom(room);
         return;
       }
-      if (room.game) {
-        send(socket, { type: "error", message: "gra już trwa" });
+      
+      if (msg.type === "join") {
+        const nick = msg.name.trim();
+        if (!nick) {
+          send(socket, { type: "error", message: "podaj nick" });
+          return;
+        }
+        const room = rooms.get(msg.roomId);
+        if (!room) {
+          send(socket, { type: "error", message: "brak pokoju" });
+          return;
+        }
+        if (room.game) {
+          send(socket, { type: "error", message: "gra już trwa" });
+          return;
+        }
+        const taken = room.seats.some(
+          (s) => s.name.toLowerCase() === nick.toLowerCase(),
+        );
+        if (taken) {
+          send(socket, {
+            type: "error",
+            message: "taki nick już jest w pokoju — wybierz inny",
+          });
+          return;
+        }
+        const id = randomBytes(4).toString("hex");
+        room.seats.push({ id, name: nick, socket });
+        myRoomId = room.id;
+        myId = id;
+        send(socket, { type: "joined", roomId: room.id, you: { id, name: nick } });
+        pushToRoom(room);
         return;
       }
-      const id = randomBytes(4).toString("hex");
-      room.seats.push({ id, name: msg.name, socket });
-      myRoomId = room.id;
-      myId = id;
-      send(socket, { type: "joined", roomId: room.id, you: { id, name: msg.name } });
-      pushToRoom(room);
-      return;
-    }
 
     if (msg.type === "start") {
       if (!myRoomId || !myId) {

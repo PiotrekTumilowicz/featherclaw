@@ -18,6 +18,11 @@
   <label>Kod pokoju <input id="roomId" placeholder="abc123" /></label>
   <button id="join">Dołącz</button>
   <button id="start" disabled>Start gry</button>
+  
+  <h2>Gracze</h2>
+  <ul id="players"></ul>
+  <p id="phase"></p>
+
 
   <h2>Log</h2>
   <div id="log"></div>
@@ -34,11 +39,21 @@
     // WS na ten sam host/port co strona
     const ws = new WebSocket(`ws://${location.host}`);
     ws.onopen = () => log("WS połączony");
+    const playersEl = document.getElementById("players");
+    
+    const phaseEl = document.getElementById("phase");
     ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data);
-      log(msg);
-      if (msg.type === "joined") roomEl.value = msg.roomId;
-      if (msg.type === "joined" || msg.type === "state") startBtn.disabled = false;
+    const msg = JSON.parse(e.data);
+    log(msg);
+    if (msg.type === "joined") roomEl.value = msg.roomId;
+    if (msg.type === "joined" || msg.type === "state") startBtn.disabled = false;
+    if (msg.type === "state") {
+        const list = msg.players || msg.game?.players || [];
+        playersEl.innerHTML = list.map((p) => `<li>${p.name}</li>`).join("");
+        phaseEl.textContent = msg.game
+        ? `faza: ${msg.game.phase}`
+        : "lobby (czekamy na start)";
+    }
     };
     ws.onerror = () => log("WS błąd");
 
