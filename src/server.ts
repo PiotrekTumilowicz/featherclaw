@@ -1,36 +1,72 @@
 import http from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { randomBytes } from "node:crypto";
+import { createGame } from "./game/createGame.js";
+import { startGame } from "./game/startGame.js";
+import { visionFor } from "./game/vision.js";
+import type { GameState, PlayerId } from "./game/types.js";
 
 type ClientMsg =
   | { type: "create"; name: string }
-  | { type: "join"; roomId: string; name: string };
+  | { type: "join"; roomId: string; name: string }
+  | { type: "start" };
+
+type Seat = { id: PlayerId; name: string; socket: WebSocket };
 
 type Room = {
   id: string;
-  players: { name: string; socket: WebSocket }[];
+  hostId: PlayerId;
+  seats: Seat[];
+  game: GameState | null;
 };
 
-// Pamięć procesu — proste na start; SQLite później (Etap D)
 const rooms = new Map<string, Room>();
 
 function send(socket: WebSocket, data: unknown) {
   socket.send(JSON.stringify(data));
 }
 
-function broadcast(room: Room, data: unknown) {
-  const raw = JSON.stringify(data);
-  for (const p of room.players) {
-    if (p.socket.readyState === 1) p.socket.send(raw);
-  }
+function publicGame(state: GameState) {
+  // Bez ról/drużyn — to sekret
+  return {
+    phase: state.phase,
+    leaderIndex: state.leaderIndex,
+    missionIndex: state.missionIndex,
+    proposedTeam: state.proposedTeam,
+    teamVotes: state.teamVotes,
+    missionResults: state.missionResults,
+    rejectStreak: state.rejectStreak,
+    winner: state.winner,
+    players: state.players.map((p) => ({ id: p.id, name: p.name })),
+  };
 }
 
-function publicState(room: Room) {
-  return {
-    type: "state",
-    roomId: room.id,
-    players: room.players.map((p) => p.name),
-  };
+function pushToRoom(room: Room) {
+  for (const seat of room.seats) {
+    if (seat.socket.readyState !== 1) continue;
+    if (!room.game) {
+      send(seat.socket, {
+        type: "state",
+        roomId: room.id,
+        players: room.seats.map((s) => ({ id: s.id, name: s.name })),
+        game: null,
+      });
+      continue;
+    }
+    const me = room.game.players.find((p) => p.id === seat.id);
+    send(seat.socket, {
+      type: "state",
+      roomId: room.id,
+      game: publicGame(room.game),
+      you: {
+        id: seat.id,
+        name: seat.name,
+        role: me?.role,
+        team: me?.team,
+        vision: visionFor(room.game, seat.id),
+      },
+    });
+  }
 }
 
 const server = http.createServer((_req, res) => {
@@ -42,6 +78,7 @@ const wss = new WebSocketServer({ server });
 
 wss.on("connection", (socket) => {
   let myRoomId: string | null = null;
+  let myId: PlayerId | null = null;
 
   socket.on("message", (buf) => {
     let msg: ClientMsg;
@@ -53,12 +90,19 @@ wss.on("connection", (socket) => {
     }
 
     if (msg.type === "create") {
-      const id = randomBytes(3).toString("hex"); // krótki kod pokoju
-      const room: Room = { id, players: [{ name: msg.name, socket }] };
-      rooms.set(id, room);
-      myRoomId = id;
-      send(socket, { type: "joined", roomId: id, you: msg.name });
-      broadcast(room, publicState(room));
+      const roomId = randomBytes(3).toString("hex");
+      const id = randomBytes(4).toString("hex");
+      const room: Room = {
+        id: roomId,
+        hostId: id,
+        seats: [{ id, name: msg.name, socket }],
+        game: null,
+      };
+      rooms.set(roomId, room);
+      myRoomId = roomId;
+      myId = id;
+      send(socket, { type: "joined", roomId, you: { id, name: msg.name } });
+      pushToRoom(room);
       return;
     }
 
@@ -68,10 +112,44 @@ wss.on("connection", (socket) => {
         send(socket, { type: "error", message: "brak pokoju" });
         return;
       }
-      room.players.push({ name: msg.name, socket });
+      if (room.game) {
+        send(socket, { type: "error", message: "gra już trwa" });
+        return;
+      }
+      const id = randomBytes(4).toString("hex");
+      room.seats.push({ id, name: msg.name, socket });
       myRoomId = room.id;
-      send(socket, { type: "joined", roomId: room.id, you: msg.name });
-      broadcast(room, publicState(room));
+      myId = id;
+      send(socket, { type: "joined", roomId: room.id, you: { id, name: msg.name } });
+      pushToRoom(room);
+      return;
+    }
+
+    if (msg.type === "start") {
+      if (!myRoomId || !myId) {
+        send(socket, { type: "error", message: "najpierw create/join" });
+        return;
+      }
+      const room = rooms.get(myRoomId);
+      if (!room) return;
+      if (myId !== room.hostId) {
+        send(socket, { type: "error", message: "tylko host startuje" });
+        return;
+      }
+      try {
+        // createGame wymaga 5–10 graczy — to reguła Avalon z Etapu A
+        let game = createGame(
+          room.seats.map((s) => ({ id: s.id, name: s.name })),
+        );
+        game = startGame(game);
+        room.game = game;
+        pushToRoom(room);
+      } catch (e) {
+        send(socket, {
+          type: "error",
+          message: e instanceof Error ? e.message : "start failed",
+        });
+      }
     }
   });
 
@@ -79,9 +157,9 @@ wss.on("connection", (socket) => {
     if (!myRoomId) return;
     const room = rooms.get(myRoomId);
     if (!room) return;
-    room.players = room.players.filter((p) => p.socket !== socket);
-    if (room.players.length === 0) rooms.delete(myRoomId);
-    else broadcast(room, publicState(room));
+    room.seats = room.seats.filter((s) => s.socket !== socket);
+    if (room.seats.length === 0) rooms.delete(myRoomId);
+    else pushToRoom(room);
   });
 });
 
