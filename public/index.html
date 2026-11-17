@@ -22,7 +22,18 @@
   <h2>Gracze</h2>
   <ul id="players"></ul>
   <p id="phase"></p>
-
+  <section id="youPanel" hidden>
+    <h2>Twoja rola</h2>
+    <p id="youRole"></p>
+    <h3>Vision</h3>
+    <ul id="youVision"></ul>
+  </section>
+  <section id="votePanel" hidden>
+    <h2>Głos na drużynę</h2>
+    <p id="proposedTeam"></p>
+    <button id="approve">Approve</button>
+    <button id="reject">Reject</button>
+  </section>
 
   <h2>Log</h2>
   <div id="log"></div>
@@ -40,8 +51,14 @@
     const ws = new WebSocket(`ws://${location.host}`);
     ws.onopen = () => log("WS połączony");
     const playersEl = document.getElementById("players");
-    
+
     const phaseEl = document.getElementById("phase");
+    const youPanel = document.getElementById("youPanel");
+    const youRoleEl = document.getElementById("youRole");
+    const youVision = document.getElementById("youVision");
+    const votePanel = document.getElementById("votePanel");
+    const proposedTeamEl = document.getElementById("proposedTeam");
+    
     ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     log(msg);
@@ -51,9 +68,32 @@
         const list = msg.players || msg.game?.players || [];
         playersEl.innerHTML = list.map((p) => `<li>${p.name}</li>`).join("");
         phaseEl.textContent = msg.game
-        ? `faza: ${msg.game.phase}`
-        : "lobby (czekamy na start)";
-    }
+            ? `faza: ${msg.game.phase}`
+            : "lobby (czekamy na start)";
+
+        // Prywatne info — tylko Ty to widzisz (push per socket)
+        if (msg.you?.role) {
+            youPanel.hidden = false;
+            youRole.textContent = `${msg.you.role} (${msg.you.team})`;
+            const vision = msg.you.vision || [];
+            youVision.innerHTML = vision.length
+            ? vision.map((v) => `<li>${v.name}: ${v.appearsAs}</li>`).join("")
+            : "<li>(pusto — np. servant)</li>";
+        } else {
+            youPanel.hidden = true;
+        }
+
+        // Głos tylko w team_vote
+        if (msg.game?.phase === "team_vote") {
+            votePanel.hidden = false;
+            const names = (msg.game.players || [])
+            .filter((p) => (msg.game.proposedTeam || []).includes(p.id))
+            .map((p) => p.name);
+            proposedTeamEl.textContent = `Propozycja: ${names.join(", ") || "?"}`;
+        } else {
+            votePanel.hidden = true;
+        }
+        }
     };
     ws.onerror = () => log("WS błąd");
 
@@ -66,6 +106,11 @@
     document.getElementById("join").onclick = () =>
       send({ type: "join", roomId: roomEl.value.trim(), name: nameEl.value || "Gracz" });
     startBtn.onclick = () => send({ type: "start" });
+    
+    document.getElementById("approve").onclick = () =>
+      send({ type: "team_vote", vote: "approve" });
+    document.getElementById("reject").onclick = () =>
+      send({ type: "team_vote", vote: "reject" });
   </script>
 </body>
 </html>
