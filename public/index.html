@@ -1,116 +1,233 @@
 <!DOCTYPE html>
 <html lang="pl">
+
 <head>
-  <meta charset="utf-8" />
-  <title>featherclaw lobby</title>
-  <style>
-    body { font-family: ui-monospace, monospace; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
-    input, button { font: inherit; margin: 0.25rem 0; }
-    #log { white-space: pre-wrap; background: #111; color: #cfc; padding: 1rem; min-height: 8rem; }
-  </style>
+    <meta charset="utf-8" />
+    <title>featherclaw lobby</title>
+    <style>
+        body {
+            font-family: ui-monospace, monospace;
+            max-width: 40rem;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        input,
+        button {
+            font: inherit;
+            margin: 0.25rem 0;
+        } 
+        
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #log {
+            white-space: pre-wrap;
+            background: #111;
+            color: #cfc;
+            padding: 1rem;
+            min-height: 8rem;
+        }
+    </style>
 </head>
+
 <body>
-  <h1>featherclaw</h1>
-  <p>Lobby (Etap C v0) — ten sam port co WebSocket.</p>
+    <h1>featherclaw</h1>
+    <p>Lobby (Etap C v0) — ten sam port co WebSocket.</p>
 
-  <label>Nick <input id="name" value="Ala" /></label><br />
-  <button id="create">Stwórz pokój</button><br />
-  <label>Kod pokoju <input id="roomId" placeholder="abc123" /></label>
-  <button id="join">Dołącz</button>
-  <button id="start" disabled>Start gry</button>
-  
-  <h2>Gracze</h2>
-  <ul id="players"></ul>
-  <p id="phase"></p>
-  <section id="youPanel" hidden>
-    <h2>Twoja rola</h2>
-    <p id="youRole"></p>
-    <h3>Vision</h3>
-    <ul id="youVision"></ul>
-  </section>
-  <section id="votePanel" hidden>
-    <h2>Głos na drużynę</h2>
-    <p id="proposedTeam"></p>
-    <button id="approve">Approve</button>
-    <button id="reject">Reject</button>
-  </section>
+    <label>Nick <input id="name" value="Ala" /></label><br />
+    <button id="create">Stwórz pokój</button><br />
+    <label>Kod pokoju <input id="roomId" placeholder="abc123" /></label>
+    <button id="join">Dołącz</button>
+    <button id="start" disabled>Start gry</button>
 
-  <h2>Log</h2>
-  <div id="log"></div>
+    <h2>Gracze</h2>
+    <ul id="players"></ul>
+    <p id="phase"></p>
+    <section id="youPanel" hidden>
+        <h2>Twoja rola</h2>
+        <p id="youRole"></p>
+        <h3>Vision</h3>
+        <ul id="youVision"></ul>
+    </section>
+    <section id="votePanel" hidden>
+        <h2>Głos na drużynę</h2>
+        <p id="proposedTeam"></p>
+        <button id="approve">Approve</button>
+        <button id="reject">Reject</button>
+    </section>
+    <section id="proposePanel" hidden>
+        <h2>Propozycja drużyny</h2>
+        <p id="proposeHint"></p>
+        <div id="proposeChecks"></div>
+        <button id="proposeBtn">Zaproponuj</button>
+    </section>
+    <section id="missionPanel" hidden>
+        <h2>Misja</h2>
+        <p id="missionHint"></p>
+        <button id="missionSuccess">Success</button>
+        <button id="missionFail">Fail</button>
+    </section>
 
-  <script>
-    const logEl = document.getElementById("log");
-    const nameEl = document.getElementById("name");
-    const roomEl = document.getElementById("roomId");
-    const startBtn = document.getElementById("start");
-    function log(x) {
-      logEl.textContent += (typeof x === "string" ? x : JSON.stringify(x, null, 2)) + "\n";
-    }
+    <h2>Log</h2>
+    <div id="log"></div>
 
-    // WS na ten sam host/port co strona
-    const ws = new WebSocket(`ws://${location.host}`);
-    ws.onopen = () => log("WS połączony");
-    const playersEl = document.getElementById("players");
+    <script>
+        const logEl = document.getElementById("log");
+        const nameEl = document.getElementById("name");
+        const roomEl = document.getElementById("roomId");
+        const startBtn = document.getElementById("start");
+        const approveBtn = document.getElementById("approve");
+        const rejectBtn = document.getElementById("reject");
+        const missionPanel = document.getElementById("missionPanel");
+        const missionHint = document.getElementById("missionHint");
+        const missionSuccessBtn = document.getElementById("missionSuccess");
+        const missionFailBtn = document.getElementById("missionFail");
 
-    const phaseEl = document.getElementById("phase");
-    const youPanel = document.getElementById("youPanel");
-    const youRoleEl = document.getElementById("youRole");
-    const youVision = document.getElementById("youVision");
-    const votePanel = document.getElementById("votePanel");
-    const proposedTeamEl = document.getElementById("proposedTeam");
-    
-    ws.onmessage = (e) => {
-    const msg = JSON.parse(e.data);
-    log(msg);
-    if (msg.type === "joined") roomEl.value = msg.roomId;
-    if (msg.type === "joined" || msg.type === "state") startBtn.disabled = false;
-    if (msg.type === "state") {
-        const list = msg.players || msg.game?.players || [];
-        playersEl.innerHTML = list.map((p) => `<li>${p.name}</li>`).join("");
-        phaseEl.textContent = msg.game
-            ? `faza: ${msg.game.phase}`
-            : "lobby (czekamy na start)";
-
-        // Prywatne info — tylko Ty to widzisz (push per socket)
-        if (msg.you?.role) {
-            youPanel.hidden = false;
-            youRole.textContent = `${msg.you.role} (${msg.you.team})`;
-            const vision = msg.you.vision || [];
-            youVision.innerHTML = vision.length
-            ? vision.map((v) => `<li>${v.name}: ${v.appearsAs}</li>`).join("")
-            : "<li>(pusto — np. servant)</li>";
-        } else {
-            youPanel.hidden = true;
+        function log(x) {
+            logEl.textContent += (typeof x === "string" ? x : JSON.stringify(x, null, 2)) + "\n";
         }
 
-        // Głos tylko w team_vote
-        if (msg.game?.phase === "team_vote") {
-            votePanel.hidden = false;
-            const names = (msg.game.players || [])
-            .filter((p) => (msg.game.proposedTeam || []).includes(p.id))
-            .map((p) => p.name);
-            proposedTeamEl.textContent = `Propozycja: ${names.join(", ") || "?"}`;
-        } else {
-            votePanel.hidden = true;
-        }
-        }
-    };
-    ws.onerror = () => log("WS błąd");
+        // WS na ten sam host/port co strona
+        const ws = new WebSocket(`ws://${location.host}`);
+        ws.onopen = () => log("WS połączony");
+        const playersEl = document.getElementById("players");
 
-    function send(obj) {
-      ws.send(JSON.stringify(obj));
-    }
+        const phaseEl = document.getElementById("phase");
+        const youPanel = document.getElementById("youPanel");
+        const youRole = document.getElementById("youRole");
+        const youVision = document.getElementById("youVision");
+        const votePanel = document.getElementById("votePanel");
+        const proposedTeamEl = document.getElementById("proposedTeam");
+        const proposePanel = document.getElementById("proposePanel");
+        const proposeHint = document.getElementById("proposeHint");
+        const proposeChecks = document.getElementById("proposeChecks");
+        const proposeBtn = document.getElementById("proposeBtn");
+        // ostatni state — przycisk czyta checkboxy + missionNeed stąd
+        let lastMsg = null;
 
-    document.getElementById("create").onclick = () =>
-      send({ type: "create", name: nameEl.value || "Gracz" });
-    document.getElementById("join").onclick = () =>
-      send({ type: "join", roomId: roomEl.value.trim(), name: nameEl.value || "Gracz" });
-    startBtn.onclick = () => send({ type: "start" });
-    
-    document.getElementById("approve").onclick = () =>
-      send({ type: "team_vote", vote: "approve" });
-    document.getElementById("reject").onclick = () =>
-      send({ type: "team_vote", vote: "reject" });
-  </script>
+        ws.onmessage = (e) => {
+            const msg = JSON.parse(e.data);
+            log(msg);
+            if (msg.type === "joined") roomEl.value = msg.roomId;
+            if (msg.type === "joined" || msg.type === "state") startBtn.disabled = false;
+            if (msg.type === "state") {
+                const list = msg.players || msg.game?.players || [];
+                playersEl.innerHTML = list.map((p) => `<li>${p.name}</li>`).join("");
+                phaseEl.textContent = msg.game
+                    ? `faza: ${msg.game.phase}`
+                    : "lobby (czekamy na start)";
+
+                // Prywatne info — tylko Ty to widzisz (push per socket)
+                if (msg.you?.role) {
+                    youPanel.hidden = false;
+                    youRole.textContent = `${msg.you.role} (${msg.you.team})`;
+                    const vision = msg.you.vision || [];
+                    youVision.innerHTML = vision.length
+                        ? vision.map((v) => `<li>${v.name}: ${v.appearsAs}</li>`).join("")
+                        : "<li>(pusto — np. servant)</li>";
+                } else {
+                    youPanel.hidden = true;
+                }
+
+                // Głos tylko w team_vote
+
+                lastMsg = msg;
+
+                // Propose: tylko lider, tylko w team_propose
+                const g = msg.game;
+                const amLeader =
+                    g &&
+                    msg.you &&
+                    g.players[g.leaderIndex]?.id === msg.you.id;
+                if (g?.phase === "team_propose" && amLeader) {
+                    proposePanel.hidden = false;
+                    const need = g.missionNeed;
+                    proposeHint.textContent = `Lider — wybierz dokładnie ${need} osób (misja ${g.missionIndex + 1})`;
+                    proposeChecks.innerHTML = g.players
+                        .map(
+                            (p) =>
+                                `<label><input type="checkbox" value="${p.id}" /> ${p.name}</label><br />`,
+                        )
+                        .join("");
+                } else {
+                    proposePanel.hidden = true;
+                }
+
+                if (g?.phase === "team_vote") {
+                    votePanel.hidden = false;
+                    const names = (g.players || [])
+                        .filter((p) => (g.proposedTeam || []).includes(p.id))
+                        .map((p) => p.name);
+                    proposedTeamEl.textContent = `Propozycja: ${names.join(", ") || "?"}`;
+                    const already = !!(msg.you && g.teamVotes?.[msg.you.id]);
+                    approveBtn.disabled = already;
+                    rejectBtn.disabled = already;
+                    if (already) {
+                        proposedTeamEl.textContent += ` — Twój głos: ${g.teamVotes[msg.you.id]}`;
+                    }
+                } else {
+                    votePanel.hidden = true;
+                    approveBtn.disabled = false;
+                    rejectBtn.disabled = false;
+                }
+
+                // Misja: tylko członkowie proposedTeam
+                const onMission =
+                    g &&
+                    msg.you &&
+                    g.phase === "mission" &&
+                    (g.proposedTeam || []).includes(msg.you.id);
+                if (onMission) {
+                    missionPanel.hidden = false;
+                    const voted = !!g.missionVotes?.[msg.you.id];
+                    missionHint.textContent = voted
+                        ? `Zagłosowałeś: ${g.missionVotes[msg.you.id]} — czekamy na resztę`
+                        : "Jesteś na misji — Success lub Fail (good nie może Fail)";
+                    missionSuccessBtn.disabled = voted;
+                    missionFailBtn.disabled = voted || msg.you.team === "good";
+                } else {
+                    missionPanel.hidden = true;
+                }
+            }
+        };
+        ws.onerror = () => log("WS błąd");
+
+        function send(obj) {
+            ws.send(JSON.stringify(obj));
+        }
+
+        document.getElementById("create").onclick = () =>
+            send({ type: "create", name: nameEl.value || "Gracz" });
+        document.getElementById("join").onclick = () =>
+            send({ type: "join", roomId: roomEl.value.trim(), name: nameEl.value || "Gracz" });
+        startBtn.onclick = () => send({ type: "start" });
+
+        document.getElementById("approve").onclick = () =>
+            send({ type: "team_vote", vote: "approve" });
+        document.getElementById("reject").onclick = () =>
+            send({ type: "team_vote", vote: "reject" });
+
+        missionSuccessBtn.onclick = () =>
+            send({ type: "mission_vote", vote: "success" });
+        missionFailBtn.onclick = () =>
+            send({ type: "mission_vote", vote: "fail" });
+
+        proposeBtn.onclick = () => {
+            const g = lastMsg?.game;
+            if (!g) return;
+            const picked = [...proposeChecks.querySelectorAll("input:checked")].map(
+                (el) => el.value,
+            );
+            if (picked.length !== g.missionNeed) {
+                log(`Wybierz dokładnie ${g.missionNeed} graczy (masz ${picked.length})`);
+                return;
+            }
+            send({ type: "propose", team: picked });
+        };
+    </script>
 </body>
+
 </html>
