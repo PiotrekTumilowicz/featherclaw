@@ -80,6 +80,8 @@ function pushToRoom(room: Room) {
         role: me?.role,
         team: me?.team,
         vision: visionFor(room.game, seat.id),
+        // tylko Twój głos — publicGame celowo bez missionVotes (tajemnica Avalonu)
+        missionVote: room.game.missionVotes[seat.id],
       },
     });
   }

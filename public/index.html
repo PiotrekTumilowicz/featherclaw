@@ -52,23 +52,37 @@
         <h3>Vision</h3>
         <ul id="youVision"></ul>
     </section>
+
     <section id="votePanel" hidden>
         <h2>Głos na drużynę</h2>
         <p id="proposedTeam"></p>
         <button id="approve">Approve</button>
         <button id="reject">Reject</button>
     </section>
+    
     <section id="proposePanel" hidden>
         <h2>Propozycja drużyny</h2>
         <p id="proposeHint"></p>
         <div id="proposeChecks"></div>
         <button id="proposeBtn">Zaproponuj</button>
     </section>
+    
     <section id="missionPanel" hidden>
         <h2>Misja</h2>
         <p id="missionHint"></p>
         <button id="missionSuccess">Success</button>
         <button id="missionFail">Fail</button>
+    </section>
+    
+    <section id="assassinPanel" hidden>
+        <h2>Assassin</h2>
+        <p id="assassinHint"></p>
+        <div id="assassinTargets"></div>
+    </section>
+    
+    <section id="endedPanel" hidden>
+        <h2>Koniec</h2>
+        <p id="endedText"></p>
     </section>
 
     <h2>Log</h2>
@@ -85,6 +99,11 @@
         const missionHint = document.getElementById("missionHint");
         const missionSuccessBtn = document.getElementById("missionSuccess");
         const missionFailBtn = document.getElementById("missionFail");
+        const assassinPanel = document.getElementById("assassinPanel");
+        const assassinHint = document.getElementById("assassinHint");
+        const assassinTargets = document.getElementById("assassinTargets");
+        const endedPanel = document.getElementById("endedPanel");
+        const endedText = document.getElementById("endedText");
 
         function log(x) {
             logEl.textContent += (typeof x === "string" ? x : JSON.stringify(x, null, 2)) + "\n";
@@ -117,8 +136,9 @@
                 const list = msg.players || msg.game?.players || [];
                 playersEl.innerHTML = list.map((p) => `<li>${p.name}</li>`).join("");
                 phaseEl.textContent = msg.game
-                    ? `faza: ${msg.game.phase}`
+                    ? `faza: ${msg.game.phase} | misje: ${(msg.game.missionResults || []).map((r) => r ?? "·").join(" ")}`
                     : "lobby (czekamy na start)";
+
 
                 // Prywatne info — tylko Ty to widzisz (push per socket)
                 if (msg.you?.role) {
@@ -174,23 +194,66 @@
                     rejectBtn.disabled = false;
                 }
 
-                // Misja: tylko członkowie proposedTeam
-                const onMission =
-                    g &&
-                    msg.you &&
-                    g.phase === "mission" &&
-                    (g.proposedTeam || []).includes(msg.you.id);
-                if (onMission) {
+                // Misja: skład widzą wszyscy; karty tylko proposedTeam (Avalon)
+                if (g?.phase === "mission") {
                     missionPanel.hidden = false;
-                    const voted = !!g.missionVotes?.[msg.you.id];
-                    missionHint.textContent = voted
-                        ? `Zagłosowałeś: ${g.missionVotes[msg.you.id]} — czekamy na resztę`
-                        : "Jesteś na misji — Success lub Fail (good nie może Fail)";
-                    missionSuccessBtn.disabled = voted;
-                    missionFailBtn.disabled = voted || msg.you.team === "good";
+                    const teamNames = (g.players || [])
+                        .filter((p) => (g.proposedTeam || []).includes(p.id))
+                        .map((p) => p.name);
+                    const roster = `Na misji: ${teamNames.join(", ") || "?"}`;
+                    const onTeam =
+                        !!msg.you && (g.proposedTeam || []).includes(msg.you.id);
+                    if (!onTeam) {
+                        missionHint.textContent = `${roster} — czekasz (głosują tylko oni)`;
+                        missionSuccessBtn.hidden = true;
+                        missionFailBtn.hidden = true;
+                    } else {
+                        missionSuccessBtn.hidden = false;
+                        missionFailBtn.hidden = false;
+                        const voted = !!msg.you.missionVote;
+                        missionHint.textContent = voted
+                            ? `${roster} — Twój głos: ${msg.you.missionVote}`
+                            : `${roster} — Success lub Fail (good nie może Fail)`;
+                        missionSuccessBtn.disabled = voted;
+                        missionFailBtn.disabled = voted || msg.you.team === "good";
+                    }
                 } else {
                     missionPanel.hidden = true;
+                    missionSuccessBtn.hidden = false;
+                    missionFailBtn.hidden = false;
                 }
+
+                // Assassin: tylko rola assassin klika cel
+                if (g?.phase === "assassin") {
+                    assassinPanel.hidden = false;
+                    const amAssassin = msg.you?.role === "assassin";
+                    assassinHint.textContent = amAssassin
+                        ? "Wskaz Merlina (albo bluff — pudło = good wygrywa)"
+                        : "Assassin wybiera cel — czekamy…";
+                    if (amAssassin) {
+                        assassinTargets.innerHTML = g.players
+                            .filter((p) => p.id !== msg.you.id)
+                            .map(
+                                (p) =>
+                                    `<button type="button" data-id="${p.id}">${p.name}</button> `,
+                            )
+                            .join("");
+                    } else {
+                        assassinTargets.innerHTML = "";
+                    }
+                } else {
+                    assassinPanel.hidden = true;
+                    assassinTargets.innerHTML = "";
+                }
+
+                // Koniec gry
+                if (g?.phase === "ended") {
+                    endedPanel.hidden = false;
+                    endedText.textContent = `Wygrywa: ${g.winner}`;
+                } else {
+                    endedPanel.hidden = true;
+                }
+
             }
         };
         ws.onerror = () => log("WS błąd");
@@ -214,6 +277,13 @@
             send({ type: "mission_vote", vote: "success" });
         missionFailBtn.onclick = () =>
             send({ type: "mission_vote", vote: "fail" });
+
+        assassinTargets.onclick = (ev) => {
+        const btn = ev.target.closest("button[data-id]");
+        if (!btn) return;
+            btn.disabled = true;
+            send({ type: "assassin_guess", targetId: btn.dataset.id });
+        };
 
         proposeBtn.onclick = () => {
             const g = lastMsg?.game;
