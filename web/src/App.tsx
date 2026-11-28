@@ -20,6 +20,7 @@ type Game = {
   missionNeed?: number
   proposedTeam?: string[]
   teamVotes?: Record<string, 'approve' | 'reject'>
+  winner?: string | null
 } | null
 
 function App() {
@@ -131,6 +132,10 @@ function App() {
     .map((p) => p.name)
   const missionRoster = `Na misji: ${missionNames.join(', ') || '?'}`
   const missionVoted = !!you?.missionVote
+
+  const inAssassin = game?.phase === 'assassin'
+  const amAssassin = you?.role === 'assassin'
+  const inEnded = game?.phase === 'ended'
 
   return (
     <main>
@@ -294,6 +299,38 @@ function App() {
             </button>
           </>
         )}
+      </section>
+    )}
+
+    {inAssassin && (
+      <section>
+        <h2>Assassin</h2>
+        <p>
+          {amAssassin
+            ? 'Wskaż Merlina (pudło = good wygrywa)'
+            : 'Assassin wybiera cel — czekamy…'}
+        </p>
+        {amAssassin &&
+          (game?.players ?? [])
+            .filter((p) => p.id !== you?.id)
+            .map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() =>
+                  send({ type: 'assassin_guess', targetId: p.id })
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+      </section>
+    )}
+
+    {inEnded && (
+      <section>
+        <h2>Koniec</h2>
+        <p>Wygrywa: {game?.winner}</p>
       </section>
     )}
 
