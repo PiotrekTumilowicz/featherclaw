@@ -14,6 +14,9 @@ type You = {
 type Game = {
   phase?: string
   players?: Player[]
+  leaderIndex?: number
+  missionIndex?: number
+  missionNeed?: number
   proposedTeam?: string[]
   teamVotes?: Record<string, 'approve' | 'reject'>
 } | null
@@ -27,6 +30,7 @@ function App() {
   const [canStart, setCanStart] = useState(false)
   const [you, setYou] = useState<You | null>(null)
   const [game, setGame] = useState<Game>(null)
+  const [picked, setPicked] = useState<string[]>([])
   const wsRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
@@ -35,7 +39,6 @@ function App() {
 
     ws.onopen = () => setStatus('connected')
     ws.onclose = () => {
-      // Strict Mode: stary socket nie może wyzerować nowego refa
       if (wsRef.current !== ws) return
       setStatus('closed')
       wsRef.current = null
@@ -66,6 +69,9 @@ function App() {
         setPlayers(list)
         setPhase(g?.phase ? `faza: ${g.phase}` : 'lobby (czekamy na start)')
         if (msg.type === 'state') setCanStart(true)
+
+        // nowa runda propose → wyczyść checkboxy
+        if (g?.phase !== 'team_propose') setPicked([])
       }
 
       if (msg.type === 'error') {
@@ -85,6 +91,12 @@ function App() {
     ws.send(JSON.stringify(obj))
   }
 
+  function togglePick(id: string) {
+    setPicked((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    )
+  }
+
   const wsLabel =
     status === 'connecting'
       ? 'łączenie…'
@@ -93,6 +105,14 @@ function App() {
         : status === 'error'
           ? 'błąd WS'
           : 'rozłączono'
+
+  const amLeader =
+    !!game &&
+    !!you &&
+    game.players?.[game.leaderIndex ?? -1]?.id === you.id
+
+  const showPropose = game?.phase === 'team_propose' && amLeader
+  const need = game?.missionNeed ?? 0
 
   const inTeamVote = game?.phase === 'team_vote'
   const proposedNames = (game?.players ?? [])
@@ -155,7 +175,6 @@ function App() {
       </ul>
       <p>{phase}</p>
 
-      {/* Prywatne — tylko Twój socket dostaje you.role */}
       {you?.role && (
         <section>
           <h2>Twoja rola</h2>
@@ -175,6 +194,42 @@ function App() {
             )}
           </ul>
         </section>
+      )}
+
+      {showPropose && (
+        <section>
+          <h2>Propozycja drużyny</h2>
+          <p>
+            Lider — wybierz dokładnie {need} osób (misja{' '}
+            {(game?.missionIndex ?? 0) + 1})
+          </p>
+          {(game?.players ?? []).map((p) => (
+            <label key={p.id} style={{ display: 'block' }}>
+              <input
+                type="checkbox"
+                checked={picked.includes(p.id)}
+                onChange={() => togglePick(p.id)}
+              />{' '}
+              {p.name}
+            </label>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              if (picked.length !== need) {
+                console.warn(`Wybierz dokładnie ${need} (masz ${picked.length})`)
+                return
+              }
+              send({ type: 'propose', team: picked })
+            }}
+          >
+            Zaproponuj
+          </button>
+        </section>
+      )}
+
+      {game?.phase === 'team_propose' && !amLeader && (
+        <p>Czekasz — lider wybiera drużynę…</p>
       )}
 
       {inTeamVote && (
