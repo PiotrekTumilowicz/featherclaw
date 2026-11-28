@@ -10,6 +10,7 @@ type You = {
   role?: string
   team?: string
   vision?: VisionRow[]
+  missionVote?: 'success' | 'fail'
 }
 type Game = {
   phase?: string
@@ -121,6 +122,15 @@ function App() {
   const myTeamVote =
     you && game?.teamVotes ? game.teamVotes[you.id] : undefined
   const alreadyVoted = !!myTeamVote
+
+  const inMission = game?.phase === 'mission'
+  const onMission =
+    !!you && (game?.proposedTeam ?? []).includes(you.id)
+  const missionNames = (game?.players ?? [])
+    .filter((p) => (game?.proposedTeam ?? []).includes(p.id))
+    .map((p) => p.name)
+  const missionRoster = `Na misji: ${missionNames.join(', ') || '?'}`
+  const missionVoted = !!you?.missionVote
 
   return (
     <main>
@@ -255,6 +265,38 @@ function App() {
           </button>
         </section>
       )}
+
+    {inMission && (
+      <section>
+        <h2>Misja</h2>
+        {!onMission ? (
+          <p>{missionRoster} — czekasz (głosują tylko oni)</p>
+        ) : (
+          <>
+            <p>
+              {missionVoted
+                ? `${missionRoster} — Twój głos: ${you!.missionVote}`
+                : `${missionRoster} — Success lub Fail (good nie może Fail)`}
+            </p>
+            <button
+              type="button"
+              disabled={missionVoted}
+              onClick={() => send({ type: 'mission_vote', vote: 'success' })}
+            >
+              Success
+            </button>
+            <button
+              type="button"
+              disabled={missionVoted || you?.team === 'good'}
+              onClick={() => send({ type: 'mission_vote', vote: 'fail' })}
+            >
+              Fail
+            </button>
+          </>
+        )}
+      </section>
+    )}
+
     </main>
   )
 }
