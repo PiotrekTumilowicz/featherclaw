@@ -23,6 +23,20 @@ type Game = {
   winner?: string | null
 } | null
 
+const PALETTES = [
+  { id: 'gameboy', label: 'Game Boy' },
+  { id: 'starboard', label: 'Starboard' },
+  { id: 'goop', label: 'Goop' },
+  { id: 'urine', label: 'Urine' },
+  { id: 'gris', label: 'Gris' },
+  { id: 'grape', label: 'Grape' },
+  { id: 'coffee', label: 'Coffee' },
+  { id: 'chewed', label: 'Chewed Gum' },
+  { id: 'tamagato', label: 'Tamagato' },
+] as const
+
+type PaletteId = (typeof PALETTES)[number]['id']
+
 function App() {
   const [status, setStatus] = useState<WsStatus>('connecting')
   const [name, setName] = useState('Ala')
@@ -33,7 +47,16 @@ function App() {
   const [you, setYou] = useState<You | null>(null)
   const [game, setGame] = useState<Game>(null)
   const [picked, setPicked] = useState<string[]>([])
+  const [palette, setPalette] = useState<PaletteId>(() => {
+    const saved = localStorage.getItem('fc-palette') as PaletteId | null
+    return saved && PALETTES.some((p) => p.id === saved) ? saved : 'gameboy'
+  })
   const wsRef = useRef<WebSocket | null>(null)
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette
+    localStorage.setItem('fc-palette', palette)
+  }, [palette])
 
   useEffect(() => {
     const ws = new WebSocket('ws://localhost:3000')
@@ -144,7 +167,22 @@ function App() {
     <div className="tablelink">
       <header className="topbar">
         <h1>featherclaw // tablelink</h1>
-        <span className="ws">WS: {wsLabel}</span>
+        <div className="meta">
+          <span className="ws">WS: {wsLabel}</span>
+          <label>
+            Paleta{' '}
+            <select
+              value={palette}
+              onChange={(e) => setPalette(e.target.value as PaletteId)}
+            >
+              {PALETTES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </header>
 
       <div className="lobby">
