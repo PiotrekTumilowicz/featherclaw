@@ -2,8 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
-
 type Player = { id: string; name: string }
+type VisionRow = { name: string; appearsAs: string }
+type You = {
+  id: string
+  name: string
+  role?: string
+  team?: string
+  vision?: VisionRow[]
+}
+type Game = {
+  phase?: string
+  players?: Player[]
+  proposedTeam?: string[]
+  teamVotes?: Record<string, 'approve' | 'reject'>
+} | null
 
 function App() {
   const [status, setStatus] = useState<WsStatus>('connecting')
@@ -12,6 +25,8 @@ function App() {
   const [players, setPlayers] = useState<Player[]>([])
   const [phase, setPhase] = useState('—')
   const [canStart, setCanStart] = useState(false)
+  const [you, setYou] = useState<You | null>(null)
+  const [game, setGame] = useState<Game>(null)
   const wsRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
@@ -32,7 +47,9 @@ function App() {
         type: string
         roomId?: string
         players?: Player[]
-        game?: { players?: Player[]; phase?: string } | null
+        game?: Game
+        you?: You
+        message?: string
       }
 
       if (msg.type === 'joined' && msg.roomId) {
@@ -41,18 +58,18 @@ function App() {
       }
 
       if (msg.type === 'state' || msg.type === 'joined') {
-        const list = msg.players ?? msg.game?.players ?? []
+        const g = msg.game ?? null
+        setGame(g)
+        if (msg.you) setYou(msg.you)
+
+        const list = msg.players ?? g?.players ?? []
         setPlayers(list)
-        setPhase(
-          msg.game?.phase
-            ? `faza: ${msg.game.phase}`
-            : 'lobby (czekamy na start)',
-        )
+        setPhase(g?.phase ? `faza: ${g.phase}` : 'lobby (czekamy na start)')
         if (msg.type === 'state') setCanStart(true)
       }
 
       if (msg.type === 'error') {
-        console.warn('server error', msg)
+        console.warn('server error', msg.message ?? msg)
       }
     }
 
@@ -76,6 +93,14 @@ function App() {
         : status === 'error'
           ? 'błąd WS'
           : 'rozłączono'
+
+  const inTeamVote = game?.phase === 'team_vote'
+  const proposedNames = (game?.players ?? [])
+    .filter((p) => (game?.proposedTeam ?? []).includes(p.id))
+    .map((p) => p.name)
+  const myTeamVote =
+    you && game?.teamVotes ? game.teamVotes[you.id] : undefined
+  const alreadyVoted = !!myTeamVote
 
   return (
     <main>
@@ -129,6 +154,52 @@ function App() {
         ))}
       </ul>
       <p>{phase}</p>
+
+      {/* Prywatne — tylko Twój socket dostaje you.role */}
+      {you?.role && (
+        <section>
+          <h2>Twoja rola</h2>
+          <p>
+            {you.role} ({you.team})
+          </p>
+          <h3>Vision</h3>
+          <ul>
+            {(you.vision ?? []).length > 0 ? (
+              you.vision!.map((v) => (
+                <li key={v.name}>
+                  {v.name}: {v.appearsAs}
+                </li>
+              ))
+            ) : (
+              <li>(pusto — np. servant)</li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      {inTeamVote && (
+        <section>
+          <h2>Głos na drużynę</h2>
+          <p>
+            Propozycja: {proposedNames.join(', ') || '?'}
+            {alreadyVoted ? ` — Twój głos: ${myTeamVote}` : ''}
+          </p>
+          <button
+            type="button"
+            disabled={alreadyVoted}
+            onClick={() => send({ type: 'team_vote', vote: 'approve' })}
+          >
+            Approve
+          </button>
+          <button
+            type="button"
+            disabled={alreadyVoted}
+            onClick={() => send({ type: 'team_vote', vote: 'reject' })}
+          >
+            Reject
+          </button>
+        </section>
+      )}
     </main>
   )
 }
