@@ -12,7 +12,7 @@
       --muted: #9a9a9a;
       --line: #e0e0e0;
       --panel: #121212;
-      --seat: 32cqw;
+      --seat: 20cqw;
       --need: 2;
     }
     html[data-palette='light'] {
@@ -83,31 +83,38 @@
       background: var(--bg);
       display: grid;
       place-items: center;
-      padding: 0.1rem 0 0;
+      padding: 0.55rem 0.7rem 0.35rem;
       container-type: size;
     }
 
     /*
-      Nest wypełnia środek telefonu (cover = crop boków landscape).
-      Ptaki = siatka 4 góra + 2/2 boki NA rancie (jak koncept mono).
-      --seat skaluje się z liczbą graczy.
+      Scena porządnie:
+      - kompozycja mniejsza niż telefon (marginesy)
+      - gniazdo = naturalny aspect + object-fit:contain (BEZ cover/croopu)
+      - miejsce nad rantem na głowy ptaków
+      - --seat liczone z odstępów slotów (bez nachodzenia)
     */
     .nest {
       position: relative;
       container-type: size;
-      width: min(100cqw, 100%);
-      height: min(68cqh, 100%);
+      /* mniejsze gniazdo — nie na full-bleed */
+      width: min(78cqw, calc(100cqh * 0.72 * 1402 / 1122));
+      aspect-ratio: 1402 / 1122;
       max-width: 100%;
-      max-height: 100%;
+      max-height: 78%;
     }
 
     .nest-art {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 42%;
+      /* inset = miejsce na hoody wystające poza owal */
+      inset: 10% 4% 6%;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      margin: auto;
+      left: 0; right: 0; top: 0; bottom: 0;
+      object-fit: contain;
       pointer-events: none;
       z-index: 1;
     }
@@ -122,25 +129,23 @@
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
-      /* stopy na rancie → ciało na wiklinie jak koncept */
       transform: translate(-50%, -78%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
-      border-radius: 0.4rem;
+      border-radius: 0.35rem;
       transition: filter 0.12s ease, transform 0.12s ease, width 0.15s ease;
     }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
-      filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--bg) 70%, transparent));
+      filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--bg) 65%, transparent));
     }
 
-    /* Wybór bez checkboxa */
     .bird.picked {
       filter: brightness(1.15);
       outline: 3px solid var(--fg);
       outline-offset: 2px;
-      transform: translate(-50%, -82%) scale(1.05);
+      transform: translate(-50%, -82%) scale(1.04);
       z-index: 30 !important;
     }
     .bird:focus-visible {
@@ -153,14 +158,14 @@
       position: absolute;
       left: var(--x); top: var(--y);
       transform: translate(-50%, 2%);
-      min-width: calc(var(--seat) * 0.55);
-      max-width: calc(var(--seat) * 1.05);
-      padding: 0.22rem 0.38rem;
+      min-width: calc(var(--seat) * 0.5);
+      max-width: calc(var(--seat) * 0.95);
+      padding: 0.18rem 0.32rem;
       border: 2px solid var(--line);
-      border-radius: 0.2rem;
+      border-radius: 0.18rem;
       background: color-mix(in srgb, var(--bg) 92%, var(--fg));
       color: var(--fg);
-      font-size: clamp(0.52rem, calc(var(--seat) * 0.12), 0.78rem);
+      font-size: clamp(0.48rem, calc(var(--seat) * 0.11), 0.72rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -170,7 +175,6 @@
       text-overflow: ellipsis;
       line-height: 1.1;
       pointer-events: none;
-      transition: left 0.15s ease, top 0.15s ease;
     }
     .name.is-picked {
       background: var(--fg);
@@ -186,15 +190,15 @@
       left: 50%; top: 52%; transform: translate(-50%, -50%);
       text-align: center; font-weight: 900; letter-spacing: 0.08em;
       text-transform: uppercase;
-      font-size: clamp(0.88rem, 5cqw, 1.2rem);
+      font-size: clamp(0.78rem, 4.4cqw, 1.05rem);
       color: var(--ink);
       background: color-mix(in srgb, var(--fg) 88%, transparent);
       border: 2px solid var(--line);
-      padding: 0.45rem 0.7rem 0.5rem;
-      min-width: 36cqw;
+      padding: 0.4rem 0.6rem 0.45rem;
+      min-width: 34cqw;
     }
     .status small {
-      display: block; margin-top: 0.25rem;
+      display: block; margin-top: 0.22rem;
       font-size: 0.55em; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700;
     }
 
@@ -233,7 +237,7 @@
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>siatka na rancie · skala = N graczy</span>
+    <span>mniejsze gniazdo · odstępy · contain</span>
     <span class="grp" id="counts" aria-label="Liczba graczy"></span>
     <button type="button" id="dark" class="on">Ciemny</button>
     <button type="button" id="light">Jasny</button>
@@ -274,7 +278,9 @@
   <script type="module">
     const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
     const NEED = 2
-    /* kolejność = sloty: góra L→P, lewo góra→dół, prawo góra→dół (jak koncept) */
+    const GAP = 3.2 /* % boxu — delikatny odstęp między środkami − seat */
+
+    /* kolejność = góra L→P, lewo góra→dół, prawo góra→dół */
     const NAMES = [
       'Sokół', 'Jaskółka', 'Kruk', 'Gąsior',
       'Sroka', 'Kawka',
@@ -282,65 +288,43 @@
       'Dudek', 'Bażant',
     ]
 
-    /**
-     * Siatka podkowy na rancie gniazda (jak koncept mono).
-     * Mniej graczy → większe --seat + szerszy rozstaw.
-     * Więcej graczy → ciaśniej, trochę mniejsze.
-     *
-     * Zwraca: { seatCqw, slots: [{x,y}] } — sloty L→P: góra, potem lewo góra→dół, prawo góra→dół
-     * Mapowanie imion dopasowuje kolejność do konceptu (4 top / 2L / 2R).
-     */
-    function layoutFor(count) {
-      const n = Math.max(5, Math.min(10, count))
-
-      // Skala: 5→40cqw … 10→26cqw
-      const seatCqw = Math.round(40 - (n - 5) * 2.8)
-
-      // Generuj pozycje podkowy (otwarty dół) — bardziej „siatka” niż czysta elipsa
-      const slots = horseshoeGrid(n)
-
-      return { seatCqw, slots }
+    function lerpSpread(a, b, count) {
+      if (count <= 1) return [(a + b) / 2]
+      return Array.from({ length: count }, (_, i) => a + ((b - a) * i) / (count - 1))
     }
 
-    /** Podkowa-siatka: top row + left column + right column */
+    /** Siatka podkowy z wyraźnymi odstępami (nie nachodzą). */
     function horseshoeGrid(n) {
-      // Rant owalu — boki wciągnięte, żeby duże seat nie ucinały
-      const topY = 20
-      const midY = 42
-      const lowY = 68
-      // half-seat ≈ seatCqw/2; leftX ≥ ~18 przy 32cqw
-      const leftX = n <= 6 ? 20 : 18
-      const rightX = 100 - leftX
-      const topLeft = n <= 6 ? 30 : 28
-      const topRight = 100 - topLeft
+      const topY = 22
+      const midY = 44
+      const lowY = 70
+      const leftX = 16
+      const rightX = 84
 
       if (n === 5) {
-        // 3 góra + 1L + 1R — duże
         return [
-          { x: 34, y: topY }, { x: 50, y: 16 }, { x: 66, y: topY },
-          { x: leftX, y: 50 },
-          { x: rightX, y: 50 },
+          { x: 30, y: topY }, { x: 50, y: 18 }, { x: 70, y: topY },
+          { x: leftX, y: 52 },
+          { x: rightX, y: 52 },
         ]
       }
       if (n === 6) {
-        // 2 góra + 2L + 2R
         return [
-          { x: 38, y: topY }, { x: 62, y: topY },
+          { x: 36, y: topY }, { x: 64, y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
       if (n === 7) {
-        // 3 góra + 2L + 2R
         return [
-          { x: 34, y: topY }, { x: 50, y: 16 }, { x: 66, y: topY },
+          { x: 30, y: topY }, { x: 50, y: 18 }, { x: 70, y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
       if (n === 8) {
-        // KONCEPT: 4 góra w rzędzie + 2L + 2R
-        const xs = lerpSpread(topLeft, topRight, 4)
+        // 4 góra z rozstawem + 2L + 2R
+        const xs = lerpSpread(24, 76, 4)
         return [
           { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
@@ -348,35 +332,43 @@
         ]
       }
       if (n === 9) {
-        // 5 góra + 2L + 2R
-        const xs = lerpSpread(26, 74, 5)
+        const xs = lerpSpread(22, 78, 5)
         return [
           ...xs.map((x) => ({ x, y: topY })),
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
-      // 10: 4 góra + 3L + 3R
-      const xs = lerpSpread(topLeft, topRight, 4)
+      const xs = lerpSpread(24, 76, 4)
       return [
         { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
-        { x: leftX, y: 32 }, { x: leftX, y: 52 }, { x: leftX, y: 70 },
-        { x: rightX, y: 32 }, { x: rightX, y: 52 }, { x: rightX, y: 70 },
+        { x: leftX, y: 30 }, { x: leftX, y: 52 }, { x: leftX, y: 72 },
+        { x: rightX, y: 30 }, { x: rightX, y: 52 }, { x: rightX, y: 72 },
       ]
     }
 
-    function lerpSpread(a, b, count) {
-      if (count <= 1) return [(a + b) / 2]
-      return Array.from({ length: count }, (_, i) => a + ((b - a) * i) / (count - 1))
+    /** Seat = min odległości poziomych − gap; cap zależny od N. */
+    function seatFromSlots(slots, n) {
+      let minDx = Infinity
+      for (let i = 0; i < slots.length; i++) {
+        for (let j = i + 1; j < slots.length; j++) {
+          const dx = Math.abs(slots[i].x - slots[j].x)
+          const dy = Math.abs(slots[i].y - slots[j].y)
+          // interesuje nas głównie rząd / kolumna (blisko w Y lub X)
+          if (dy < 14 && dx > 0.5) minDx = Math.min(minDx, dx)
+          if (dx < 10 && dy > 0.5) minDx = Math.min(minDx, dy * 0.85)
+        }
+      }
+      if (!Number.isFinite(minDx)) minDx = 22
+      const fromGap = minDx - GAP
+      const cap = 34 - (n - 5) * 2.2 // 5→34 … 10→23
+      return Math.max(16, Math.min(cap, fromGap))
     }
 
-    /**
-     * Kolejność imion jak w koncepcie:
-     * top L→R, potem lewo góra→dół, prawo góra→dół.
-     * horseshoeGrid zwraca: top…, left…, right… — mapujemy 1:1.
-     */
     function seatsFor(count) {
-      const { seatCqw, slots } = layoutFor(count)
+      const n = Math.max(5, Math.min(10, count))
+      const slots = horseshoeGrid(n)
+      const seatCqw = Math.round(seatFromSlots(slots, n) * 10) / 10
       return {
         seatCqw,
         seats: slots.map((s, i) => ({
@@ -401,7 +393,6 @@
       birds.replaceChildren()
       labels.replaceChildren()
 
-      // wyczyść wybory poza aktualną listą
       for (const name of [...picked]) {
         if (!seats.some((s) => s.name === name)) picked.delete(name)
       }
@@ -424,12 +415,12 @@
         }
         birds.appendChild(b)
 
-        const n = document.createElement('span')
-        n.className = 'name' + (on ? ' is-picked' : '')
-        n.style.setProperty('--x', s.x + '%')
-        n.style.setProperty('--y', s.y + '%')
-        n.textContent = s.name
-        labels.appendChild(n)
+        const label = document.createElement('span')
+        label.className = 'name' + (on ? ' is-picked' : '')
+        label.style.setProperty('--x', s.x + '%')
+        label.style.setProperty('--y', s.y + '%')
+        label.textContent = s.name
+        labels.appendChild(label)
       })
 
       const n = picked.size
@@ -437,13 +428,11 @@
         n >= NEED ? `Wybrane ${n}/${NEED} · potwierdź` : `Wybierz ${NEED} ptaki · ${n}/${NEED}`
       action.disabled = n < NEED
 
-      // highlight count buttons
       document.querySelectorAll('#counts button').forEach((btn) => {
         btn.classList.toggle('on', Number(btn.dataset.n) === playerCount)
       })
     }
 
-    // DEV: przełącznik liczby graczy 5–10
     const counts = document.getElementById('counts')
     for (let n = 5; n <= 10; n++) {
       const btn = document.createElement('button')
