@@ -1,4 +1,4 @@
-/* —— Scena rady (fantasy-v1 layers) —— */
+/* —— Scena rady: duże ptaki za stołem, POV skrzydeł —— */
 .tablelink.table-shell.council {
   --fc-cream: #e8e2d6;
   --fc-walnut: #3a2a1c;
@@ -26,49 +26,91 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: center bottom;
   pointer-events: none;
   user-select: none;
   image-rendering: auto;
 }
 
+/* stół niżej i mniejszy — miejsce na bohaterów */
 .council-stage .layer-table {
-  z-index: 1;
-  object-position: center 42%;
-  transform: scale(1.08);
+  z-index: 2;
+  top: 18%;
+  height: 82%;
+  object-position: center 70%;
+  transform: scale(0.78);
+  transform-origin: center 75%;
 }
 
 .council-stage .layer-hands {
-  z-index: 6;
+  z-index: 8;
   object-position: center bottom;
+  transform-origin: 50% 100%;
+  animation: wings-idle 4.2s ease-in-out infinite;
+  /* hook for future sprite frames: .layer-hands[data-wing-frame] */
 }
 
+.council-scene.is-picking .layer-hands {
+  animation:
+    wings-react 480ms ease-out 1,
+    wings-idle 4.2s ease-in-out 480ms infinite;
+}
+
+.council-scene.card-open .layer-hands {
+  animation: none;
+  transform: translateY(3%) scale(1.03);
+}
+
+@keyframes wings-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(1.1%) scale(1.012);
+  }
+}
+
+@keyframes wings-react {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-1.5%) scale(1.025);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* łuk za / wokół stołu — nie na samej krawędzi */
 .council-seats {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   left: 50%;
-  top: 46%;
-  width: min(92cqw, 100%);
-  aspect-ratio: 1.55 / 1;
-  max-height: 72%;
+  top: 42%;
+  width: min(98cqw, 100%);
+  aspect-ratio: 1.65 / 1;
+  max-height: 88%;
   transform: translate(-50%, -50%);
   container-type: size;
+  pointer-events: none;
 }
 
 .council-seat {
-  --rx: 44cqw;
-  --ry: 36cqh;
+  /* duże bohatery; n w CSS z --n */
+  --rx: 47cqw;
+  --ry: 40cqh;
   --a: 0deg;
-  --seat: clamp(2.4rem, 16cqw, 4.6rem);
-  /* a=0 u dołu (bliżej kamery) → większy scale */
+  --seat: clamp(3.6rem, calc(26cqw - var(--n) * 0.85cqw), 7.25rem);
+  --depth: calc((1 + cos(var(--a))) / 2);
   --seat-tf: translate(-50%, -50%)
-    scale(calc(0.72 + 0.36 * ((1 + cos(var(--a))) / 2)));
+    scale(calc(0.82 + 0.28 * var(--depth)));
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
-  width: calc(var(--seat) + 0.4rem);
+  width: calc(var(--seat) + 1.2rem);
   margin: 0;
-  padding: 0;
+  padding: 0.15rem;
   border: 0;
   background: transparent;
   color: var(--fc-cream);
@@ -79,15 +121,39 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: 0.12rem;
+  gap: 0.2rem;
   transform: var(--seat-tf);
   --btn-shift: 0px;
   box-shadow: none;
   overflow: visible;
   isolation: auto;
   transition: none;
-  z-index: 4;
+  z-index: calc(10 + round(var(--depth) * 20));
   opacity: 1;
+  pointer-events: auto;
+}
+
+.council-stage.n-few .council-seat {
+  --seat: clamp(4.2rem, 28cqw, 7.75rem);
+  --rx: 44cqw;
+  --ry: 38cqh;
+}
+
+.council-stage.n-mid .council-seat {
+  --seat: clamp(3.5rem, 22cqw, 6.2rem);
+}
+
+.council-stage.n-many .council-seat {
+  --seat: clamp(3rem, 17cqw, 5rem);
+  --rx: 48cqw;
+  --ry: 41cqh;
+}
+
+/* Ty u dołu — pod skrzydłami POV, nie zasłania core */
+.council-seat.you {
+  z-index: 7;
+  --seat-tf: translate(-50%, -42%)
+    scale(calc(0.7 + 0.18 * var(--depth)));
 }
 
 @supports not (left: calc(50% + 1px * sin(1deg))) {
@@ -127,7 +193,7 @@ button.council-seat::after {
   height: var(--seat);
   border-radius: 50%;
   border: 2px solid var(--fc-cream);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 80%, #000);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 75%, #000);
   background: #12141a;
   overflow: hidden;
   display: grid;
@@ -139,31 +205,29 @@ button.council-seat::after {
   height: 100% !important;
   border-radius: 50%;
   object-fit: cover;
-  object-position: center 16%;
+  object-position: center 14%;
   background: #12141a;
 }
 
-/* lider — bursztyn */
 .council-seat.arranging .council-seat-frame {
   border-color: var(--fc-amber);
   box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--fc-amber) 55%, #000),
-    0 0 0 2px color-mix(in srgb, var(--fc-amber) 55%, transparent);
+    inset 0 0 0 2px color-mix(in srgb, var(--fc-amber) 50%, #000),
+    0 0 0 3px color-mix(in srgb, var(--fc-amber) 50%, transparent);
 }
 
-/* wybrany do wylotu — dyskretny znacznik */
 .council-seat.picked .council-seat-frame::after,
 .council-seat.on-sortie .council-seat-frame::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 4%;
-  width: 0.45rem;
-  height: 0.45rem;
+  bottom: 5%;
+  width: 0.55rem;
+  height: 0.55rem;
   border-radius: 50%;
   background: var(--fc-amber);
   transform: translateX(-50%);
-  box-shadow: 0 0 6px var(--fc-amber);
+  box-shadow: 0 0 8px var(--fc-amber);
   z-index: 2;
 }
 
@@ -173,34 +237,35 @@ button.council-seat::after {
 
 .council-seat.you .council-seat-frame {
   box-shadow:
-    inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 80%, #000),
-    0 0 0 2px color-mix(in srgb, var(--fc-cream) 45%, transparent);
+    inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 75%, #000),
+    0 0 0 3px color-mix(in srgb, var(--fc-cream) 40%, transparent);
 }
 
-/* misja: reszta przyciemniona */
 .council-scene.mode-mission .council-seat:not(.on-sortie) {
-  opacity: 0.38;
-  filter: brightness(0.7);
+  opacity: 0.4;
+  filter: brightness(0.72);
 }
 
 .council-seat-name {
-  max-width: calc(var(--seat) + 1rem);
-  font-size: clamp(0.5rem, 2.8cqw, 0.68rem);
+  max-width: calc(var(--seat) + 1.4rem);
+  font-size: clamp(0.62rem, 3cqw, 0.8rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  text-shadow: 0 1px 2px #000;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 8px #000;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .council-seat-tag {
-  font-size: clamp(0.45rem, 2.2cqw, 0.55rem);
-  letter-spacing: 0.04em;
+  font-size: clamp(0.5rem, 2.4cqw, 0.62rem);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   text-shadow: 0 1px 2px #000;
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .council-seat-tag.evil {
@@ -211,29 +276,24 @@ button.council-seat::after {
 .council-seat-tag.fly,
 .council-seat-tag.lead {
   color: var(--fc-amber);
+  font-weight: 700;
 }
 
-/* centrum stołu — faza */
 .council-core {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   left: 50%;
-  top: 44%;
+  top: 52%;
   transform: translate(-50%, -50%);
-  width: min(11rem, 34cqw);
-  padding: 0.75rem 0.85rem;
+  width: min(12rem, 36cqw);
+  padding: 0.7rem 0.85rem;
   text-align: center;
   display: grid;
-  gap: 0.25rem;
+  gap: 0.22rem;
   justify-items: center;
   pointer-events: none;
   color: var(--fc-cream);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--fc-ink) 55%, transparent),
-      color-mix(in srgb, var(--fc-ink) 75%, transparent)
-    );
+  background: color-mix(in srgb, var(--fc-ink) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--fc-cream) 35%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc-teal) 40%, transparent);
 }
@@ -250,11 +310,10 @@ button.council-seat::after {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   line-height: 1.25;
-  color: var(--fc-cream);
 }
 
 .council-core-meta {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--fc-amber);
 }
@@ -266,21 +325,20 @@ button.council-seat::after {
   opacity: 0.75;
 }
 
-/* karta roli w dłoniach — tylko właściciel */
 .council-role-peek {
   position: absolute;
-  z-index: 7;
+  z-index: 9;
   left: 50%;
-  bottom: 2%;
+  bottom: 1.5%;
   transform: translateX(-50%);
-  width: min(7.5rem, 28cqw);
+  width: min(7.2rem, 26cqw);
   padding: 0;
   border: 0;
   background: transparent;
   --btn-shift: 0;
   box-shadow: none;
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition: transform 140ms ease;
 }
 
 button.council-role-peek:hover:not(:disabled),
@@ -288,7 +346,7 @@ button.council-role-peek:focus-visible,
 button.council-role-peek:active {
   background: transparent;
   box-shadow: none;
-  transform: translateX(-50%) translateY(-4px);
+  transform: translateX(-50%) translateY(-5px);
   animation: none;
   outline: none;
   letter-spacing: inherit;
@@ -310,7 +368,7 @@ button.council-role-peek::after {
 
 .council-role-peek .peek-label {
   display: block;
-  margin-top: 0.2rem;
+  margin-top: 0.15rem;
   font-size: 0.55rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -320,10 +378,10 @@ button.council-role-peek::after {
   text-shadow: 0 1px 2px #000;
 }
 
-/* dock fantasy */
 .table-shell.council .table-dock {
   border-top-color: color-mix(in srgb, var(--fc-cream) 25%, transparent);
   background: color-mix(in srgb, var(--fc-ink) 88%, var(--fc-walnut));
+  z-index: 10;
 }
 
 .table-shell.council .table-dock .primary,
@@ -332,12 +390,11 @@ button.council-role-peek::after {
 .table-shell.council .table-dock .vote.yes,
 .table-shell.council .table-dock .vote.no {
   border: 2px solid var(--fc-cream);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--fc-teal) 35%, var(--fc-ink)),
-      var(--fc-ink)
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fc-teal) 35%, var(--fc-ink)),
+    var(--fc-ink)
+  );
   color: var(--fc-cream);
   box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 40%, #000);
   min-height: 3rem;
@@ -349,12 +406,11 @@ button.council-role-peek::after {
 .table-shell.council .table-dock .vote.no:hover:not(:disabled) {
   border-color: var(--evil, #d4453a);
   color: var(--fc-cream);
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--evil, #d4453a) 35%, var(--fc-ink)),
-      var(--fc-ink)
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--evil, #d4453a) 35%, var(--fc-ink)),
+    var(--fc-ink)
+  );
 }
 
 .table-shell.council .table-dock .vote.yes:hover:not(:disabled),
@@ -397,7 +453,6 @@ button.council-role-peek::after {
   color: var(--evil, #d4453a);
 }
 
-/* hand card używa art roli */
 .role-hand-card .role-art {
   width: min(10rem, 55%);
   margin: 0 auto;
@@ -406,30 +461,46 @@ button.council-role-peek::after {
 }
 
 @media (max-width: 520px) {
+  .council-stage .layer-table {
+    top: 22%;
+    transform: scale(0.72);
+    transform-origin: center 78%;
+  }
+
   .council-seats {
-    width: 98cqw;
-    top: 48%;
+    top: 40%;
+    width: 100cqw;
     aspect-ratio: 1.35 / 1;
   }
 
   .council-seat {
-    --rx: 46cqw;
-    --ry: 38cqh;
-    --seat: clamp(2.2rem, 18cqw, 3.6rem);
+    --rx: 48cqw;
+    --ry: 42cqh;
+    --seat: clamp(3.2rem, 20cqw, 5.2rem);
+  }
+
+  .council-stage.n-many .council-seat {
+    --seat: clamp(2.55rem, 14.5cqw, 3.6rem);
+    --rx: 49cqw;
+    --ry: 43cqh;
   }
 
   .council-core {
-    width: min(9.5rem, 42cqw);
-    padding: 0.55rem 0.6rem;
+    top: 54%;
+    width: min(10rem, 48cqw);
+    padding: 0.5rem 0.55rem;
   }
 
   .council-role-peek {
-    width: min(6.2rem, 32cqw);
-    bottom: 1%;
+    width: min(5.8rem, 30cqw);
   }
+}
 
-  .council-stage .layer-table {
-    transform: scale(1.18);
-    object-position: center 48%;
+@media (prefers-reduced-motion: reduce) {
+  .council-stage .layer-hands,
+  .council-scene.is-picking .layer-hands,
+  .council-scene.card-open .layer-hands {
+    animation: none !important;
+    transform: none !important;
   }
 }

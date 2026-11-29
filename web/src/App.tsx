@@ -7,6 +7,7 @@ import {
 } from './seatPortraits'
 import { SCENE, roleCardArt } from './sceneAssets'
 import './councilScene.css'
+import './lobbyTavern.css'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -193,6 +194,10 @@ function SeatAvatar({
   useEffect(() => {
     setFrame(0)
     if (frames.length <= 1) return
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) return
     const ms = pose === 'fly' ? 110 : 240
     const id = window.setInterval(() => {
       setFrame((f) => (f + 1) % frames.length)
@@ -217,6 +222,21 @@ function SeatAvatar({
       aria-hidden
     />
   )
+}
+
+/** Łuk za stołem: Ty u dołu (0°), reszta 42°→318° przez tył. */
+function councilSeatAngle(
+  index: number,
+  count: number,
+  selfIdx: number,
+): number {
+  const n = Math.max(count, 1)
+  const rel = (index - selfIdx + n) % n
+  if (rel === 0) return 0
+  const others = n - 1
+  if (others === 1) return 180
+  const t = (rel - 1) / (others - 1)
+  return 42 + t * (318 - 42)
 }
 
 function RoleSetupRow({
@@ -548,6 +568,7 @@ function App() {
   const [lastRoomId, setLastRoomId] = useState('')
   const [hostId, setHostId] = useState<string | null>(null)
   const [roleSheetOpen, setRoleSheetOpen] = useState(false)
+  const [wingPulse, setWingPulse] = useState(0)
   const [dealPhase, setDealPhase] = useState<'off' | 'shuffle' | 'reveal'>(
     'off',
   )
@@ -959,6 +980,7 @@ function App() {
   }
 
   function togglePick(id: string) {
+    setWingPulse((n) => n + 1)
     setPicked((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
@@ -1343,14 +1365,28 @@ function App() {
 
   // Hybrid 3: ekran A = lobby fullscreen; po join → Tablelink stół
   if (!inRoom) {
+    const lobbySeed = account || name || 'gość'
     return (
       <>
         {accountMenu}
         {confirmModal}
-        <div className="lobby-screen">
+        <div className="lobby-screen tavern">
           <header className="lobby-hero">
             <h1>FEATHERCLAW</h1>
+            <p className="lobby-tagline">
+              ptasia rada<span className="cursor-blink" aria-hidden />
+            </p>
           </header>
+
+          {account ? (
+            <div className="lobby-player-chip">
+              <SeatAvatar seed={lobbySeed} pose="idle" size={44} />
+              <div className="who">
+                <span className="who-label">Przy stole</span>
+                <span className="who-name">{account}</span>
+              </div>
+            </div>
+          ) : null}
 
           <div
             className={[
@@ -1362,82 +1398,47 @@ function App() {
               .filter(Boolean)
               .join(' ')}
           >
-            {account ? (
-              <p className="logged-as">
-                Grasz jako <strong>{account}</strong>
-              </p>
-            ) : null}
-
-            {/* gdy są pokoje — najpierw lista (focus UX); create schodzi niżej */}
-            <div className="room-list">
-              <div className="room-list-head">
-                <span>Aktywne pokoje</span>
-                <button
-                  type="button"
-                  onClick={() => send({ type: 'list_rooms' })}
-                >
-                  Odśwież
-                </button>
-              </div>
-              {lobbyRooms.length === 0 ? (
-                <p className="room-empty">Brak pokoi — stwórz pierwszy.</p>
-              ) : (
-                <ul>
-                  {lobbyRooms.map((r) => (
-                    <li key={r.id} className="room-row">
-                      <button
-                        type="button"
-                        className="room-item"
-                        disabled={!r.open || !account}
-                        onClick={() => {
-                          if (!requireAccount()) return
-                          joinIntentRef.current = 'join'
-                          send({
-                            type: 'join',
-                            roomId: r.id,
-                            name: account || name || 'Gracz',
-                          })
-                        }}
-                      >
-                        <span className="room-id">{r.id}</span>
-                        <span>
-                          {r.hostName} · {r.players}
-                          {r.maxPlayers ? `/${r.maxPlayers}` : ''} gr.
-                          {r.open ? '' : ' · GRA'}
-                        </span>
-                      </button>
-                      {isAdmin ? (
-                        <button
-                          type="button"
-                          className="room-admin-del"
-                          onClick={() => adminDeleteRoom(r.id)}
-                        >
-                          Usuń
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="lobby-actions">
+              {!confirmCreate ? (
+                <>
+                  <button
+                    type="button"
+                    className={[
+                      'primary',
+                      'create-btn',
+                      lobbyRooms.length === 0 ? 'guide-pulse' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => {
+                      if (!requireAccount()) return
+                      requestCreate()
+                    }}
+                  >
+                    Stwórz pokój
+                  </button>
+                  <button
+                    type="button"
+                    className="primary join-btn"
+                    onClick={() => {
+                      if (!requireAccount()) return
+                      setManualJoinOpen(true)
+                      window.setTimeout(() => {
+                        document
+                          .querySelector<HTMLInputElement>(
+                            '.lobby-screen.tavern .join-row input',
+                          )
+                          ?.focus()
+                      }, 0)
+                    }}
+                  >
+                    Dołącz do pokoju
+                  </button>
+                </>
+              ) : null}
             </div>
 
-            {!account ? (
-              <button
-                type="button"
-                className="primary create-btn"
-                onClick={() => setMenuOpen(true)}
-              >
-                Zaloguj
-              </button>
-            ) : !confirmCreate ? (
-              <button
-                type="button"
-                className="primary create-btn"
-                onClick={requestCreate}
-              >
-                Stwórz pokój
-              </button>
-            ) : (
+            {account && confirmCreate ? (
               <div className="confirm-box" role="dialog" aria-modal="true">
                 <p>Nowy stół — {account}</p>
                 <label className="setup-max">
@@ -1503,7 +1504,63 @@ function App() {
                   </button>
                 </div>
               </div>
-            )}
+            ) : null}
+
+            <div className="room-list">
+              <div className="room-list-head">
+                <span>Aktywne pokoje</span>
+                <button
+                  type="button"
+                  onClick={() => send({ type: 'list_rooms' })}
+                >
+                  Odśwież
+                </button>
+              </div>
+              {lobbyRooms.length === 0 ? (
+                <p className="room-empty">
+                  Brak pokoi przy barze.
+                  <br />
+                  <strong>Stwórz pierwszy stół rady.</strong>
+                </p>
+              ) : (
+                <ul>
+                  {lobbyRooms.map((r) => (
+                    <li key={r.id} className="room-row">
+                      <button
+                        type="button"
+                        className="room-item"
+                        disabled={!r.open || !account}
+                        onClick={() => {
+                          if (!requireAccount()) return
+                          joinIntentRef.current = 'join'
+                          send({
+                            type: 'join',
+                            roomId: r.id,
+                            name: account || name || 'Gracz',
+                          })
+                        }}
+                      >
+                        <span className="room-id">{r.id}</span>
+                        <span>
+                          {r.hostName} · {r.players}
+                          {r.maxPlayers ? `/${r.maxPlayers}` : ''} gr.
+                          {r.open ? '' : ' · GRA'}
+                        </span>
+                      </button>
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          className="room-admin-del"
+                          onClick={() => adminDeleteRoom(r.id)}
+                        >
+                          Usuń
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
             {lastRoomId ? (
               <button
@@ -1524,7 +1581,7 @@ function App() {
                 onClick={() => setManualJoinOpen((o) => !o)}
               >
                 <span aria-hidden>{manualJoinOpen ? '▼' : '▶'}</span>
-                Kod ręcznie
+                Dołącz kodem
               </button>
               {manualJoinOpen && (
                 <div className="join-row">
@@ -1554,6 +1611,10 @@ function App() {
                 </div>
               )}
             </div>
+          </div>
+
+          <div className="lobby-mascot" aria-hidden>
+            <SeatAvatar seed="lobby-mascot" pose="idle" size={72} />
           </div>
         </div>
       </>
@@ -1676,12 +1737,21 @@ function App() {
             inTeamVote ? 'mode-vote' : '',
             inMission ? 'mode-mission' : '',
             gameStarted ? 'live' : 'lobby',
+            wingPulse > 0 ? 'is-picking' : '',
+            roleSheetOpen ? 'card-open' : '',
           ]
             .filter(Boolean)
             .join(' ')}
         >
           <div
-            className="council-stage"
+            className={[
+              'council-stage',
+              roostPlayers.length <= 5
+                ? 'n-few'
+                : roostPlayers.length <= 8
+                  ? 'n-mid'
+                  : 'n-many',
+            ].join(' ')}
             style={{
               ['--n' as string]: String(Math.max(roostPlayers.length, 2)),
             }}
@@ -1702,8 +1772,7 @@ function App() {
                   roostPlayers.findIndex((p) => p.id === you?.id),
                 )
                 return roostPlayers.map((p, i) => {
-                  /* a=0 u dołu (bliżej skrzydeł) */
-                  const angle = (360 / n) * (i - selfIdx)
+                  const angle = councilSeatAngle(i, n, selfIdx)
                   const canKick =
                     (isHost || isAdmin) && p.id !== you?.id && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
@@ -1721,7 +1790,7 @@ function App() {
                           ? 'you'
                           : null
                   const seatSize =
-                    n <= 4 ? 120 : n <= 6 ? 96 : n <= 8 ? 80 : 64
+                    n <= 5 ? 128 : n <= 8 ? 96 : 72
                   const cls = [
                     'council-seat',
                     isYou ? 'you' : '',
@@ -1781,6 +1850,7 @@ function App() {
                   }
                   const onSeat = () => {
                     if (isYou) {
+                      setWingPulse((n) => n + 1)
                       setRoleSheetOpen(true)
                       return
                     }
@@ -1860,6 +1930,7 @@ function App() {
             </div>
 
             <img
+              key={`wings-${wingPulse}`}
               className="layer-hands"
               src={SCENE.hands}
               alt=""
@@ -1870,7 +1941,10 @@ function App() {
               <button
                 type="button"
                 className="council-role-peek"
-                onClick={() => setRoleSheetOpen(true)}
+                onClick={() => {
+                  setWingPulse((n) => n + 1)
+                  setRoleSheetOpen(true)
+                }}
                 aria-label="Pokaż swoją kartę"
               >
                 <img src={roleCardArt(you.role) ?? undefined} alt="" />
@@ -2200,7 +2274,10 @@ function App() {
               type="button"
               className="sheet-backdrop"
               aria-label="Zamknij"
-              onClick={() => setRoleSheetOpen(false)}
+              onClick={() => {
+                setWingPulse((n) => n + 1)
+                setRoleSheetOpen(false)
+              }}
             />
             <div className="sheet-panel role-sheet role-hand-card">
               <header className="sheet-head">
@@ -2208,7 +2285,10 @@ function App() {
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => setRoleSheetOpen(false)}
+                  onClick={() => {
+                    setWingPulse((n) => n + 1)
+                    setRoleSheetOpen(false)
+                  }}
                 >
                   ×
                 </button>
