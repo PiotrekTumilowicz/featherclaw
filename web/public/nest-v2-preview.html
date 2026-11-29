@@ -117,18 +117,18 @@
 
     .bird {
       --x: 50%; --y: 40%;
-      --seat: 28cqw;
+      --seat: 30cqw;
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
-      /* kotwica = stopy na wewnętrznym rancie */
-      transform: translate(-50%, -68%);
+      /* kotwica = środek postaci w pierścieniu wewnątrz owalu */
+      transform: translate(-50%, -55%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
       border-radius: 0.4rem;
       transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 26cqw; }
+    .bird.is-side { --seat: 28cqw; }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
@@ -140,7 +140,7 @@
       filter: brightness(1.15);
       outline: 3px solid var(--fg);
       outline-offset: 2px;
-      transform: translate(-50%, -74%) scale(1.05);
+      transform: translate(-50%, -58%) scale(1.06);
       z-index: 30 !important;
     }
     .bird:focus-visible {
@@ -152,7 +152,7 @@
       --x: 50%; --y: 40%;
       position: absolute;
       left: var(--x); top: var(--y);
-      transform: translate(-50%, 10%);
+      transform: translate(-50%, 42%);
       min-width: 9cqw;
       max-width: 30cqw;
       padding: 0.26rem 0.45rem;
@@ -232,7 +232,7 @@
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>ptaki NA rancie · większe · bez checkboxa</span>
+    <span>ptaki W gnieździe · większe · bez checkboxa</span>
     <button type="button" id="dark" class="on">Ciemny</button>
     <button type="button" id="light">Jasny</button>
   </div>
@@ -277,16 +277,19 @@
       Kotwice NA grubym rancie owalu gniazdo-v2-referencja
       (4 góra + 2 lewo + 2 prawo). % względem boxu = grafika 1:1.
     */
-    /* wewnętrzny rant wikliny (nie zewnętrzna czerń) */
+    /*
+      Pierścień WEWNĄTRZ owalu (jak mobile-okrag) — nie na zewnątrz wikliny.
+      Elipsa cx=50 cy=48 rx≈28 ry≈26, kąty podkowy góra+boki.
+    */
     const SEATS = [
-      { name: 'Kawka',    x: 22, y: 68, side: true },
-      { name: 'Sroka',    x: 21, y: 42, side: true },
-      { name: 'Sokół',    x: 32, y: 28, side: false },
-      { name: 'Jaskółka', x: 44, y: 22, side: false },
-      { name: 'Kruk',     x: 56, y: 22, side: false },
-      { name: 'Gąsior',   x: 68, y: 28, side: false },
-      { name: 'Czapla',   x: 79, y: 42, side: true },
-      { name: 'Wróbel',   x: 78, y: 68, side: true },
+      { name: 'Kawka',    x: 24, y: 66, side: true },
+      { name: 'Sroka',    x: 24, y: 40, side: true },
+      { name: 'Sokół',    x: 34, y: 28, side: false },
+      { name: 'Jaskółka', x: 44, y: 23, side: false },
+      { name: 'Kruk',     x: 56, y: 23, side: false },
+      { name: 'Gąsior',   x: 66, y: 28, side: false },
+      { name: 'Czapla',   x: 76, y: 40, side: true },
+      { name: 'Wróbel',   x: 76, y: 66, side: true },
     ]
 
     const picked = new Set()
