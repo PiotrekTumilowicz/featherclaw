@@ -1,390 +1,95 @@
 <!doctype html>
 <html lang="pl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Featherclaw layout preview</title>
-    <style>
-      :root {
-        --fc-cream: #e8e2d6;
-        --fc-walnut: #3a2a1c;
-        --fc-teal: #3d6b6e;
-        --fc-amber: #d4a04a;
-        --fc-ink: #0c0e12;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: var(--fc-ink);
-        color: var(--fc-cream);
-        font-family: 'Courier New', ui-monospace, monospace;
-      }
-      .toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: center;
-        padding: 0.6rem;
-        border-bottom: 1px solid #e8e2d633;
-      }
-      .toolbar button {
-        min-height: 2.5rem;
-        padding: 0.4rem 0.8rem;
-        border: 2px solid var(--fc-cream);
-        background: var(--fc-ink);
-        color: var(--fc-cream);
-        cursor: pointer;
-      }
-      .toolbar button.active {
-        background: var(--fc-teal);
-      }
-      #frame {
-        width: 100%;
-        height: calc(100dvh - 3.4rem);
-        margin: 0 auto;
-        background: var(--fc-ink);
-      }
-      #frame.phone {
-        width: 390px;
-        height: 780px;
-        margin: 0.75rem auto;
-        border: 2px solid var(--fc-amber);
-      }
-      .preview-shell {
-        height: 100%;
-        display: grid;
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        background: var(--fc-ink);
-      }
-      .topbar {
-        padding: 0.45rem 0.75rem;
-        border-bottom: 1px solid #e8e2d644;
-      }
-      .table-dock {
-        min-height: 3.5rem;
-        padding: 0.5rem;
-        border-top: 1px solid #e8e2d644;
-        display: flex;
-        gap: 0.5rem;
-      }
-      .table-dock .primary {
-        min-height: 3rem;
-        flex: 1;
-        border: 2px solid var(--fc-cream);
-        background: #1a2224;
-        color: var(--fc-cream);
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-      }
-      .council-scene {
-        min-height: 0;
-        height: 100%;
-      }
-      .council-stage {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-        display: grid;
-        place-items: center;
-        container-type: size;
-        overflow: hidden;
-      }
-      .layer-table {
-        position: absolute;
-        z-index: 2;
-        inset: 0;
-        top: 18%;
-        height: 82%;
-        transform: scale(0.78);
-        transform-origin: center 75%;
-        background: radial-gradient(
-          ellipse 70% 45% at 50% 70%,
-          #5a3a22 0%,
-          #2a1810 50%,
-          transparent 72%
-        );
-        pointer-events: none;
-      }
-      .layer-hands {
-        position: absolute;
-        z-index: 8;
-        inset: 0;
-        background: linear-gradient(
-          transparent 58%,
-          #1a1410 80%,
-          #0c0e12 100%
-        );
-        pointer-events: none;
-        transform-origin: 50% 100%;
-        animation: wings-idle 4.2s ease-in-out infinite;
-      }
-      @keyframes wings-idle {
-        0%,
-        100% {
-          transform: translateY(0);
-        }
-        50% {
-          transform: translateY(1.1%);
-        }
-      }
-      .council-seats {
-        position: absolute;
-        z-index: 5;
-        left: 50%;
-        top: 42%;
-        width: min(98cqw, 100%);
-        aspect-ratio: 1.65 / 1;
-        max-height: 88%;
-        transform: translate(-50%, -50%);
-        container-type: size;
-        pointer-events: none;
-      }
-      .council-seat {
-        --rx: 47cqw;
-        --ry: 40cqh;
-        --a: 0deg;
-        --seat: clamp(3.6rem, calc(26cqw - var(--n, 5) * 0.85cqw), 7.25rem);
-        --depth: calc((1 + cos(var(--a))) / 2);
-        --seat-tf: translate(-50%, -50%)
-          scale(calc(0.82 + 0.28 * var(--depth)));
-        position: absolute;
-        left: calc(50% + var(--rx) * sin(var(--a)));
-        top: calc(50% + var(--ry) * cos(var(--a)));
-        width: calc(var(--seat) + 1.2rem);
-        margin: 0;
-        padding: 0.15rem;
-        border: 0;
-        background: transparent;
-        color: var(--fc-cream);
-        display: grid;
-        justify-items: center;
-        gap: 0.2rem;
-        transform: var(--seat-tf);
-        z-index: calc(10 + round(var(--depth) * 20));
-        pointer-events: auto;
-        text-align: center;
-      }
-      .council-stage.n-few .council-seat {
-        --seat: clamp(4.2rem, 28cqw, 7.75rem);
-        --rx: 44cqw;
-        --ry: 38cqh;
-      }
-      .council-stage.n-mid .council-seat {
-        --seat: clamp(3.5rem, 22cqw, 6.2rem);
-      }
-      .council-stage.n-many .council-seat {
-        --seat: clamp(3rem, 17cqw, 5rem);
-        --rx: 48cqw;
-        --ry: 41cqh;
-      }
-      .council-seat.you {
-        z-index: 7;
-        --seat-tf: translate(-50%, -42%)
-          scale(calc(0.7 + 0.18 * var(--depth)));
-      }
-      .council-seat-frame {
-        position: relative;
-        width: var(--seat);
-        height: var(--seat);
-        border-radius: 50%;
-        border: 2px solid var(--fc-cream);
-        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 75%, #000);
-        background: #12141a;
-        overflow: hidden;
-      }
-      .council-seat.arranging .council-seat-frame {
-        border-color: var(--fc-amber);
-        box-shadow:
-          inset 0 0 0 2px color-mix(in srgb, var(--fc-amber) 50%, #000),
-          0 0 0 3px color-mix(in srgb, var(--fc-amber) 50%, transparent);
-      }
-      .council-seat.picked .council-seat-frame::after {
-        content: '';
-        position: absolute;
-        left: 50%;
-        bottom: 5%;
-        width: 0.55rem;
-        height: 0.55rem;
-        border-radius: 50%;
-        background: var(--fc-amber);
-        transform: translateX(-50%);
-        z-index: 2;
-      }
-      .seat-avatar {
-        display: block;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        background:
-          radial-gradient(circle at 35% 28%, #c9a070, transparent 28%),
-          radial-gradient(circle at 50% 55%, #3d6b6e 0%, #1a2228 55%, #0c0e12 100%);
-      }
-      .council-seat-name {
-        max-width: calc(var(--seat) + 1.4rem);
-        font-size: clamp(0.62rem, 3cqw, 0.8rem);
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        text-shadow: 0 1px 2px #000;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .council-seat-tag {
-        font-size: clamp(0.5rem, 2.4cqw, 0.62rem);
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--fc-amber);
-        text-shadow: 0 1px 2px #000;
-      }
-      .council-core {
-        position: absolute;
-        z-index: 6;
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%);
-        width: min(12rem, 36cqw);
-        padding: 0.7rem 0.85rem;
-        text-align: center;
-        display: grid;
-        gap: 0.22rem;
-        justify-items: center;
-        pointer-events: none;
-        color: var(--fc-cream);
-        background: color-mix(in srgb, var(--fc-ink) 72%, transparent);
-        border: 1px solid color-mix(in srgb, var(--fc-cream) 35%, transparent);
-      }
-      .council-core-kicker {
-        font-size: 0.58rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        opacity: 0.7;
-      }
-      .council-core-title {
-        font-size: clamp(0.72rem, 3.2cqw, 0.95rem);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-      .council-core-meta {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: var(--fc-amber);
-      }
-      @media (max-width: 520px) {
-        .layer-table {
-          top: 22%;
-          transform: scale(0.72);
-        }
-        .council-seats {
-          top: 40%;
-          aspect-ratio: 1.35 / 1;
-        }
-        .council-stage.n-many .council-seat {
-          --seat: clamp(2.55rem, 14.5cqw, 3.6rem);
-          --rx: 49cqw;
-          --ry: 43cqh;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .layer-hands {
-          animation: none !important;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <div class="toolbar">
-      <button type="button" data-n="5" class="active">5</button>
-      <button type="button" data-n="8">8</button>
-      <button type="button" data-n="12">12</button>
-      <button type="button" data-view="desk" class="active">Desktop</button>
-      <button type="button" data-view="phone">Phone</button>
-      <span id="meta"></span>
-    </div>
-    <div id="frame">
-      <div class="preview-shell">
-        <header class="topbar"><strong>FEATHERCLAW</strong> · preview</header>
-        <div class="council-scene">
-          <div class="council-stage n-few" id="stage" style="--n: 5">
-            <div class="layer-table"></div>
-            <div class="council-seats" id="seats"></div>
-            <div class="council-core">
-              <span class="council-core-kicker">Wylot 1/5</span>
-              <strong class="council-core-title">Układanie wylotu</strong>
-              <span class="council-core-meta">0/2</span>
-            </div>
-            <div class="layer-hands"></div>
-          </div>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Featherclaw layout preview</title>
+<link rel="stylesheet" href="/src/councilScene.css" />
+<style>
+  body{margin:0;background:#0c0e12;color:#e8e2d6;font-family:ui-monospace,monospace}
+  .toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.6rem;border-bottom:1px solid #e8e2d633}
+  .toolbar button{min-height:2.5rem;padding:.4rem .8rem;border:2px solid #e8e2d6;background:#0c0e12;color:#e8e2d6;cursor:pointer}
+  .toolbar button.active{background:#3d6b6e}
+  #frame{width:100%;height:calc(100dvh - 3.4rem);margin:0 auto;background:#0c0e12}
+  #frame.phone{width:390px;height:780px;margin:.75rem auto;border:2px solid #d4a04a}
+  .preview-shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#0c0e12}
+  .topbar{padding:.45rem .75rem;border-bottom:1px solid #e8e2d644}
+  .table-dock{min-height:3.5rem;padding:.5rem;border-top:1px solid #e8e2d644;display:flex}
+  .table-dock .primary{min-height:3rem;flex:1;border:2px solid #e8e2d6;background:#1a2224;color:#e8e2d6;text-transform:uppercase}
+  .seat-avatar{display:block;width:100%;height:100%;border-radius:50%;background:#181111}
+  .layer-table{background:radial-gradient(ellipse 70% 45% at 50% 55%, #5a3a22 0%, #2a1810 50%, transparent 72%)}
+  .layer-wing-one{background:linear-gradient(135deg, transparent 30%, #6a4a30 55%, #3a2818 100%)}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button type="button" data-n="5" class="active">5</button>
+  <button type="button" data-n="8">8</button>
+  <button type="button" data-n="12">12</button>
+  <button type="button" data-view="desk" class="active">Desktop</button>
+  <button type="button" data-view="phone">Phone</button>
+  <span id="meta"></span>
+</div>
+<div id="frame" class="tablelink table-shell council">
+  <div class="preview-shell">
+    <header class="topbar"><strong>FEATHERCLAW</strong> · preview</header>
+    <div class="council-scene roost-stage-slot live">
+      <div class="council-stage n-few" id="stage" style="--n:5">
+        <div class="layer-table"></div>
+        <div class="council-seats" id="seats"></div>
+        <div class="council-core">
+          <span class="council-core-kicker">Wylot 1/5</span>
+          <strong class="council-core-title">Lider wybiera 2 ptaki</strong>
+          <span class="council-core-meta">0/2</span>
         </div>
-        <div class="table-dock">
-          <button type="button" class="primary">Wyślij wylot</button>
+        <div class="layer-hands layer-wing-one"></div>
+        <div class="council-role-rail">
+          <p class="role-rail-summary"><strong>WRÓBEL</strong><span class="side-good"> · JASNA STRONA</span><span class="role-rail-know"> — nie znasz tożsamości pozostałych graczy</span></p>
+          <button type="button" class="role-rail-peek">Zobacz kartę</button>
         </div>
       </div>
     </div>
-    <script>
-      function councilSeatAngle(index, count, selfIdx) {
-        const n = Math.max(count, 1)
-        const rel = (index - selfIdx + n) % n
-        if (rel === 0) return 0
-        const others = n - 1
-        if (others === 1) return 180
-        const t = (rel - 1) / (others - 1)
-        return 42 + t * (318 - 42)
-      }
-
-      function render(n) {
-        const stage = document.getElementById('stage')
-        const seats = document.getElementById('seats')
-        stage.style.setProperty('--n', String(n))
-        stage.classList.remove('n-few', 'n-mid', 'n-many')
-        stage.classList.add(n <= 5 ? 'n-few' : n <= 8 ? 'n-mid' : 'n-many')
-        seats.innerHTML = ''
-        for (let i = 0; i < n; i++) {
-          const a = councilSeatAngle(i, n, 0)
-          const el = document.createElement('div')
-          el.className = 'council-seat' + (i === 0 ? ' you' : '')
-          el.style.setProperty('--a', a + 'deg')
-          el.innerHTML =
-            '<span class="council-seat-frame"><span class="seat-avatar"></span></span>' +
-            '<span class="council-seat-name">Ptak' +
-            (i + 1) +
-            '</span>' +
-            (i === 1
-              ? '<span class="council-seat-tag">lider</span>'
-              : '') +
-            (i === 2 ? '<span class="council-seat-tag">wylot</span>' : '')
-          if (i === 2) el.classList.add('picked')
-          if (i === 1) el.classList.add('arranging')
-          seats.appendChild(el)
-        }
-        document.getElementById('meta').textContent =
-          n + ' graczy · łuk za stołem'
-      }
-
-      document.querySelectorAll('[data-n]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document
-            .querySelectorAll('[data-n]')
-            .forEach((b) => b.classList.remove('active'))
-          btn.classList.add('active')
-          render(Number(btn.dataset.n))
-        })
-      })
-      document.querySelectorAll('[data-view]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document
-            .querySelectorAll('[data-view]')
-            .forEach((b) => b.classList.remove('active'))
-          btn.classList.add('active')
-          document
-            .getElementById('frame')
-            .classList.toggle('phone', btn.dataset.view === 'phone')
-        })
-      })
-      render(5)
-    </script>
-  </body>
+    <div class="table-dock"><button type="button" class="primary">Wyślij wylot</button></div>
+  </div>
+</div>
+<script>
+function councilOtherAngle(otherIndex, otherCount) {
+  if (otherCount <= 0) return 180
+  if (otherCount === 1) return 180
+  return 70 + ((290 - 70) * otherIndex) / (otherCount - 1)
+}
+function render(n) {
+  const stage = document.getElementById("stage")
+  const seats = document.getElementById("seats")
+  stage.style.setProperty("--n", String(n))
+  stage.classList.remove("n-few","n-mid","n-many")
+  stage.classList.add(n <= 5 ? "n-few" : n <= 8 ? "n-mid" : "n-many")
+  seats.innerHTML = ""
+  const others = Math.max(n - 1, 0)
+  for (let i = 0; i < others; i++) {
+    const a = councilOtherAngle(i, others)
+    const el = document.createElement("div")
+    el.className = "council-seat"
+    el.style.setProperty("--a", a + "deg")
+    el.innerHTML = '<span class="council-seat-frame"><span class="seat-avatar"></span></span><span class="council-seat-name">Ptak'+(i+2)+'</span>' +
+      (i===0?'<span class="council-seat-tag lead">LIDER</span>':'') +
+      (i===1?'<span class="council-seat-tag fly">wylot</span>':'')
+    if (i===0) el.classList.add("arranging")
+    if (i===1) el.classList.add("picked","on-sortie")
+    seats.appendChild(el)
+  }
+  document.getElementById("meta").textContent = n + " graczy · POV · " + others + " przy stole"
+}
+document.querySelectorAll("[data-n]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-n]").forEach(b => b.classList.remove("active"))
+  btn.classList.add("active"); render(Number(btn.dataset.n))
+}))
+document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("active"))
+  btn.classList.add("active")
+  document.getElementById("frame").classList.toggle("phone", btn.dataset.view === "phone")
+}))
+render(5)
+</script>
+</body>
 </html>

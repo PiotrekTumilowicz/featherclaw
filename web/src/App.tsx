@@ -13,10 +13,13 @@ type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
 type VisionRow = { id?: string; name: string; appearsAs: string }
 
-/** Opisy wizji Avalon — pod nickiem na awatarze. */
+/**
+ * Etykiety wizji prywatnej — NIE konkretna rola.
+ * evil = tylko strona; merlin_or_morgana = para bez rozróżnienia.
+ */
 const VISION_HINT: Record<string, string> = {
-  evil: 'cień / zły',
-  merlin_or_morgana: 'Puchacz lub Sroka',
+  evil: 'ciemna strona',
+  merlin_or_morgana: 'Puchacz lub Sroka (nie wiesz, kto jest kim)',
 }
 
 /** Ptasi skin Avalon — nazwa w grze + kim jest w zasadach. */
@@ -129,6 +132,73 @@ function visionHint(appearsAs: string): string {
   return VISION_HINT[appearsAs] ?? appearsAs
 }
 
+function teamSideLabel(team?: string): string {
+  return team === 'evil' ? 'CIEMNA STRONA' : 'JASNA STRONA'
+}
+
+/** Krótki opis wiedzy z roli + vision z serwera (tylko prywatne dane). */
+function roleKnowledgeLine(you: {
+  role?: string
+  team?: string
+  vision?: VisionRow[]
+}): string {
+  if (!you.role) return 'rola jeszcze nieznana'
+  const vision = you.vision ?? []
+  const names = vision.map((v) => v.name)
+  switch (you.role) {
+    case 'merlin':
+      return names.length
+        ? `widzisz jako ciemną stronę: ${names.join(', ')} (Kania jest ukryta)`
+        : 'nie widzisz nikogo z ciemnej strony przy stole'
+    case 'percival':
+      return names.length
+        ? `widzisz ${names.join(' i ')} — to Puchacz lub Sroka, bez rozróżnienia`
+        : 'nie widzisz Puchacza ani Sroki przy stole'
+    case 'assassin':
+    case 'morgana':
+    case 'mordred':
+    case 'minion':
+      return names.length
+        ? `widzisz sojuszników ciemnej strony: ${names.join(', ')} (bez Dudka)`
+        : 'nie widzisz innych z ciemnej strony (lub jest tylko Dudek)'
+    case 'oberon':
+      return 'nie znasz tożsamości pozostałych; zgraja też ciebie nie widzi'
+    case 'servant':
+    case 'dove':
+    case 'tit':
+    case 'swallow':
+    default:
+      return 'nie znasz tożsamości pozostałych graczy'
+  }
+}
+
+function phaseInstruction(opts: {
+  gameStarted: boolean
+  phase?: string
+  need: number
+  amLeader: boolean
+  leaderName?: string
+  showPropose: boolean
+  inTeamVote: boolean
+  inMission: boolean
+  inAssassin: boolean
+}): string {
+  if (!opts.gameStarted) return 'Czekaj na start stołu'
+  if (opts.showPropose) {
+    return opts.amLeader
+      ? `Wybierz ${opts.need} ${opts.need === 1 ? 'ptaka' : 'ptaki'}`
+      : `Lider wybiera ${opts.need} ${opts.need === 1 ? 'ptaka' : 'ptaki'}`
+  }
+  if (opts.inTeamVote) return 'Głosuj: puszczać wylot?'
+  if (opts.inMission) return 'Wylot w toku — misja'
+  if (opts.inAssassin) return 'Kruk szuka Puchacza'
+  if (opts.phase === 'ended') return 'Koniec rady'
+  if (opts.phase === 'team_propose' && opts.leaderName) {
+    return `${opts.leaderName} układa skład`
+  }
+  return 'Obserwuj stół'
+}
+
 /** Pixel-ptak roli (setup / panel roli) — good=jasny, evil=czerwony. */
 function BirdPixel({
   role,
@@ -224,19 +294,16 @@ function SeatAvatar({
   )
 }
 
-/** Łuk za stołem: Ty u dołu (0°), reszta 42°→318° przez tył. */
-function councilSeatAngle(
-  index: number,
-  count: number,
-  selfIdx: number,
-): number {
-  const n = Math.max(count, 1)
-  const rel = (index - selfIdx + n) % n
-  if (rel === 0) return 0
-  const others = n - 1
-  if (others === 1) return 180
-  const t = (rel - 1) / (others - 1)
-  return 42 + t * (318 - 42)
+/**
+ * Łuk pozostałych graczy za stołem (POV: Ty nie masz siedzenia).
+ * 0° = dół, 180° = tył stołu. Rozrzut 58°…302° przez tył.
+ */
+function councilOtherAngle(otherIndex: number, otherCount: number): number {
+  if (otherCount <= 0) return 180
+  if (otherCount === 1) return 180
+  const start = 70
+  const end = 290
+  return start + ((end - start) * otherIndex) / (otherCount - 1)
 }
 
 function RoleSetupRow({
@@ -1766,40 +1833,25 @@ function App() {
 
             <div className="council-seats">
               {(() => {
-                const n = Math.max(roostPlayers.length, 1)
-                const selfIdx = Math.max(
-                  0,
-                  roostPlayers.findIndex((p) => p.id === you?.id),
-                )
-                return roostPlayers.map((p, i) => {
-                  const angle = councilSeatAngle(i, n, selfIdx)
-                  const canKick =
-                    (isHost || isAdmin) && p.id !== you?.id && !gameStarted
+                const others = roostPlayers.filter((p) => p.id !== you?.id)
+                const totalN = Math.max(roostPlayers.length, 2)
+                return others.map((p, oi) => {
+                  const angle = councilOtherAngle(oi, others.length || 1)
+                  const canKick = (isHost || isAdmin) && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
-                  const isYou = p.id === you?.id
-                  const tint =
-                    seen?.appearsAs === 'evil'
-                      ? 'evil'
-                      : seen?.appearsAs === 'merlin_or_morgana'
-                        ? 'mystery'
-                        : isYou
-                          ? 'you'
-                          : null
                   const seatSize =
-                    n <= 5 ? 128 : n <= 8 ? 96 : 72
+                    totalN <= 5 ? 118 : totalN <= 8 ? 92 : 68
                   const cls = [
                     'council-seat',
-                    isYou ? 'you' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
-                    showPropose && !isYou ? 'selectable' : '',
-                    isYou ? 'tap-role' : '',
-                    seen?.appearsAs === 'evil' ? 'seen-evil' : '',
+                    showPropose ? 'selectable' : '',
+                    inAssassin && amAssassin ? 'selectable' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
@@ -1808,27 +1860,30 @@ function App() {
                       <span className="council-seat-frame">
                         <SeatAvatar
                           seed={p.id + p.name}
-                          tint={tint}
-                          pose={inSortie ? 'fly' : 'idle'}
+                          pose="hidden"
                           size={seatSize}
                         />
                       </span>
                       <span className="council-seat-name">{p.name}</span>
-                      {isYou ? (
-                        <span className="council-seat-tag self">Ty</span>
+                      {arranging ? (
+                        <span className="council-seat-tag lead">LIDER</span>
+                      ) : null}
+                      {inSortie ? (
+                        <span className="council-seat-tag fly">wylot</span>
                       ) : null}
                       {seen ? (
                         <span
                           className={[
                             'council-seat-tag',
+                            'vision',
                             seen.appearsAs === 'evil' ? 'evil' : 'mystery',
                           ].join(' ')}
+                          title="Twoja prywatna wiedza"
                         >
-                          {visionHint(seen.appearsAs)}
+                          {seen.appearsAs === 'evil'
+                            ? 'ciemna strona'
+                            : 'Puchacz lub Sroka'}
                         </span>
-                      ) : null}
-                      {arranging ? (
-                        <span className="council-seat-tag lead">lider</span>
                       ) : null}
                       {canKick ? (
                         <button
@@ -1846,21 +1901,16 @@ function App() {
                   )
                   const style = {
                     ['--a' as string]: `${angle}deg`,
-                    ['--i' as string]: String(i),
+                    ['--i' as string]: String(oi),
                   }
                   const onSeat = () => {
-                    if (isYou) {
-                      setWingPulse((n) => n + 1)
-                      setRoleSheetOpen(true)
-                      return
-                    }
                     if (showPropose) togglePick(p.id)
                     if (inAssassin && amAssassin) {
                       send({ type: 'assassin_guess', targetId: p.id })
                     }
                   }
                   const interactive =
-                    isYou || showPropose || (inAssassin && amAssassin)
+                    showPropose || (inAssassin && amAssassin)
                   if (interactive) {
                     return (
                       <button
@@ -1870,11 +1920,7 @@ function App() {
                         style={style}
                         onClick={onSeat}
                         aria-label={
-                          isYou
-                            ? 'Twoja karta'
-                            : showPropose
-                              ? `Wybierz ${p.name}`
-                              : p.name
+                          showPropose ? `Wybierz ${p.name}` : p.name
                         }
                       >
                         {body}
@@ -1896,61 +1942,108 @@ function App() {
                   <span className="council-core-kicker">
                     Wylot {(game?.missionIndex ?? 0) + 1}/5
                   </span>
-                  <strong className="council-core-title">{phaseTitle}</strong>
-                  {need ? (
+                  <strong className="council-core-title">
+                    {phaseInstruction({
+                      gameStarted,
+                      phase: game?.phase,
+                      need,
+                      amLeader,
+                      leaderName: game?.players?.find(
+                        (x) => x.id === leaderId,
+                      )?.name,
+                      showPropose,
+                      inTeamVote,
+                      inMission,
+                      inAssassin,
+                    })}
+                  </strong>
+                  {need > 0 && (showPropose || proposed.size > 0) ? (
                     <span className="council-core-meta">
                       {showPropose
                         ? `${picked.length}/${need}`
-                        : proposed.size > 0
-                          ? `${proposed.size}/${need}`
-                          : `skład ${need}`}
-                    </span>
-                  ) : null}
-                  {showPropose ? (
-                    <span className="council-core-hint">Wybierz stado</span>
-                  ) : game?.phase === 'team_propose' &&
-                    !amLeader &&
-                    leaderId ? (
-                    <span className="council-core-hint">
-                      {game.players?.find((x) => x.id === leaderId)?.name ??
-                        '…'}{' '}
-                      układa
+                        : `${proposed.size}/${need}`}
                     </span>
                   ) : null}
                 </>
               ) : (
                 <>
                   <span className="council-core-kicker">Stado</span>
-                  <strong className="council-core-meta">
+                  <strong className="council-core-title">
+                    Zbieranie przy stole
+                  </strong>
+                  <span className="council-core-meta">
                     {roostPlayers.length}
                     {roomMax ? `/${roomMax}` : ''}
-                  </strong>
+                  </span>
                 </>
               )}
             </div>
 
             <img
-              key={`wings-${wingPulse}`}
-              className="layer-hands"
+              key={`wing-${wingPulse}`}
+              className="layer-hands layer-wing-one"
               src={SCENE.hands}
               alt=""
               draggable={false}
+              data-wing-frame="css-idle"
             />
 
-            {you?.role && !roleSheetOpen ? (
-              <button
-                type="button"
-                className="council-role-peek"
-                onClick={() => {
-                  setWingPulse((n) => n + 1)
-                  setRoleSheetOpen(true)
-                }}
-                aria-label="Pokaż swoją kartę"
-              >
-                <img src={roleCardArt(you.role) ?? undefined} alt="" />
-                <span className="peek-label">Twoja karta</span>
-              </button>
-            ) : null}
+            <div className="council-role-rail">
+              {!gameStarted ? (
+                <p className="role-rail-wait">
+                  Czekaj na start — rola jeszcze nieznana
+                </p>
+              ) : you?.role ? (
+                <>
+                  <p className="role-rail-summary">
+                    <strong>{roleLabel(you.role)}</strong>
+                    <span
+                      className={
+                        you.team === 'evil' ? 'side-evil' : 'side-good'
+                      }
+                    >
+                      {' '}
+                      · {teamSideLabel(you.team)}
+                    </span>
+                    <span className="role-rail-know">
+                      {' '}
+                      — {roleKnowledgeLine(you)}
+                    </span>
+                  </p>
+                  {(showPropose && picked.includes(you.id)) ||
+                  proposed.has(you.id) ? (
+                    <span className="role-rail-sortie">Jesteś w wylocie</span>
+                  ) : null}
+                  <div className="role-rail-actions">
+                    {!roleSheetOpen ? (
+                      <button
+                        type="button"
+                        className="role-rail-peek"
+                        onClick={() => {
+                          setWingPulse((n) => n + 1)
+                          setRoleSheetOpen(true)
+                        }}
+                      >
+                        Zobacz kartę
+                      </button>
+                    ) : null}
+                    {showPropose ? (
+                      <button
+                        type="button"
+                        className="role-rail-peek"
+                        onClick={() => togglePick(you.id)}
+                      >
+                        {picked.includes(you.id)
+                          ? 'Usuń mnie z wylotu'
+                          : 'Dodaj mnie do wylotu'}
+                      </button>
+                    ) : null}
+                  </div>
+                </>
+              ) : (
+                <p className="role-rail-wait">Losowanie roli…</p>
+              )}
+            </div>
           </div>
         </div>
 
@@ -2307,13 +2400,14 @@ function App() {
                     you.team === 'evil' ? 'team-evil' : 'team-good'
                   }
                 >
-                  · {you.team === 'evil' ? 'cień' : 'stado'}
+                  · {teamSideLabel(you.team)}
                 </span>
               </p>
-              <p className="role-blurb">
-                {ROLE_VISION_BLURB[you.role] ?? 'Brak specjalnej wizji.'}
+              <p className="role-blurb">{roleKnowledgeLine(you)}</p>
+              <p className="role-blurb dim">
+                {ROLE_VISION_BLURB[you.role] ?? ''}
               </p>
-              <h3>Widzisz</h3>
+              <h3>Twoja prywatna wiedza</h3>
               <ul>
                 {(you.vision ?? []).length > 0 ? (
                   you.vision!.map((v) => (
@@ -2322,7 +2416,9 @@ function App() {
                     </li>
                   ))
                 ) : (
-                  <li className="dim">Nikogo szczególnego.</li>
+                  <li className="dim">
+                    Brak dodatkowych wskazówek o innych graczach.
+                  </li>
                 )}
               </ul>
               {showPropose ? (
