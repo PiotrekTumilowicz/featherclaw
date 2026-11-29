@@ -1,7 +1,6 @@
-/** Warstwy sceny fantasy-v1 — stół / skrzydła / karty / UI. */
+/** Warstwy sceny fantasy-v1 — stół / karty / UI (pocięte). */
 
 import tableImg from './assets/seats/fantasy-v1/scene/table.png'
-import handsImg from './assets/seats/fantasy-v1/scene/player-hands.png'
 import seatFrameImg from './assets/seats/fantasy-v1/scene/ui/seat-frame.png'
 import panelFrameImg from './assets/seats/fantasy-v1/scene/ui/panel-frame.png'
 import cornerFrameImg from './assets/seats/fantasy-v1/scene/ui/corner-frame.png'
@@ -10,6 +9,11 @@ import buttonDangerImg from './assets/seats/fantasy-v1/scene/ui/button-danger.pn
 import buttonNeutralImg from './assets/seats/fantasy-v1/scene/ui/button-neutral.png'
 import buttonDisabledImg from './assets/seats/fantasy-v1/scene/ui/button-disabled.png'
 import statusBadgeImg from './assets/seats/fantasy-v1/scene/ui/status-badge.png'
+import seatRingImg from './assets/seats/fantasy-v1/scene/ui/sliced/seat-ring.png'
+import publicHoodImg from './assets/seats/fantasy-v1/scene/ui/sliced/public-hood.png'
+import badgeBarImg from './assets/seats/fantasy-v1/scene/ui/sliced/badge-bar.png'
+import panelBarImg from './assets/seats/fantasy-v1/scene/ui/sliced/panel-bar.png'
+import seatPanelCardImg from './assets/seats/fantasy-v1/scene/ui/sliced/seat-panel-card.png'
 
 import cardPuchacz from './assets/seats/fantasy-v1/scene/role-cards/puchacz.png'
 import cardSokol from './assets/seats/fantasy-v1/scene/role-cards/sokol.png'
@@ -22,7 +26,6 @@ import cardKawka from './assets/seats/fantasy-v1/scene/role-cards/kawka.png'
 
 export const SCENE = {
   table: tableImg,
-  hands: handsImg,
   seatFrame: seatFrameImg,
   panelFrame: panelFrameImg,
   cornerFrame: cornerFrameImg,
@@ -31,6 +34,13 @@ export const SCENE = {
   buttonNeutral: buttonNeutralImg,
   buttonDisabled: buttonDisabledImg,
   statusBadge: statusBadgeImg,
+  /** Pocięte: okrągła ramka awatara */
+  seatRing: seatRingImg,
+  /** Jednolity publiczny kaptur (NIE zależny od roli) */
+  publicHood: publicHoodImg,
+  badgeBar: badgeBarImg,
+  panelBar: panelBarImg,
+  seatPanelCard: seatPanelCardImg,
 } as const
 
 /** Prywatne karty roli — tylko dla właściciela. */

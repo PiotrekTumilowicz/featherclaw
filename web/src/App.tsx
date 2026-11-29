@@ -251,15 +251,18 @@ function SeatAvatar({
   tint,
   pose = 'idle',
   size = 96,
+  /** Publiczny stół: zawsze ten sam kaptur (spójny, bez wycieku). */
+  publicSeat = false,
 }: {
   seed: string
   /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
   tint?: 'evil' | 'mystery' | 'you' | null
   pose?: SeatPose
   size?: number
+  publicSeat?: boolean
 }) {
   const char = seatCharFor(seed)
-  const frames = framesFor(char, pose)
+  const frames = publicSeat ? [SCENE.publicHood] : framesFor(char, pose)
   const [frame, setFrame] = useState(0)
   useEffect(() => {
     setFrame(0)
@@ -273,13 +276,14 @@ function SeatAvatar({
       setFrame((f) => (f + 1) % frames.length)
     }, ms)
     return () => window.clearInterval(id)
-  }, [char.id, pose, frames.length])
+  }, [char.id, pose, frames.length, publicSeat])
   const src = frames[frame % frames.length] ?? frames[0]
   return (
     <img
       className={[
         'seat-avatar',
         `pose-${pose}`,
+        publicSeat ? 'public-hood' : '',
         tint ? `tint-${tint}` : '',
       ]
         .filter(Boolean)
@@ -1774,11 +1778,19 @@ function App() {
               </strong>
             </div>
           </div>
-          <p className="moment-strip" role="status">
-            {phaseTitle}
-            {gameStarted && need
-              ? ` · wylot ${(game?.missionIndex ?? 0) + 1}/5`
-              : ` · ${roostPlayers.length}${roomMax ? `/${roomMax}` : ''} ptaków`}
+          <p className="moment-strip flock-strip" role="status">
+            {gameStarted ? (
+              <>
+                {phaseTitle}
+                {need ? ` · wylot ${(game?.missionIndex ?? 0) + 1}/5` : ''}
+                {` · stado ${roostPlayers.length}${roomMax ? `/${roomMax}` : ''}`}
+              </>
+            ) : (
+              <>
+                Zbieranie stada
+                {` · ${roostPlayers.length}${roomMax ? `/${roomMax}` : ''} ptaków`}
+              </>
+            )}
           </p>
         </div>
 
@@ -1861,7 +1873,15 @@ function App() {
                         <SeatAvatar
                           seed={p.id + p.name}
                           pose="hidden"
+                          publicSeat
                           size={seatSize}
+                        />
+                        <img
+                          className="council-seat-ring"
+                          src={SCENE.seatRing}
+                          alt=""
+                          draggable={false}
+                          aria-hidden
                         />
                       </span>
                       <span className="council-seat-name">{p.name}</span>
@@ -1936,57 +1956,34 @@ function App() {
               })()}
             </div>
 
-            <div className="council-core">
-              {gameStarted ? (
-                <>
-                  <span className="council-core-kicker">
-                    Wylot {(game?.missionIndex ?? 0) + 1}/5
-                  </span>
-                  <strong className="council-core-title">
-                    {phaseInstruction({
-                      gameStarted,
-                      phase: game?.phase,
-                      need,
-                      amLeader,
-                      leaderName: game?.players?.find(
-                        (x) => x.id === leaderId,
-                      )?.name,
-                      showPropose,
-                      inTeamVote,
-                      inMission,
-                      inAssassin,
-                    })}
-                  </strong>
-                  {need > 0 && (showPropose || proposed.size > 0) ? (
-                    <span className="council-core-meta">
-                      {showPropose
-                        ? `${picked.length}/${need}`
-                        : `${proposed.size}/${need}`}
-                    </span>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <span className="council-core-kicker">Stado</span>
-                  <strong className="council-core-title">
-                    Zbieranie przy stole
-                  </strong>
+            {gameStarted ? (
+              <div className="council-core">
+                <span className="council-core-kicker">
+                  Wylot {(game?.missionIndex ?? 0) + 1}/5
+                </span>
+                <strong className="council-core-title">
+                  {phaseInstruction({
+                    gameStarted,
+                    phase: game?.phase,
+                    need,
+                    amLeader,
+                    leaderName: game?.players?.find((x) => x.id === leaderId)
+                      ?.name,
+                    showPropose,
+                    inTeamVote,
+                    inMission,
+                    inAssassin,
+                  })}
+                </strong>
+                {need > 0 && (showPropose || proposed.size > 0) ? (
                   <span className="council-core-meta">
-                    {roostPlayers.length}
-                    {roomMax ? `/${roomMax}` : ''}
+                    {showPropose
+                      ? `${picked.length}/${need}`
+                      : `${proposed.size}/${need}`}
                   </span>
-                </>
-              )}
-            </div>
-
-            <img
-              key={`wing-${wingPulse}`}
-              className="layer-hands layer-wing-one"
-              src={SCENE.hands}
-              alt=""
-              draggable={false}
-              data-wing-frame="css-idle"
-            />
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="council-role-rail">
               {!gameStarted ? (
