@@ -327,7 +327,7 @@ a {
   color: var(--accent);
 }
 
-/* CRT: scanlines + vignette + lekki flicker (wyłącz: menu → CRT) */
+/* CRT mocniejszy: gęste scanlines + vintage vignette + flicker */
 body::before {
   content: '';
   pointer-events: none;
@@ -337,19 +337,26 @@ body::before {
   background:
     repeating-linear-gradient(
       to bottom,
+      rgba(0, 0, 0, 0) 0,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0.22) 1px,
+      rgba(0, 0, 0, 0.22) 2px
+    ),
+    repeating-linear-gradient(
+      to right,
       transparent 0,
-      transparent 2px,
-      rgba(0, 0, 0, 0.14) 2px,
-      rgba(0, 0, 0, 0.14) 3px
+      transparent 3px,
+      rgba(0, 0, 0, 0.04) 3px,
+      rgba(0, 0, 0, 0.04) 4px
     ),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--border) 6%, transparent),
-      transparent 18%,
-      transparent 82%,
-      color-mix(in srgb, var(--border) 5%, transparent)
+      rgba(18, 28, 22, 0.18),
+      transparent 14%,
+      transparent 86%,
+      rgba(12, 10, 8, 0.22)
     );
-  opacity: 0.55;
+  opacity: 0.72;
   mix-blend-mode: multiply;
 }
 
@@ -359,28 +366,40 @@ body::after {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: radial-gradient(
-    ellipse 90% 86% at center,
-    transparent 52%,
-    rgba(0, 0, 0, 0.22) 100%
-  );
+  /* ciemne obrzeża — vintage tube */
+  background:
+    radial-gradient(
+      ellipse 78% 72% at 50% 46%,
+      transparent 35%,
+      rgba(0, 0, 0, 0.28) 68%,
+      rgba(0, 0, 0, 0.62) 100%
+    ),
+    radial-gradient(
+      circle at 18% 22%,
+      color-mix(in srgb, var(--border) 8%, transparent),
+      transparent 42%
+    );
   box-shadow:
-    inset 0 0 60px 14px rgba(0, 0, 0, 0.14),
-    inset 0 0 1px 0 color-mix(in srgb, var(--border) 25%, transparent);
-  animation: crt-soft-flicker 5.5s steps(2, end) infinite;
+    inset 0 0 90px 28px rgba(0, 0, 0, 0.38),
+    inset 0 0 140px 50px rgba(0, 0, 0, 0.22),
+    inset 0 0 2px 1px rgba(0, 0, 0, 0.45);
+  animation: crt-soft-flicker 4.8s steps(2, end) infinite;
 }
 
 @keyframes crt-soft-flicker {
   0%,
-  92%,
+  88%,
   100% {
     opacity: 1;
   }
+  90% {
+    opacity: 0.86;
+  }
   93% {
-    opacity: 0.92;
+    opacity: 0.96;
   }
   96% {
-    opacity: 1;
+    opacity: 0.9;
   }
 }
 
