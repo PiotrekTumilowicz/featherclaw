@@ -3,69 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>DEV · Featherclaw mobile fit</title>
+  <title>DEV · Featherclaw mobile</title>
   <style>
-    /*
-      Cel: CAŁA kompozycja (gniazdo + 8 ptaków + status) mieści się w scenie,
-      jak na koncepcie. Jedna jednostka .nest — ptaki w cqw, nie vw.
-    */
     :root {
       --bg: #0c0c0c;
-      --fg: #f0f0f0;
-      --ink: #101010;
+      --fg: #f2f2f2;
+      --ink: #0e0e0e;
       --muted: #9a9a9a;
-      --line: #d8d8d8;
-      --panel: #141414;
+      --line: #e0e0e0;
+      --panel: #121212;
+      --need: 2;
     }
     html[data-palette='light'] {
       --bg: #eceae6;
-      --fg: #1a1a1a;
-      --ink: #f7f5f1;
-      --muted: #5a5a5a;
-      --line: #2a2a2a;
-      --panel: #f3f1ed;
+      --fg: #161616;
+      --ink: #f5f3ef;
+      --muted: #555;
+      --line: #222;
+      --panel: #f4f2ee;
     }
 
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      background: #000;
-      color: var(--fg);
-      font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-      height: 100%;
-    }
-    body {
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
+    html, body { margin: 0; height: 100%; background: #000; color: var(--fg);
+      font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
 
     .dev {
       flex: 0 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      align-items: center;
-      padding: 0.35rem 0.5rem;
-      background: #3a2010;
-      border-bottom: 2px solid #e8a060;
-      color: #ffd29a;
-      font-size: 0.65rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;
+      padding: 0.35rem 0.5rem; background: #3a2010; border-bottom: 2px solid #e8a060;
+      color: #ffd29a; font-size: 0.62rem; letter-spacing: 0.05em; text-transform: uppercase;
     }
     .dev button {
-      border: 1px solid #e8a060;
-      background: transparent;
-      color: #ffd29a;
-      font: inherit;
-      text-transform: uppercase;
-      min-height: 1.7rem;
-      padding: 0 0.45rem;
-      cursor: pointer;
+      border: 1px solid #e8a060; background: transparent; color: #ffd29a;
+      font: inherit; text-transform: uppercase; min-height: 1.65rem; padding: 0 0.45rem; cursor: pointer;
     }
     .dev button.on { background: #e8a060; color: #1a1008; }
 
+    /* TYLKO mobile — desktop celowo wyłączony */
     .phone {
       flex: 1 1 auto;
       width: min(390px, 100%);
@@ -74,175 +49,114 @@
       background: var(--bg);
       display: grid;
       grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-      border-left: 2px solid color-mix(in srgb, var(--line) 50%, transparent);
-      border-right: 2px solid color-mix(in srgb, var(--line) 50%, transparent);
+      border-inline: 2px solid color-mix(in srgb, var(--line) 45%, transparent);
     }
 
     .top {
-      display: grid;
-      grid-template-columns: 2.4rem 1fr 2.4rem;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.55rem 0.6rem 0.35rem;
-      border-bottom: 2px solid var(--line);
+      display: grid; grid-template-columns: 2.35rem 1fr 2.35rem; align-items: center;
+      gap: 0.3rem; padding: 0.5rem 0.55rem 0.3rem; border-bottom: 2px solid var(--line);
     }
-    .top h1 {
-      margin: 0;
-      text-align: center;
-      font-size: 1.2rem;
-      letter-spacing: 0.12em;
-      font-weight: 800;
-    }
+    .top h1 { margin: 0; text-align: center; font-size: 1.15rem; letter-spacing: 0.12em; font-weight: 800; }
     .ico {
-      width: 2.3rem;
-      height: 2.3rem;
-      border: 2px solid var(--line);
-      border-radius: 0.3rem;
-      display: grid;
-      place-items: center;
-      font-size: 1rem;
+      width: 2.25rem; height: 2.25rem; border: 2px solid var(--line); border-radius: 0.28rem;
+      display: grid; place-items: center; font-size: 0.95rem;
     }
 
     .missions {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.45rem 0.4rem 0.5rem;
-      border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+      display: flex; justify-content: center; align-items: center; gap: 0.45rem;
+      padding: 0.4rem 0.35rem 0.45rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
     }
     .missions span {
-      width: 1.45rem;
-      height: 1.45rem;
-      border: 2px solid var(--line);
-      border-radius: 0.25rem;
-      display: grid;
-      place-items: center;
-      font-size: 0.8rem;
-      font-weight: 800;
-      position: relative;
+      width: 1.4rem; height: 1.4rem; border: 2px solid var(--line); border-radius: 0.22rem;
+      display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; position: relative;
     }
     .missions span + span::before {
-      content: '';
-      position: absolute;
-      right: calc(100% + 2px);
-      width: 0.45rem;
-      height: 2px;
-      background: var(--line);
+      content: ''; position: absolute; right: calc(100% + 2px); width: 0.4rem; height: 2px; background: var(--line);
     }
-    .missions span.on {
-      background: var(--fg);
-      color: var(--bg);
-    }
+    .missions span.on { background: var(--fg); color: var(--bg); }
 
-    /* Scena dostaje resztę wysokości — tu MUSI się zmieścić całość */
     .scene {
-      position: relative;
       min-height: 0;
       overflow: hidden;
       background: var(--bg);
       display: grid;
       place-items: center;
-      padding: 0.35rem 0.45rem 0.2rem;
+      padding: 0.2rem 0.25rem 0.1rem;
       container-type: size;
     }
 
     /*
-      .nest = jedna skrzynka contain w scenie.
-      max-width/max-height + aspect-ratio → mieści się w całości.
-      Ptaki w cqw względem tej skrzynki.
+      Kompozycja zajmuje maksymalnie scenę.
+      Ptaki ~18cqw — wyraźnie większe niż poprzednio, nadal w ramce.
     */
     .nest {
       position: relative;
       container-type: inline-size;
-      aspect-ratio: 1402 / 1122;
-      width: min(100cqw, calc(100cqh * 1402 / 1122));
+      aspect-ratio: 1 / 1.05;
+      width: min(100cqw, calc(100cqh * 1 / 1.05));
       max-width: 100%;
       max-height: 100%;
-      height: auto;
     }
 
     .nest-art {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      /* trochę mniejszy niż box — miejsce na głowy ptaków nad rantem */
+      inset: 14% 6% 8%;
+      width: auto; height: auto; max-width: 100%; max-height: 100%;
+      margin: auto; left: 0; right: 0; top: 0; bottom: 0;
       object-fit: contain;
-      object-position: center;
       pointer-events: none;
       z-index: 1;
     }
 
     .players, .labels {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      overflow: visible;
+      position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible;
     }
     .labels { z-index: 4; }
 
     .bird {
-      --x: 50%;
-      --y: 20%;
-      /* ~14–16% szerokości gniazda — czytelne, ale całość w ramce */
-      --seat: 14.5cqw;
+      --x: 50%; --y: 20%;
+      --seat: 18cqw;
       position: absolute;
-      left: var(--x);
-      top: var(--y);
+      left: var(--x); top: var(--y);
       width: var(--seat);
-      transform: translate(-50%, -88%);
-      border: 0;
-      background: transparent;
-      padding: 0;
-      margin: 0;
-      pointer-events: auto;
-      cursor: pointer;
+      transform: translate(-50%, -86%);
+      border: 0; background: transparent; padding: 0; margin: 0;
+      pointer-events: auto; cursor: pointer;
+      border-radius: 0.35rem;
+      transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 13.5cqw; }
+    .bird.is-side { --seat: 17cqw; }
     .bird img {
-      display: block;
-      width: 100%;
-      height: auto;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
+      display: block; width: 100%; height: auto;
+      image-rendering: pixelated; image-rendering: crisp-edges;
     }
+
+    /* Wybór BEZ checkboxa: jasna obwódka + lekki „podniesiony” stan */
     .bird.picked {
-      outline: 2px solid var(--fg);
+      filter: brightness(1.12) drop-shadow(0 0 0 2px var(--fg));
+      outline: 3px solid var(--fg);
       outline-offset: 2px;
-      border-radius: 0.2rem;
     }
-    .bird .tick {
-      position: absolute;
-      right: -0.1rem;
-      top: 0;
-      width: 0.95rem;
-      height: 0.95rem;
-      background: var(--fg);
-      color: var(--bg);
-      border: 2px solid var(--bg);
-      font-size: 0.65rem;
-      font-weight: 900;
-      display: grid;
-      place-items: center;
-      line-height: 1;
+    .bird:focus-visible {
+      outline: 3px solid var(--fg);
+      outline-offset: 3px;
     }
 
     .name {
-      --x: 50%;
-      --y: 20%;
+      --x: 50%; --y: 20%;
       position: absolute;
-      left: var(--x);
-      top: var(--y);
-      transform: translate(-50%, 4%);
-      min-width: 3.6cqw;
-      max-width: 16cqw;
-      padding: 0.14rem 0.28rem;
+      left: var(--x); top: var(--y);
+      transform: translate(-50%, 6%);
+      min-width: 4.8cqw;
+      max-width: 20cqw;
+      padding: 0.18rem 0.32rem;
       border: 2px solid var(--line);
       border-radius: 0.2rem;
-      background: color-mix(in srgb, var(--bg) 90%, var(--fg));
+      background: color-mix(in srgb, var(--bg) 92%, var(--fg));
       color: var(--fg);
-      font-size: clamp(0.48rem, 2.4cqw, 0.62rem);
+      font-size: clamp(0.52rem, 2.8cqw, 0.68rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -251,70 +165,50 @@
       overflow: hidden;
       text-overflow: ellipsis;
       line-height: 1.1;
+      pointer-events: none;
     }
-    html[data-palette='light'] .name {
-      background: #fff;
-      color: #111;
-      border-color: #222;
+    .name.is-picked {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+    }
+    html[data-palette='light'] .name:not(.is-picked) {
+      background: #fff; color: #111; border-color: #222;
     }
 
     .status {
-      position: absolute;
-      z-index: 5;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      font-weight: 900;
-      letter-spacing: 0.08em;
+      position: absolute; z-index: 5;
+      left: 50%; top: 52%; transform: translate(-50%, -50%);
+      text-align: center; font-weight: 900; letter-spacing: 0.08em;
       text-transform: uppercase;
-      font-size: clamp(0.78rem, 4.2cqw, 1.05rem);
+      font-size: clamp(0.82rem, 4.6cqw, 1.1rem);
       color: var(--ink);
-      background: color-mix(in srgb, var(--fg) 86%, transparent);
+      background: color-mix(in srgb, var(--fg) 88%, transparent);
       border: 2px solid var(--line);
-      padding: 0.35rem 0.55rem 0.4rem;
-      min-width: 28cqw;
+      padding: 0.4rem 0.6rem 0.45rem;
+      min-width: 34cqw;
     }
     .status small {
-      display: block;
-      margin-top: 0.18rem;
-      font-size: 0.55em;
-      letter-spacing: 0.28em;
-      opacity: 0.8;
+      display: block; margin-top: 0.22rem;
+      font-size: 0.55em; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700;
     }
 
     .role {
-      margin: 0.3rem 0.55rem 0.25rem;
+      margin: 0.28rem 0.55rem 0.22rem;
       padding: 0.55rem 0.7rem;
       border: 2px solid var(--line);
       border-radius: 0.4rem;
       background: var(--panel);
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 0.55rem;
-      align-items: center;
+      display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: center;
     }
     .role .mark {
-      width: 1.5rem;
-      height: 1.5rem;
-      border: 2px solid var(--line);
-      display: grid;
-      place-items: center;
-      font-size: 0.9rem;
+      width: 1.45rem; height: 1.45rem; border: 2px solid var(--line);
+      display: grid; place-items: center; font-size: 0.85rem;
     }
-    .role h2 {
-      margin: 0;
-      font-size: 0.85rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
+    .role h2 { margin: 0; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; }
     .role p {
-      margin: 0.2rem 0 0;
-      font-size: 0.6rem;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      color: var(--muted);
-      line-height: 1.3;
+      margin: 0.18rem 0 0; font-size: 0.58rem; letter-spacing: 0.03em;
+      text-transform: uppercase; color: var(--muted); line-height: 1.3;
     }
 
     .action {
@@ -325,19 +219,16 @@
       border-radius: 0.4rem;
       background: var(--panel);
       color: var(--fg);
-      font: inherit;
-      font-size: 1.2rem;
-      font-weight: 900;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      cursor: pointer;
+      font: inherit; font-size: 1.15rem; font-weight: 900;
+      letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
     }
+    .action:disabled { opacity: 0.45; cursor: not-allowed; }
   </style>
 </head>
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>fit 1:1 · cała kompozycja w ramce</span>
+    <span>mobile only · większe ptaki · wybór bez checkboxa</span>
     <button type="button" id="dark" class="on">Ciemny</button>
     <button type="button" id="light">Jasny</button>
   </div>
@@ -357,7 +248,10 @@
         <img class="nest-art" src="/nest-v2-preview-assets/gniazdo-v2-referencja.png" alt="" />
         <div class="players" id="players"></div>
         <div class="labels" id="labels"></div>
-        <div class="status">WYLOT 1 / 5<small>— ◆ —</small></div>
+        <div class="status" id="status">
+          WYLOT 1 / 5
+          <small id="hint">Wybierz 2 ptaki</small>
+        </div>
       </div>
     </section>
 
@@ -368,22 +262,23 @@
         <p>Zostanie przydzielona po rozpoczęciu gry</p>
       </div>
     </div>
-    <button type="button" class="action">Wybierz</button>
+    <button type="button" class="action" id="action" disabled>Wybierz</button>
   </div>
 
   <script type="module">
     const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
+    const NEED = 2
 
-    /* Pozycje na rancie gniazda (asset wypełnia .nest 0–100%). Dół otwarty. */
+    /* Łuk góra+boki jak koncept — dół otwarty */
     const SEATS = [
-      { name: 'Kawka',    x: 12,   y: 66, side: true },
-      { name: 'Sroka',    x: 14.5, y: 36, side: true },
-      { name: 'Sokół',    x: 28,   y: 17, side: false },
-      { name: 'Jaskółka', x: 42,   y: 12, side: false },
-      { name: 'Kruk',     x: 58,   y: 12, side: false },
-      { name: 'Gąsior',   x: 72,   y: 17, side: false },
-      { name: 'Czapla',   x: 85.5, y: 36, side: true },
-      { name: 'Wróbel',   x: 88,   y: 66, side: true },
+      { name: 'Kawka',    x: 11.5, y: 64, side: true },
+      { name: 'Sroka',    x: 14,   y: 34, side: true },
+      { name: 'Sokół',    x: 28,   y: 16, side: false },
+      { name: 'Jaskółka', x: 42,   y: 11, side: false },
+      { name: 'Kruk',     x: 58,   y: 11, side: false },
+      { name: 'Gąsior',   x: 72,   y: 16, side: false },
+      { name: 'Czapla',   x: 86,   y: 34, side: true },
+      { name: 'Wróbel',   x: 88.5, y: 64, side: true },
     ]
 
     const picked = new Set()
@@ -391,33 +286,41 @@
     function render() {
       const birds = document.getElementById('players')
       const labels = document.getElementById('labels')
+      const hint = document.getElementById('hint')
+      const action = document.getElementById('action')
       birds.replaceChildren()
       labels.replaceChildren()
+
       SEATS.forEach((s) => {
+        const on = picked.has(s.name)
         const b = document.createElement('button')
         b.type = 'button'
-        b.className = 'bird' + (s.side ? ' is-side' : '') + (picked.has(s.name) ? ' picked' : '')
+        b.className = 'bird' + (s.side ? ' is-side' : '') + (on ? ' picked' : '')
         b.style.setProperty('--x', s.x + '%')
         b.style.setProperty('--y', s.y + '%')
         b.style.zIndex = String(20 + Math.round(s.y))
-        b.setAttribute('aria-label', s.name + (picked.has(s.name) ? ', zaznaczony' : ''))
-        b.innerHTML = `<img src="${HOOD}" alt="" draggable="false" />${
-          picked.has(s.name) ? '<span class="tick" aria-hidden="true">✓</span>' : ''
-        }`
+        b.setAttribute('aria-pressed', on ? 'true' : 'false')
+        b.setAttribute('aria-label', s.name + (on ? ', wybrany' : ''))
+        b.innerHTML = `<img src="${HOOD}" alt="" draggable="false" />`
         b.onclick = () => {
-          if (picked.has(s.name)) picked.delete(s.name)
-          else picked.add(s.name)
+          if (on) picked.delete(s.name)
+          else if (picked.size < NEED) picked.add(s.name)
           render()
         }
         birds.appendChild(b)
 
         const n = document.createElement('span')
-        n.className = 'name'
+        n.className = 'name' + (on ? ' is-picked' : '')
         n.style.setProperty('--x', s.x + '%')
         n.style.setProperty('--y', s.y + '%')
         n.textContent = s.name
         labels.appendChild(n)
       })
+
+      const n = picked.size
+      hint.textContent =
+        n >= NEED ? `Wybrane ${n}/${NEED} · potwierdź` : `Wybierz ${NEED} ptaki · ${n}/${NEED}`
+      action.disabled = n < NEED
     }
 
     document.getElementById('dark').onclick = () => {
