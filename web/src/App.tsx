@@ -1562,7 +1562,7 @@ function App() {
   const rejectStreak = game?.rejectStreak ?? 0
   const phaseTitle = game?.phase
     ? (PHASE_LABEL[game.phase] ?? game.phase)
-    : 'Gniazdo — zbieranie stada'
+    : 'Zbieranie stada'
   const roostPlayers =
     (game?.players && game.players.length > 0 ? game.players : null) ??
     (players.length > 0 ? players : [])
@@ -1684,163 +1684,179 @@ function App() {
           >
             <div className="roost-glow" aria-hidden />
             <div className="roost-ring">
-              {roostPlayers.map((p, i) => {
+              {(() => {
                 const n = Math.max(roostPlayers.length, 1)
-                const angle = (360 / n) * i - 90
-                const canKick =
-                  (isHost || isAdmin) && p.id !== you?.id && !gameStarted
-                const pickedOn = showPropose && picked.includes(p.id)
-                const inSortie = proposed.has(p.id) || pickedOn
-                const arranging =
-                  game?.phase === 'team_propose' && p.id === leaderId
-                const seen = seenOf(p)
-                const isYou = p.id === you?.id
-                const tint =
-                  seen?.appearsAs === 'evil'
-                    ? 'evil'
-                    : seen?.appearsAs === 'merlin_or_morgana'
-                      ? 'mystery'
-                      : isYou
-                        ? 'you'
-                        : null
-                const seatSize =
-                  n <= 4 ? 128 : n <= 6 ? 96 : n <= 8 ? 96 : 64
-                const cls = [
-                  'roost-seat',
-                  isYou ? 'you' : '',
-                  arranging ? 'arranging' : '',
-                  inSortie ? 'on-sortie' : '',
-                  pickedOn ? 'picked' : '',
-                  showPropose && !isYou ? 'selectable' : '',
-                  isYou ? 'tap-role' : '',
-                  seen?.appearsAs === 'evil' ? 'seen-evil' : '',
-                  seen?.appearsAs === 'merlin_or_morgana'
-                    ? 'seen-mystery'
-                    : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-                const body = (
-                  <>
-                    <span className="roost-seat-frame">
-                      <SeatAvatar
-                        seed={p.id + p.name}
-                        tint={tint}
-                        size={seatSize}
-                      />
-                    </span>
-                    <span className="roost-seat-name">{p.name}</span>
-                    {isYou ? (
-                      <span className="roost-seat-tag self">Ty</span>
-                    ) : null}
-                    {seen ? (
-                      <span
-                        className={[
-                          'roost-seat-tag',
-                          seen.appearsAs === 'evil' ? 'evil' : 'mystery',
-                        ].join(' ')}
+                const selfIdx = Math.max(
+                  0,
+                  roostPlayers.findIndex((p) => p.id === you?.id),
+                )
+                /* Ty na dole stołu; orbit w cqw (nie % siedzenia!) */
+                const orbitCqw =
+                  n <= 3 ? '40cqw' : n <= 5 ? '42cqw' : n <= 7 ? '43cqw' : '44cqw'
+                return roostPlayers.map((p, i) => {
+                  const angle = (360 / n) * (i - selfIdx) + 90
+                  const canKick =
+                    (isHost || isAdmin) && p.id !== you?.id && !gameStarted
+                  const pickedOn = showPropose && picked.includes(p.id)
+                  const inSortie = proposed.has(p.id) || pickedOn
+                  const arranging =
+                    game?.phase === 'team_propose' && p.id === leaderId
+                  const seen = seenOf(p)
+                  const isYou = p.id === you?.id
+                  const tint =
+                    seen?.appearsAs === 'evil'
+                      ? 'evil'
+                      : seen?.appearsAs === 'merlin_or_morgana'
+                        ? 'mystery'
+                        : isYou
+                          ? 'you'
+                          : null
+                  const seatSize =
+                    n <= 4 ? 128 : n <= 6 ? 96 : n <= 8 ? 96 : 64
+                  const cls = [
+                    'roost-seat',
+                    isYou ? 'you' : '',
+                    arranging ? 'arranging' : '',
+                    inSortie ? 'on-sortie' : '',
+                    pickedOn ? 'picked' : '',
+                    showPropose && !isYou ? 'selectable' : '',
+                    isYou ? 'tap-role' : '',
+                    seen?.appearsAs === 'evil' ? 'seen-evil' : '',
+                    seen?.appearsAs === 'merlin_or_morgana'
+                      ? 'seen-mystery'
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                  const body = (
+                    <>
+                      <span className="roost-seat-frame">
+                        <SeatAvatar
+                          seed={p.id + p.name}
+                          tint={tint}
+                          size={seatSize}
+                        />
+                      </span>
+                      <span className="roost-seat-name">{p.name}</span>
+                      {isYou ? (
+                        <span className="roost-seat-tag self">Ty</span>
+                      ) : null}
+                      {seen ? (
+                        <span
+                          className={[
+                            'roost-seat-tag',
+                            seen.appearsAs === 'evil' ? 'evil' : 'mystery',
+                          ].join(' ')}
+                        >
+                          {visionHint(seen.appearsAs)}
+                        </span>
+                      ) : null}
+                      {arranging ? (
+                        <span className="roost-seat-tag lead">układa</span>
+                      ) : null}
+                      {inSortie ? (
+                        <span className="roost-seat-tag fly">wylot</span>
+                      ) : null}
+                      {canKick ? (
+                        <button
+                          type="button"
+                          className="quiet seat-kick"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            kickPlayer(p.id, p.name)
+                          }}
+                        >
+                          kick
+                        </button>
+                      ) : null}
+                    </>
+                  )
+                  const style = {
+                    ['--a' as string]: `${angle}deg`,
+                    ['--i' as string]: String(i),
+                    ['--orbit' as string]: orbitCqw,
+                  }
+                  const onSeat = () => {
+                    if (isYou) {
+                      setRoleSheetOpen(true)
+                      return
+                    }
+                    if (showPropose) togglePick(p.id)
+                    if (inAssassin && amAssassin) {
+                      send({ type: 'assassin_guess', targetId: p.id })
+                    }
+                  }
+                  const interactive =
+                    isYou || showPropose || (inAssassin && amAssassin)
+                  if (interactive) {
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className={cls}
+                        style={style}
+                        onClick={onSeat}
+                        aria-label={
+                          isYou
+                            ? 'Twoja rola'
+                            : showPropose
+                              ? `Wybierz ${p.name}`
+                              : p.name
+                        }
                       >
-                        {visionHint(seen.appearsAs)}
+                        {body}
+                      </button>
+                    )
+                  }
+                  return (
+                    <div key={p.id} className={cls} style={style}>
+                      {body}
+                    </div>
+                  )
+                })
+              })()}
+
+              <div
+                className={['roost-core', gameStarted ? '' : 'lobby']
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {gameStarted ? (
+                  <>
+                    <span className="roost-core-kicker">
+                      Wylot {(game?.missionIndex ?? 0) + 1}/5
+                    </span>
+                    <strong className="roost-core-title">{phaseTitle}</strong>
+                    {need ? (
+                      <span className="roost-core-meta">
+                        {showPropose
+                          ? `${picked.length}/${need}`
+                          : proposed.size > 0
+                            ? `${proposed.size}/${need}`
+                            : `skład ${need}`}
                       </span>
                     ) : null}
-                    {arranging ? (
-                      <span className="roost-seat-tag lead">układa</span>
-                    ) : null}
-                    {inSortie ? (
-                      <span className="roost-seat-tag fly">wylot</span>
-                    ) : null}
-                    {canKick ? (
-                      <button
-                        type="button"
-                        className="quiet seat-kick"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          kickPlayer(p.id, p.name)
-                        }}
-                      >
-                        kick
-                      </button>
+                    {showPropose ? (
+                      <span className="roost-core-hint">Klikaj ptaki</span>
+                    ) : game?.phase === 'team_propose' &&
+                      !amLeader &&
+                      leaderId ? (
+                      <span className="roost-core-hint">
+                        {game.players?.find((x) => x.id === leaderId)?.name ??
+                          '…'}{' '}
+                        układa
+                      </span>
                     ) : null}
                   </>
-                )
-                const style = {
-                  ['--a' as string]: `${angle}deg`,
-                  ['--i' as string]: String(i),
-                  /* dalej od środka = oddech względem core */
-                  ['--r' as string]:
-                    n <= 3 ? '46%' : n <= 5 ? '47%' : n <= 7 ? '48%' : '49%',
-                }
-                const onSeat = () => {
-                  if (isYou) {
-                    setRoleSheetOpen(true)
-                    return
-                  }
-                  if (showPropose) togglePick(p.id)
-                  if (inAssassin && amAssassin) {
-                    send({ type: 'assassin_guess', targetId: p.id })
-                  }
-                }
-                const interactive =
-                  isYou || showPropose || (inAssassin && amAssassin)
-                if (interactive) {
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={cls}
-                      style={style}
-                      onClick={onSeat}
-                      aria-label={
-                        isYou
-                          ? 'Twoja rola'
-                          : showPropose
-                            ? `Wybierz ${p.name}`
-                            : p.name
-                      }
-                    >
-                      {body}
-                    </button>
-                  )
-                }
-                return (
-                  <div key={p.id} className={cls} style={style}>
-                    {body}
-                  </div>
-                )
-              })}
-
-              <div className="roost-core">
-                <span className="roost-core-kicker">
-                  {gameStarted
-                    ? `Wylot ${(game?.missionIndex ?? 0) + 1}/5`
-                    : 'Gniazdo'}
-                </span>
-                <strong className="roost-core-title">{phaseTitle}</strong>
-                {gameStarted && need ? (
-                  <span className="roost-core-meta">
-                    {showPropose
-                      ? `${picked.length}/${need}`
-                      : proposed.size > 0
-                        ? `${proposed.size}/${need}`
-                        : `skład ${need}`}
-                  </span>
                 ) : (
-                  <span className="roost-core-meta">
-                    {roostPlayers.length}
-                    {roomMax ? `/${roomMax}` : ''} ptaków
-                  </span>
+                  <>
+                    <span className="roost-core-kicker">Stado</span>
+                    <strong className="roost-core-meta">
+                      {roostPlayers.length}
+                      {roomMax ? `/${roomMax}` : ''}
+                    </strong>
+                  </>
                 )}
-                {showPropose ? (
-                  <span className="roost-core-hint">Klikaj ptaki</span>
-                ) : game?.phase === 'team_propose' &&
-                  !amLeader &&
-                  leaderId ? (
-                  <span className="roost-core-hint">
-                    {game.players?.find((x) => x.id === leaderId)?.name ??
-                      '…'}{' '}
-                    układa
-                  </span>
-                ) : null}
               </div>
             </div>
           </div>

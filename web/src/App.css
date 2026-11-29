@@ -822,6 +822,8 @@
 }
 
 .roost-ring {
+  /* kontener dla cqw — orbit musi być % pierścienia, NIE % samego siedzenia */
+  container-type: size;
   position: relative;
   z-index: 1;
   width: 100%;
@@ -838,10 +840,12 @@
 }
 
 .roost-seat {
-  --r: 47%;
+  /* 0.42 × szerokość pierścienia — % w translateY() liczy się od elementu, więc cqw */
+  --orbit: 42cqw;
+  --a: 0deg;
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: calc(50% + (var(--orbit) * sin(var(--a))));
+  top: calc(50% - (var(--orbit) * cos(var(--a))));
   width: clamp(5rem, calc(10rem - var(--n) * 0.4rem), 8.5rem);
   margin: 0;
   padding: 0.25rem;
@@ -853,13 +857,21 @@
   display: grid;
   justify-items: center;
   gap: 0.2rem;
-  /* pozycja TYLKO tu — nie w keyframes (Safari/WebKit gubi opacity=0) */
-  transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r)))
-    rotate(calc(-1 * var(--a)));
+  transform: translate(-50%, -50%);
   animation: seat-fade 420ms ease-out both;
   animation-delay: calc(var(--i, 0) * 55ms);
   z-index: 4;
   opacity: 1;
+}
+
+/* fallback gdy brak sin()/cos() w CSS — obrót wokół środka pierścienia */
+@supports not (left: calc(50% + 1px * sin(1deg))) {
+  .roost-seat {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--orbit)))
+      rotate(calc(-1 * var(--a)));
+  }
 }
 
 .roost-seat.selectable,
@@ -1010,7 +1022,7 @@
   top: 50%;
   z-index: 1;
   box-sizing: border-box;
-  width: min(10.5rem, 36%);
+  width: min(9.5rem, 32%);
   max-width: calc(100% - 2 * var(--space-4, 1.35rem));
   transform: translate(-50%, -50%);
   border: 2px solid var(--border);
@@ -1022,6 +1034,13 @@
   justify-items: center;
   box-shadow: 5px 5px 0 0 var(--border);
   animation: core-pulse 2.8s steps(2, end) infinite;
+  pointer-events: none;
+}
+
+.roost-core.lobby {
+  width: min(7.5rem, 28%);
+  padding: 0.85rem 1rem;
+  gap: 0.3rem;
 }
 
 .roost-core-kicker {
