@@ -7,25 +7,33 @@
   <style>
     :root {
       --bg: #0c0c0c;
-      --bg-scene: color-mix(in srgb, #0c0c0c 80%, #ffffff); /* +~20% jaśniej */
+      --bg-scene: #1a1a1a;
       --fg: #f2f2f2;
       --ink: #0e0e0e;
       --muted: #9a9a9a;
       --line: #e0e0e0;
       --panel: #121212;
-      --seat: 20cqw;
-      --seat-scale: 1;
+      --seat: 22cqw;
+      --seat-scale: 1.12;
       --need: 2;
+      --forest: url('/nest-v2-preview-assets/tlo-lesnej-rady.png');
+      --forest-dim: rgba(0, 0, 0, 0.48);
+      --asset-tint: none;
     }
     html[data-palette='light'] {
       --bg: #eceae6;
-      --bg-scene: color-mix(in srgb, #eceae6 80%, #ffffff);
+      --bg-scene: #d8d4ce;
       --fg: #161616;
       --ink: #f5f3ef;
       --muted: #555;
       --line: #222;
       --panel: #f4f2ee;
+      --forest-dim: rgba(255, 255, 255, 0.28);
     }
+    /* Mono PNG → lekkie zabarwienie (sepia/hue) bez nowych assetów */
+    html[data-tint='amber'] { --asset-tint: sepia(0.55) hue-rotate(-18deg) saturate(1.55) brightness(1.05); }
+    html[data-tint='teal'] { --asset-tint: sepia(0.4) hue-rotate(140deg) saturate(1.35) brightness(1.02); }
+    html[data-tint='rose'] { --asset-tint: sepia(0.45) hue-rotate(-50deg) saturate(1.45) brightness(1.04); }
 
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #050505; color: var(--fg);
@@ -62,7 +70,7 @@
       border-inline-width: 3px;
     }
     html[data-layout='desktop'] {
-      --seat-scale: 1.35;
+      --seat-scale: 1.48;
     }
 
     .top {
@@ -76,42 +84,64 @@
     }
 
     .missions {
-      display: flex; justify-content: center; align-items: center; gap: 0.4rem;
-      padding: 0.35rem 0.35rem 0.4rem;
+      display: flex; justify-content: center; align-items: center; gap: 0.55rem;
+      padding: 0.4rem 0.35rem 0.45rem;
       border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
     }
     .missions span {
-      width: 1.35rem; height: 1.35rem; border: 2px solid var(--line); border-radius: 0.22rem;
-      display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; position: relative;
+      width: 1.55rem; height: 1.55rem;
+      border: 0;
+      border-radius: 0;
+      display: grid; place-items: center;
+      font-size: 0.78rem; font-weight: 900;
+      position: relative;
+      color: #111;
+      background:
+        url('/nest-v2-preview-assets/ui/znacznik-misji-crop.png') center / contain no-repeat;
+      image-rendering: pixelated;
+      filter: var(--asset-tint);
+      text-shadow: none;
     }
     .missions span + span::before {
-      content: ''; position: absolute; right: calc(100% + 2px); width: 0.35rem; height: 2px; background: var(--line);
+      content: '';
+      position: absolute;
+      right: calc(100% + 1px);
+      width: 0.45rem; height: 2px;
+      background: color-mix(in srgb, var(--line) 80%, #888);
     }
-    .missions span.on { background: var(--fg); color: var(--bg); }
+    .missions span.on {
+      color: #111;
+      filter: var(--asset-tint) brightness(1.08) contrast(1.15);
+      transform: scale(1.06);
+    }
 
     .scene {
       position: relative;
       min-height: 0;
       overflow: hidden;
-      background: var(--bg-scene);
+      /* Wcześniej tylko flat --bg-scene — dlatego tlo-lesnej-rady.png nie było widać */
+      background:
+        linear-gradient(var(--forest-dim), var(--forest-dim)),
+        var(--forest) center 42% / cover no-repeat,
+        var(--bg-scene);
       display: grid;
       place-items: center;
       padding: 0.4rem 0.55rem 0.25rem;
       container-type: size;
       isolation: isolate;
     }
-    /* delikatny blur tła (warstwa pod CRT) */
+    /* lekki blur + winieta nad lasem (czytelność UI) */
     .scene::before {
       content: '';
       position: absolute;
-      inset: -8%;
+      inset: -6%;
       background:
-        radial-gradient(ellipse 70% 55% at 50% 45%,
-          color-mix(in srgb, var(--bg-scene) 70%, #6a6a6a) 0%,
-          transparent 70%),
-        var(--bg-scene);
-      filter: blur(14px);
-      opacity: 0.85;
+        radial-gradient(ellipse 78% 62% at 50% 46%,
+          transparent 40%,
+          rgba(0, 0, 0, 0.35) 100%);
+      filter: blur(10px);
+      opacity: 0.9;
       z-index: 0;
       pointer-events: none;
     }
@@ -174,6 +204,8 @@
       object-fit: contain;
       pointer-events: none;
       z-index: 1;
+      filter: var(--asset-tint);
+      image-rendering: auto;
     }
 
     .players, .labels {
@@ -197,6 +229,7 @@
       z-index: 1;
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
+      filter: var(--asset-tint);
       transition: filter 0.12s ease;
     }
     /* miękki cień pod avatarem */
@@ -230,6 +263,7 @@
     }
     .bird.picked img {
       filter:
+        var(--asset-tint)
         drop-shadow(0 0 0.5px var(--fg))
         drop-shadow(1.5px 0 0 var(--fg))
         drop-shadow(-1.5px 0 0 var(--fg))
@@ -257,46 +291,68 @@
       --x: 50%; --y: 40%;
       position: absolute;
       left: var(--x); top: var(--y);
-      transform: translate(-50%, 2%);
-      min-width: calc(var(--seat) * var(--seat-scale) * 0.5);
-      max-width: calc(var(--seat) * var(--seat-scale) * 0.95);
-      padding: 0.18rem 0.32rem;
-      border: 2px solid var(--line);
-      border-radius: 0.18rem;
-      background: color-mix(in srgb, var(--bg) 92%, var(--fg));
-      color: var(--fg);
-      font-size: clamp(0.48rem, calc(var(--seat) * var(--seat-scale) * 0.11), 0.8rem);
-      font-weight: 800;
-      letter-spacing: 0.03em;
+      transform: translate(-50%, 4%);
+      min-width: calc(var(--seat) * var(--seat-scale) * 0.62);
+      max-width: calc(var(--seat) * var(--seat-scale) * 1.05);
+      min-height: 1.15rem;
+      padding: 0.28rem 0.55rem 0.32rem;
+      border: 0;
+      border-radius: 0;
+      /* tabliczka z arkusza UI — jasny pill jak w koncepacie */
+      background:
+        url('/nest-v2-preview-assets/ui/tabliczka-gracza-crop.png') center / 100% 100% no-repeat;
+      color: #111;
+      font-size: clamp(0.52rem, calc(var(--seat) * var(--seat-scale) * 0.125), 0.88rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.1;
+      line-height: 1.05;
       pointer-events: none;
+      image-rendering: pixelated;
+      filter: var(--asset-tint);
     }
-    /* wybór tylko na sylwetce avatara — tabliczka bez „kwadratu” */
-    .name.is-picked { /* no square chrome */ }
-    html[data-palette='light'] .name:not(.is-picked) {
-      background: #fff; color: #111; border-color: #222;
+    .name.is-picked {
+      filter: var(--asset-tint) brightness(1.08) contrast(1.08);
+    }
+    html[data-palette='light'] .name {
+      color: #111;
     }
 
     .status {
       position: absolute; z-index: 5;
       left: 50%; top: 52%; transform: translate(-50%, -50%);
-      text-align: center; font-weight: 900; letter-spacing: 0.08em;
+      text-align: center; font-weight: 900; letter-spacing: 0.1em;
       text-transform: uppercase;
-      font-size: clamp(0.78rem, 4.4cqw, 1.05rem);
-      color: var(--ink);
-      background: color-mix(in srgb, var(--fg) 88%, transparent);
-      border: 2px solid var(--line);
-      padding: 0.4rem 0.6rem 0.45rem;
-      min-width: 34cqw;
+      font-size: clamp(0.82rem, 4.6cqw, 1.12rem);
+      color: #111;
+      background:
+        linear-gradient(#f4f4f4, #e8e8e8);
+      border: 3px solid #cfcfcf;
+      box-shadow:
+        inset 0 0 0 1px #fff,
+        0 2px 0 rgba(0, 0, 0, 0.35);
+      padding: 0.45rem 0.7rem 0.55rem;
+      min-width: 36cqw;
+      border-radius: 0.2rem;
+    }
+    .status::after {
+      content: '';
+      display: block;
+      width: 1.15rem; height: 1.15rem;
+      margin: 0.35rem auto 0;
+      background:
+        url('/nest-v2-preview-assets/ui/znacznik-misji-crop.png') center / contain no-repeat;
+      filter: grayscale(1) brightness(0.85);
+      image-rendering: pixelated;
     }
     .status small {
-      display: block; margin-top: 0.22rem;
-      font-size: 0.55em; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700;
+      display: block; margin-top: 0.18rem;
+      font-size: 0.52em; letter-spacing: 0.07em; opacity: 0.78; font-weight: 800;
+      color: #222;
     }
 
     .role {
@@ -334,7 +390,7 @@
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>crt · cień · desk większy</span>
+    <span>crt · las · tint</span>
     <span class="grp" id="layouts" aria-label="Layout">
       <button type="button" id="lay-mobile" class="on">Mobile</button>
       <button type="button" id="lay-desk">Desktop</button>
@@ -342,6 +398,16 @@
     <span class="grp" id="counts" aria-label="Liczba graczy"></span>
     <button type="button" id="dark" class="on">Ciemny</button>
     <button type="button" id="light">Jasny</button>
+    <span class="grp" id="hoods" aria-label="Awatar">
+      <button type="button" id="hood-ref" class="on">Awatar ref</button>
+      <button type="button" id="hood-old">Ukryty stary</button>
+    </span>
+    <span class="grp" id="tints" aria-label="Kolor assetów">
+      <button type="button" id="tint-off" class="on">Mono</button>
+      <button type="button" id="tint-amber">Bursztyn</button>
+      <button type="button" id="tint-teal">Teal</button>
+      <button type="button" id="tint-rose">Róż</button>
+    </span>
   </div>
 
   <div class="stage">
@@ -377,9 +443,11 @@
   </div>
 
   <script type="module">
-    const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
+    const HOOD_REF = '/nest-v2-preview-assets/awatar-referencja.png'
+    const HOOD_OLD = '/nest-v2-preview-assets/ukryty-gracz.png'
+    let hoodSrc = HOOD_REF
     const NEED = 2
-    const GAP = 2.8 /* % — delikatny odstęp krawędź–krawędź w rzędzie */
+    const GAP = 2.4 /* % — delikatny odstęp krawędź–krawędź w rzędzie */
 
     /* kolejność = góra L→P, lewo góra→dół, prawo góra→dół */
     const NAMES = [
@@ -460,8 +528,8 @@
       }
       if (!Number.isFinite(minDx)) minDx = 24
       const fromGap = minDx - GAP
-      const floor = n <= 6 ? 22 : n <= 8 ? 18.5 : 16
-      const cap = n <= 6 ? 28 : n <= 8 ? 22 : 19
+      const floor = n <= 6 ? 24 : n <= 8 ? 20.5 : 17.5
+      const cap = n <= 6 ? 30 : n <= 8 ? 24 : 20
       return Math.max(floor, Math.min(cap, fromGap))
     }
 
@@ -507,7 +575,7 @@
         b.style.zIndex = String(20 + Math.round(s.y))
         b.setAttribute('aria-pressed', on ? 'true' : 'false')
         b.setAttribute('aria-label', s.name + (on ? ', wybrany' : ''))
-        b.innerHTML = `<img src="${HOOD}" alt="" draggable="false" />`
+        b.innerHTML = `<img src="${hoodSrc}" alt="" draggable="false" />`
         b.onclick = () => {
           if (on) picked.delete(s.name)
           else if (picked.size < NEED) picked.add(s.name)
@@ -566,6 +634,27 @@
       document.getElementById('light').classList.add('on')
       document.getElementById('dark').classList.remove('on')
     }
+
+    function setHood(kind) {
+      hoodSrc = kind === 'old' ? HOOD_OLD : HOOD_REF
+      document.getElementById('hood-ref').classList.toggle('on', kind !== 'old')
+      document.getElementById('hood-old').classList.toggle('on', kind === 'old')
+      render()
+    }
+    document.getElementById('hood-ref').onclick = () => setHood('ref')
+    document.getElementById('hood-old').onclick = () => setHood('old')
+
+    function setTint(id) {
+      if (id === 'off') delete document.documentElement.dataset.tint
+      else document.documentElement.dataset.tint = id
+      ;['off', 'amber', 'teal', 'rose'].forEach((k) => {
+        document.getElementById('tint-' + k).classList.toggle('on', k === id)
+      })
+    }
+    document.getElementById('tint-off').onclick = () => setTint('off')
+    document.getElementById('tint-amber').onclick = () => setTint('amber')
+    document.getElementById('tint-teal').onclick = () => setTint('teal')
+    document.getElementById('tint-rose').onclick = () => setTint('rose')
 
     render()
   </script>
