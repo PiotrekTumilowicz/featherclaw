@@ -113,6 +113,28 @@
   --evil: var(--gb-evil, #d4453a);
   --good: var(--gb-good, var(--gb-fg));
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* grayscale table variants B/C -> toned per theme while preserving shading */
+  --table-variant-b-filter: sepia(0.7) saturate(1.7) hue-rotate(330deg)
+    brightness(0.82) contrast(1.18);
+  --table-variant-c-filter: sepia(0.52) saturate(1.9) hue-rotate(160deg)
+    brightness(0.84) contrast(1.22);
+}
+
+[data-palette='pwc-light'],
+[data-palette='tamagato'] {
+  --table-variant-b-filter: sepia(0.75) saturate(1.25) hue-rotate(335deg)
+    brightness(0.64) contrast(1.3);
+  --table-variant-c-filter: sepia(0.5) saturate(1.4) hue-rotate(150deg)
+    brightness(0.62) contrast(1.32);
+}
+
+[data-palette='pwc-dark'],
+[data-palette='coffee'],
+[data-palette='chewed'] {
+  --table-variant-b-filter: sepia(0.74) saturate(1.8) hue-rotate(336deg)
+    brightness(0.8) contrast(1.22);
+  --table-variant-c-filter: sepia(0.55) saturate(1.95) hue-rotate(164deg)
+    brightness(0.82) contrast(1.25);
 }
 
 * {

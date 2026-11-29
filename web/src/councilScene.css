@@ -89,9 +89,23 @@
   object-position: center 44%;
   pointer-events: none;
   user-select: none;
-  image-rendering: auto;
-  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55))
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: var(--table-variant-tone, none)
+    drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55))
     drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+}
+
+.council-stage .layer-table.table-variant-a {
+  --table-variant-tone: none;
+}
+
+.council-stage .layer-table.table-variant-b {
+  --table-variant-tone: var(--table-variant-b-filter, none);
+}
+
+.council-stage .layer-table.table-variant-c {
+  --table-variant-tone: var(--table-variant-c-filter, none);
 }
 
 /* łuk przy dalszej krawędzi — postacie „siedzą” na rancie, nicki nad nimi */

@@ -2054,6 +2054,15 @@ body:has(.sheet-overlay) .council-scene {
   color: var(--bg);
 }
 
+.table-swatches {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.table-swatch {
+  min-height: 1.9rem;
+  font-size: 0.7rem;
+}
+
 .flock {
   display: grid;
   gap: 0.65rem;

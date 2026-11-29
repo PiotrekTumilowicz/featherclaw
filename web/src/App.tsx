@@ -5,7 +5,11 @@ import {
   seatCharFor,
   type SeatPose,
 } from './seatPortraits'
-import { SCENE, roleCardArt } from './sceneAssets'
+import {
+  SCENE,
+  roleCardArt,
+  tableForVariant,
+} from './sceneAssets'
 import './councilScene.css'
 import './lobbyTavern.css'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
@@ -468,6 +472,12 @@ const PALETTES = [
 ] as const
 
 type PaletteId = (typeof PALETTES)[number]['id']
+const TABLE_VARIANTS = [
+  { id: 'a', label: 'A' },
+  { id: 'b', label: 'B' },
+  { id: 'c', label: 'C' },
+] as const
+type TableVariant = (typeof TABLE_VARIANTS)[number]['id']
 type LobbyRoom = {
   id: string
   players: number
@@ -625,6 +635,12 @@ function App() {
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
+  })
+  const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
+    const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
+    return saved && TABLE_VARIANTS.some((t) => t.id === saved)
+      ? (saved as TableVariant)
+      : 'a'
   })
   const [stats, setStats] = useState<LocalStats>(() => loadStats())
   const [statsOpen, setStatsOpen] = useState(false)
@@ -790,6 +806,11 @@ function App() {
     document.documentElement.dataset.palette = palette
     localStorage.setItem('fc-palette', palette)
   }, [palette])
+
+  useEffect(() => {
+    document.documentElement.dataset.tableVariant = tableVariant
+    localStorage.setItem('fc-table-variant', tableVariant)
+  }, [tableVariant])
 
   useEffect(() => {
     document.documentElement.dataset.crt = crtOn ? 'on' : 'off'
@@ -1532,6 +1553,30 @@ function App() {
               ))}
             </div>
           </div>
+          <div className="account-row" role="group" aria-label="Wariant stołu">
+            <span className="account-row-label">Stół</span>
+            <div className="palette-swatches table-swatches">
+              {TABLE_VARIANTS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={[
+                    'palette-swatch',
+                    'table-swatch',
+                    tableVariant === t.id ? 'is-active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-pressed={tableVariant === t.id}
+                  data-table-variant={t.id}
+                  onClick={() => setTableVariant(t.id)}
+                  title={`Wariant stołu ${t.label}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             type="button"
             role="menuitem"
@@ -1981,8 +2026,8 @@ function App() {
             aria-label="Stół rady"
           >
             <img
-              className="layer-table"
-              src={SCENE.table}
+              className={`layer-table table-variant-${tableVariant}`}
+              src={tableForVariant(tableVariant)}
               alt=""
               draggable={false}
             />
