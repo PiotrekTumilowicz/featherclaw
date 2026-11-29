@@ -45,6 +45,8 @@ import nestV2ReferencjaImg from './assets/seats/featherclaw-v2/scene/tables/gnia
 import nestV2TloImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-tlo.png'
 /** Subtelna obręcz z przezroczystym środkiem — tło pod dużymi awatarami. */
 import nestV2SubtelneImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-subtelne.png'
+/** Owalne spokojne — cienka obręcz, pełny środek, ~2:1, łatwiej między status a rolę. */
+import nestV2OwalneImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-owalne-spokojne.png'
 import wybranyV2Img from './assets/seats/featherclaw-v2/ui/wybrany-crop.png'
 import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
 import hitSlashV2Img from './assets/seats/featherclaw-v2/scene/efekt-ciecia.png'
@@ -89,12 +91,13 @@ export const SCENE = {
   nestV2Tlo: nestV2TloImg,
   nestV2Legacy: nestV2ReferencjaImg,
   nestV2Subtelne: nestV2SubtelneImg,
+  nestV2Owalne: nestV2OwalneImg,
 } as const
 
 export type TableVariantId = 'nest'
 export type ArtVariantId = 'v1' | 'v2'
-/** Warianty obręczy Mono V2 (bez usuwania starych). */
-export type NestStyleId = 'subtelne' | 'tlo' | 'referencja'
+/** Warianty obręczy Mono V2 (bez usuwania starych). `none` = bez PNG, tylko CSS. */
+export type NestStyleId = 'subtelne' | 'tlo' | 'referencja' | 'owal' | 'none'
 
 export function tableForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestImg
@@ -106,13 +109,15 @@ export function nestRimForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
-/** Gniazdo: V2 wg wybranego stylu; fantasy obręcz dla Classic. */
+/** Gniazdo: V2 wg wybranego stylu; `none` → null (CSS-only). Classic = fantasy obręcz. */
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
   nestStyle: NestStyleId = 'subtelne',
-): string {
+): string | null {
   if (artVariant === 'v2') {
+    if (nestStyle === 'none') return null
+    if (nestStyle === 'owal') return nestV2OwalneImg
     if (nestStyle === 'tlo') return nestV2TloImg
     if (nestStyle === 'referencja') return nestV2ReferencjaImg
     return nestV2SubtelneImg
@@ -124,6 +129,9 @@ export function nestAspectParts(nestStyle: NestStyleId): {
   w: number
   h: number
 } {
+  if (nestStyle === 'owal') return { w: 1774, h: 887 }
+  /* none: spokojny owal ~4:3 — koło miejsc bez bitmapy, duże awatary na mobile. */
+  if (nestStyle === 'none') return { w: 1600, h: 1200 }
   if (nestStyle === 'tlo') return { w: 1312, h: 1199 }
   if (nestStyle === 'referencja') return { w: 1402, h: 1122 }
   return { w: 1261, h: 1247 }

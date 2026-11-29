@@ -203,6 +203,52 @@
       width: min(72cqw, calc(100cqh * 0.72 * 1261 / 1247), 30rem);
       max-height: 72%;
     }
+    html[data-nest-style='owal'] .nest {
+      width: min(96cqw, calc(100cqh * 0.55 * 1774 / 887), 36rem);
+      max-height: 55%;
+    }
+    html[data-layout='desktop'][data-nest-style='owal'] .nest {
+      width: min(88cqw, calc(100cqh * 0.58 * 1774 / 887), 36rem);
+      max-height: 58%;
+    }
+    html[data-nest-style='none'] .nest {
+      width: min(90cqw, calc(100cqh * 0.68 * 1600 / 1200), 30rem);
+      max-height: 66%;
+    }
+    html[data-layout='desktop'][data-nest-style='none'] .nest {
+      width: min(78cqw, calc(100cqh * 0.7 * 1600 / 1200), 30rem);
+      max-height: 68%;
+    }
+    html[data-nest-style='none'] .nest::before {
+      content: '';
+      position: absolute;
+      z-index: 0;
+      inset: 6% 4%;
+      pointer-events: none;
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          ellipse 72% 68% at 50% 48%,
+          color-mix(in srgb, var(--fg) 6%, transparent) 0%,
+          transparent 58%
+        ),
+        radial-gradient(
+          ellipse 88% 84% at 50% 50%,
+          transparent 62%,
+          color-mix(in srgb, var(--fg) 14%, transparent) 72%,
+          color-mix(in srgb, var(--fg) 8%, transparent) 82%,
+          transparent 92%
+        );
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--fg) 18%, transparent),
+        inset 0 0 2.2rem color-mix(in srgb, var(--bg) 35%, transparent);
+      opacity: 0.85;
+    }
+    .nest-art-wrap.is-css-only img,
+    .nest-art-wrap.is-css-only .v2-tinted-wash,
+    .nest-art-wrap.is-css-only::after {
+      display: none !important;
+    }
     html[data-layout='desktop'] .scene {
       padding: 0.45rem 0.75rem 1.7rem;
     }
@@ -455,6 +501,8 @@
       <button type="button" id="nest-subtelne" class="on">Subtelne</button>
       <button type="button" id="nest-tlo">Tło</button>
       <button type="button" id="nest-referencja">Ref</button>
+      <button type="button" id="nest-owal">Owalne</button>
+      <button type="button" id="nest-none">Bez</button>
     </span>
     <span class="grp" id="palettes" aria-label="Paleta">
       <button type="button" id="pal-dark" class="on">Roost</button>
@@ -515,6 +563,8 @@
       subtelne: { src: '/nest-v2-preview-assets/gniazdo-subtelne.png', aspect: '1261 / 1247' },
       tlo: { src: '/nest-v2-preview-assets/gniazdo-v2-tlo.png', aspect: '1312 / 1199' },
       referencja: { src: '/nest-v2-preview-assets/gniazdo-v2-referencja.png', aspect: '1402 / 1122' },
+      owal: { src: '/nest-v2-preview-assets/gniazdo-owalne-spokojne.png', aspect: '1774 / 887' },
+      none: { src: null, aspect: '1600 / 1200', cssOnly: true },
     }
     let hoodSrc = HOOD_REF
     let nestStyle = 'subtelne'
@@ -524,9 +574,19 @@
       const cfg = NESTS[nestStyle] || NESTS.subtelne
       const img = document.getElementById('nest-art')
       const wrap = document.getElementById('nest-art-wrap')
-      img.src = cfg.src
+      document.documentElement.dataset.nestStyle = nestStyle
       document.documentElement.style.setProperty('--nest-aspect', cfg.aspect)
-      wrap.style.setProperty('--v2-tint-mask', `url("${cfg.src}")`)
+      if (cfg.cssOnly || !cfg.src) {
+        img.removeAttribute('src')
+        img.style.display = 'none'
+        wrap.style.removeProperty('--v2-tint-mask')
+        wrap.classList.add('is-css-only')
+      } else {
+        img.style.display = ''
+        img.src = cfg.src
+        wrap.style.setProperty('--v2-tint-mask', `url("${cfg.src}")`)
+        wrap.classList.remove('is-css-only')
+      }
     }
     syncNestArt()
 
@@ -539,11 +599,19 @@
     ]
 
     /** Foremny wielokąt / elipsa; kąt 0 = dół (także przy n=1). */
-    function polygonSlots(n, oval) {
+    function polygonSlots(n, oval, wide) {
       const dense = n >= 9
       const mid = n >= 6
-      const rx = oval ? (dense ? 38 : mid ? 36 : 34) : (dense ? 36 : mid ? 34 : 32)
-      const ry = oval ? (dense ? 34 : mid ? 32 : 30) : (dense ? 32 : mid ? 30 : 28)
+      const rx = wide
+        ? (dense ? 40 : mid ? 38 : 36)
+        : oval
+          ? (dense ? 38 : mid ? 36 : 34)
+          : (dense ? 36 : mid ? 34 : 32)
+      const ry = wide
+        ? (dense ? 30 : mid ? 28 : 26)
+        : oval
+          ? (dense ? 34 : mid ? 32 : 30)
+          : (dense ? 32 : mid ? 30 : 28)
       const cx = 50
       const cy = 48
       return Array.from({ length: Math.max(1, n) }, (_, i) => {
@@ -557,8 +625,9 @@
 
     function seatsFor(count) {
       const n = Math.max(1, Math.min(10, count))
-      const oval = document.documentElement.dataset.layout !== 'desktop'
-      const slots = polygonSlots(n, oval)
+      const wide = nestStyle === 'owal' || nestStyle === 'none'
+      const oval = document.documentElement.dataset.layout !== 'desktop' || wide
+      const slots = polygonSlots(n, oval, wide)
       const seatCqw = n <= 5 ? 28 : n <= 8 ? 18 : 14
       document.documentElement.style.setProperty(
         '--seat-scale',
@@ -664,14 +733,17 @@
 
     function setNest(id) {
       nestStyle = id
-      ;['subtelne', 'tlo', 'referencja'].forEach((k) => {
+      ;['subtelne', 'tlo', 'referencja', 'owal', 'none'].forEach((k) => {
         document.getElementById('nest-' + k).classList.toggle('on', k === id)
       })
       syncNestArt()
+      render()
     }
     document.getElementById('nest-subtelne').onclick = () => setNest('subtelne')
     document.getElementById('nest-tlo').onclick = () => setNest('tlo')
     document.getElementById('nest-referencja').onclick = () => setNest('referencja')
+    document.getElementById('nest-owal').onclick = () => setNest('owal')
+    document.getElementById('nest-none').onclick = () => setNest('none')
 
     function setHood(kind) {
       hoodSrc = kind === 'old' ? HOOD_OLD : HOOD_REF
@@ -701,7 +773,7 @@
     const bootN = Number(boot.get('n'))
     if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
     else setPalette('dark')
-    if (bootNest && ['subtelne', 'tlo', 'referencja'].includes(bootNest)) setNest(bootNest)
+    if (bootNest && ['subtelne', 'tlo', 'referencja', 'owal', 'none'].includes(bootNest)) setNest(bootNest)
     if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
     if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
     if (boot.get('lobby') === '1') document.documentElement.dataset.lobby = '1'

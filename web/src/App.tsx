@@ -388,6 +388,8 @@ function getNestSeatPosition(
   index: number,
   count: number,
   layout: 'circle' | 'oval' = 'circle',
+  /** Szersze gniazdo (owal PNG / CSS): ciaśniejszy ry, szerszy rx — ptaki czytelne. */
+  wide = false,
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 78 }
 
@@ -395,29 +397,41 @@ function getNestSeatPosition(
   const dense = count >= 9
   const mid = count >= 6
   const rx =
-    layout === 'oval'
+    wide
       ? dense
-        ? 38
+        ? 40
         : mid
+          ? 38
+          : 36
+      : layout === 'oval'
+        ? dense
+          ? 38
+          : mid
+            ? 36
+            : 34
+        : dense
           ? 36
-          : 34
-      : dense
-        ? 36
-        : mid
-          ? 34
-          : 32
+          : mid
+            ? 34
+            : 32
   const ry =
-    layout === 'oval'
+    wide
       ? dense
-        ? 34
+        ? 30
         : mid
+          ? 28
+          : 26
+      : layout === 'oval'
+        ? dense
+          ? 34
+          : mid
+            ? 32
+            : 30
+        : dense
           ? 32
-          : 30
-      : dense
-        ? 32
-        : mid
-          ? 30
-          : 28
+          : mid
+            ? 30
+            : 28
   const cx = 50
   const cy = 48
 
@@ -589,6 +603,8 @@ const NEST_STYLES = [
   { id: 'subtelne', label: 'Subtelne' },
   { id: 'tlo', label: 'Tło' },
   { id: 'referencja', label: 'Referencja' },
+  { id: 'owal', label: 'Owalne' },
+  { id: 'none', label: 'Bez gniazda' },
 ] as const satisfies ReadonlyArray<{ id: NestStyleId; label: string }>
 type NestStyle = (typeof NEST_STYLES)[number]['id']
 const TABLE_VARIANTS = [
@@ -778,7 +794,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-nest-contain'
+  const BUILD_STAMP = 'v2-nest-oval-none'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -1858,7 +1874,7 @@ function App() {
                   ))}
                 </div>
                 <small className="account-hint">
-                  Subtelne = obręcz pod awatarami; tint z palety
+                  Owalne = niższe PNG; Bez gniazda = tylko CSS; tint z palety
                 </small>
               </div>
             ) : null}
@@ -2454,30 +2470,44 @@ function App() {
               })()}
             >
               <div className="nest-floor" aria-hidden="true" />
-              {artVariant === 'v2' ? (
-                <V2TintedAsset
-                  src={nestRimForArt(artVariant, tableVariant, nestStyle)}
-                  className={`nest-rim-wrap layer-table table-variant-${tableVariant}`}
-                  imgClassName="nest-rim"
-                />
-              ) : (
-                <img
-                  className={`layer-table nest-rim table-variant-${tableVariant}`}
-                  src={nestRimForArt(artVariant, tableVariant, nestStyle)}
-                  alt=""
-                  draggable={false}
-                  aria-hidden
-                />
-              )}
+              {(() => {
+                const rimSrc = nestRimForArt(artVariant, tableVariant, nestStyle)
+                if (!rimSrc) return null
+                if (artVariant === 'v2') {
+                  return (
+                    <V2TintedAsset
+                      src={rimSrc}
+                      className={`nest-rim-wrap layer-table table-variant-${tableVariant}`}
+                      imgClassName="nest-rim"
+                    />
+                  )
+                }
+                return (
+                  <img
+                    className={`layer-table nest-rim table-variant-${tableVariant}`}
+                    src={rimSrc}
+                    alt=""
+                    draggable={false}
+                    aria-hidden
+                  />
+                )
+              })()}
 
               <div className="council-seats">
               {(() => {
                 /* Wszyscy na gnieździe (w tym TY na dole). Miejsca = foremny wielokąt. */
                 const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
                 const seatN = seated.length
-                const seatLayout = mobileOval ? 'oval' : 'circle'
+                const wideNest = nestStyle === 'owal' || nestStyle === 'none'
+                const seatLayout =
+                  mobileOval || wideNest ? 'oval' : 'circle'
                 return seated.map((p, oi) => {
-                  const seat = getNestSeatPosition(oi, seatN || 1, seatLayout)
+                  const seat = getNestSeatPosition(
+                    oi,
+                    seatN || 1,
+                    seatLayout,
+                    wideNest,
+                  )
                   const isSelf = !!you && p.id === you.id
                   const canKick =
                     (isHost || isAdmin) && !gameStarted && !isSelf

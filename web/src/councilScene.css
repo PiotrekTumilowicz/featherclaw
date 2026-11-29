@@ -316,6 +316,71 @@
   display: none;
 }
 
+/* Bez PNG: cichy pierścień CSS (gradient), bez bitmapy. */
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack::before {
+  content: '';
+  display: block;
+  position: absolute;
+  z-index: 0;
+  inset: 6% 4%;
+  pointer-events: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 72% 68% at 50% 48%,
+      color-mix(in srgb, var(--fc-cream, #e8e2d6) 6%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 88% 84% at 50% 50%,
+      transparent 62%,
+      color-mix(in srgb, var(--fc-cream, #e8e2d6) 14%, transparent) 72%,
+      color-mix(in srgb, var(--fc-cream, #e8e2d6) 8%, transparent) 82%,
+      transparent 92%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fc-cream, #e8e2d6) 18%, transparent),
+    inset 0 0 2.2rem color-mix(in srgb, var(--fc-ink, #0c0c0c) 35%, transparent);
+  opacity: 0.85;
+}
+
+/* Owalne PNG (~2:1): szerzej w scenie, niżej — powietrze względem paska i roli. */
+html[data-nest-style='owal'] .council-scene.art-v2 .council-stage .nest-stack {
+  width: min(
+    96%,
+    calc(100cqh * 0.58 * var(--nest-aw, 1774) / var(--nest-ah, 887)),
+    36rem
+  );
+  max-height: 58%;
+}
+
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
+  width: min(
+    90%,
+    calc(100cqh * 0.7 * var(--nest-aw, 1600) / var(--nest-ah, 1200)),
+    30rem
+  );
+  max-height: 68%;
+}
+
+/* Szerokie gniazda: awatary nadal duże (cqw od szerokości). */
+html[data-nest-style='owal'] .council-scene.art-v2 .council-seat,
+html[data-nest-style='none'] .council-scene.art-v2 .council-seat {
+  --seat: clamp(3.6rem, 22cqw, 7.2rem);
+}
+html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-few .council-seat,
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
+  --seat: clamp(4.2rem, 28cqw, 8.2rem);
+}
+html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-mid .council-seat,
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
+  --seat: clamp(3.5rem, 20cqw, 6.6rem);
+}
+html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-many .council-seat,
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
+  --seat: clamp(3.1rem, 16cqw, 5.6rem);
+}
+
 /* Gracze przypięci do kontenera gniazda (nie do strony) */
 .council-seats {
   position: absolute;
@@ -1143,6 +1208,41 @@ button.role-rail-peek::after {
     max-height: 70%;
     top: auto;
     transform: none;
+  }
+
+  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage .nest-stack {
+    width: min(
+      98%,
+      calc(100cqh * 0.55 * var(--nest-aw, 1774) / var(--nest-ah, 887)),
+      24rem
+    );
+    max-height: 55%;
+  }
+
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
+    width: min(
+      94%,
+      calc(100cqh * 0.68 * var(--nest-aw, 1600) / var(--nest-ah, 1200)),
+      22rem
+    );
+    max-height: 66%;
+  }
+
+  html[data-nest-style='owal'] .council-scene.art-v2 .council-seat,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-seat {
+    --seat: clamp(3.8rem, 26cqw, 7rem);
+  }
+  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-few .council-seat,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
+    --seat: clamp(4.4rem, 32cqw, 8rem);
+  }
+  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-mid .council-seat,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
+    --seat: clamp(3.6rem, 22cqw, 6.4rem);
+  }
+  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-many .council-seat,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
+    --seat: clamp(3.2rem, 17cqw, 5.4rem);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
