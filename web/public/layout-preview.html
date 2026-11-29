@@ -69,28 +69,46 @@
     function render() {
       const stage = document.getElementById('stage')
       const seats = document.getElementById('seats')
-      const others = Math.max(n - 1, 0) // Ty = POV, nie na stole
+      const others = Math.max(n - 1, 0)
       stage.style.setProperty('--n', String(Math.max(n, 2)))
       stage.classList.remove('n-few','n-mid','n-many')
       stage.classList.add(n <= 5 ? 'n-few' : n <= 8 ? 'n-mid' : 'n-many')
       seats.innerHTML = ''
-      for (let i = 0; i < others; i++) {
-        const a = councilOtherAngle(i, others)
+      stage.querySelectorAll('.council-seat-self').forEach((el) => el.remove())
+      function addSeat(name, a, opts) {
         const el = document.createElement('div')
-        el.className = 'council-seat'
-        if (mode === 'pick' && i === 0) el.classList.add('arranging')
-        if (mode === 'pick' && i === 1) el.classList.add('picked','on-sortie')
+        el.className = 'council-seat' + (opts.you ? ' is-you' : '')
+        if (opts.lead) el.classList.add('arranging')
+        if (opts.picked) el.classList.add('picked','on-sortie')
         el.style.setProperty('--a', a + 'deg')
         el.innerHTML =
-          '<span class="council-seat-name">Ptak'+(i+2)+'</span>' +
-          (mode==='pick' && i===0 ? '<span class="council-seat-tag lead">LIDER</span>' : '') +
-          (mode==='pick' && i===1 ? '<span class="council-seat-tag fly">WYBRANY</span>' : '') +
+          '<span class="council-seat-name">'+name+'</span>' +
+          (opts.you ? '<span class="council-seat-tag you">TY</span>' : '') +
+          (opts.lead ? '<span class="council-seat-tag lead">LIDER</span>' : '') +
+          (opts.picked ? '<span class="council-seat-tag fly">WYBRANY</span>' : '') +
           '<span class="council-seat-frame">' +
           '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
           '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
           '</span>'
         seats.appendChild(el)
       }
+      for (let i = 0; i < others; i++) {
+        addSeat('Ptak'+(i+2), councilOtherAngle(i, others), {
+          lead: mode === 'pick' && i === 0,
+          picked: mode === 'pick' && i === 1,
+        })
+      }
+      /* Ty — poza łukiem, przy dolnej krawędzi (Avalon) */
+      const self = document.createElement('div')
+      self.className = 'council-seat is-you council-seat-self'
+      self.innerHTML =
+        '<span class="council-seat-name">TEST1</span>' +
+        '<span class="council-seat-tag you">TY</span>' +
+        '<span class="council-seat-frame">' +
+        '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
+        '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
+        '</span>'
+      stage.appendChild(self)
 
       const core = document.getElementById('core')
       document.getElementById('scene').classList.toggle('lobby', mode==='lobby')
@@ -140,7 +158,7 @@
       }
 
       document.getElementById('meta').textContent =
-        n+' graczy · '+mode+' · '+(others)+' przy stole (Ty w panelu)'
+        n+' graczy · '+mode+' · '+(others)+' + Ty przy stole'
       document.getElementById('scene').classList.toggle('mode-pick', mode==='pick')
     }
 

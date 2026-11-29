@@ -267,6 +267,36 @@ button.council-seat::after {
   font-weight: 700;
 }
 
+.council-seat-tag.you {
+  color: var(--fc-cream);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Twój awatar — poza łukiem, przy bliższej krawędzi blatu (Avalon) */
+.council-seat.council-seat-self,
+.council-stage > .council-seat.is-you {
+  position: absolute;
+  left: 50%;
+  top: auto !important;
+  bottom: 11%;
+  /* nadpisuje ellipse left/top z .council-seat */
+  right: auto;
+  z-index: 14;
+  width: calc(var(--seat, 4.5rem) + 1.2rem);
+  --seat: clamp(3.6rem, 20cqw, 5.4rem);
+  --rx: 0cqw;
+  --ry: 0cqh;
+  --a: 0deg;
+  --seat-tf: translate(-50%, 0) scale(1.05);
+  transform: var(--seat-tf);
+  pointer-events: auto;
+}
+
+.council-seat.is-you .council-seat-ring {
+  filter: brightness(1.12) saturate(1.05);
+}
+
 .council-seat-tag.vision.evil {
   color: color-mix(in srgb, #c45a4e 85%, var(--fc-cream));
   font-weight: 700;
@@ -596,6 +626,14 @@ button.role-rail-peek::after {
     --rx: 44cqw;
     --ry: 42cqh;
     width: calc(var(--seat) + 0.2rem);
+  }
+
+  .council-seat.council-seat-self,
+  .council-stage > .council-seat.is-you {
+    bottom: 12%;
+    --seat: clamp(3rem, 18cqw, 4.4rem);
+    --seat-tf: translate(-50%, 0) scale(1.04);
+    transform: var(--seat-tf);
   }
 
   .council-core {

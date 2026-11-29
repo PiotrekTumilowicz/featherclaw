@@ -306,13 +306,12 @@ function SeatAvatar({
 }
 
 /**
- * POV: Ty nie siedzisz na stole — pozostali łukiem przy dalszej krawędzi.
- * 180° = tył stołu. Rozrzut 78°…282° (bliżej blatu, nie „w niebie”).
+ * Avalon-style: Ty na dole (0°), pozostali łukiem przy dalszej krawędzi.
+ * 180° = tył stołu; 0° = krawędź bliższa (Twój awatar).
  */
 function councilOtherAngle(otherIndex: number, otherCount: number): number {
   if (otherCount <= 0) return 180
   if (otherCount === 1) return 180
-  /* wąski łuk przy dalszej krawędzi — skrajne miejsca nie wchodzą na blat/chip */
   const start = otherCount >= 8 ? 112 : otherCount >= 4 ? 100 : 90
   const end = otherCount >= 8 ? 248 : otherCount >= 4 ? 260 : 270
   return start + ((end - start) * otherIndex) / (otherCount - 1)
@@ -1981,16 +1980,21 @@ function App() {
                   const seen = seenOf(p)
                   const seatSize =
                     totalN <= 5 ? 112 : totalN <= 8 ? 88 : 64
+                  const canAssassinPick =
+                    inAssassin &&
+                    amAssassin &&
+                    !assassinSentRef.current &&
+                    assassinFinalePhase !== 'awaiting' &&
+                    assassinFinalePhase !== 'strike' &&
+                    assassinFinalePhase !== 'result'
                   const cls = [
                     'council-seat',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
                     showPropose ? 'selectable' : '',
-                    inAssassin && amAssassin ? 'selectable' : '',
-                    inAssassin &&
-                    amAssassin &&
-                    assassinPendingId === p.id
+                    canAssassinPick ? 'selectable' : '',
+                    canAssassinPick && assassinPendingId === p.id
                       ? 'assassin-pending'
                       : '',
                   ]
@@ -1998,7 +2002,6 @@ function App() {
                     .join(' ')
                   const body = (
                     <>
-                      {/* koncept ekranu rady: nick + tagi NAD sylwetką */}
                       <span className="council-seat-name">{p.name}</span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
@@ -2006,9 +2009,7 @@ function App() {
                       {inSortie ? (
                         <span className="council-seat-tag fly">WYBRANY</span>
                       ) : null}
-                      {inAssassin &&
-                      amAssassin &&
-                      assassinPendingId === p.id ? (
+                      {canAssassinPick && assassinPendingId === p.id ? (
                         <span className="council-seat-tag fly">CEL</span>
                       ) : null}
                       {seen ? (
@@ -2060,25 +2061,13 @@ function App() {
                   }
                   const onSeat = () => {
                     if (showPropose) togglePick(p.id)
-                    if (
-                      inAssassin &&
-                      amAssassin &&
-                      !assassinSentRef.current &&
-                      assassinFinalePhase !== 'awaiting' &&
-                      assassinFinalePhase !== 'strike' &&
-                      assassinFinalePhase !== 'result'
-                    ) {
+                    if (canAssassinPick) {
                       setAssassinPendingId(p.id)
                       assassinFinalePhaseRef.current = 'choose'
                       setAssassinFinalePhase('choose')
                     }
                   }
-                  const interactive =
-                    showPropose ||
-                    (inAssassin &&
-                      amAssassin &&
-                      !assassinSentRef.current &&
-                      assassinFinalePhase !== 'awaiting')
+                  const interactive = showPropose || canAssassinPick
                   if (interactive) {
                     return (
                       <button
@@ -2103,6 +2092,68 @@ function App() {
                 })
               })()}
             </div>
+
+            {(() => {
+              const me = roostPlayers.find((p) => p.id === you?.id)
+              if (!me) return null
+              const totalN = Math.max(roostPlayers.length, 2)
+              const seatSize = totalN <= 5 ? 112 : totalN <= 8 ? 88 : 64
+              const pickedOn = showPropose && picked.includes(me.id)
+              const inSortie = proposed.has(me.id) || pickedOn
+              const arranging =
+                game?.phase === 'team_propose' && me.id === leaderId
+              const cls = [
+                'council-seat',
+                'is-you',
+                'council-seat-self',
+                arranging ? 'arranging' : '',
+                inSortie ? 'on-sortie' : '',
+                pickedOn ? 'picked' : '',
+                showPropose ? 'selectable' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              const body = (
+                <>
+                  <span className="council-seat-name">{me.name}</span>
+                  <span className="council-seat-tag you">TY</span>
+                  {arranging ? (
+                    <span className="council-seat-tag lead">LIDER</span>
+                  ) : null}
+                  {inSortie ? (
+                    <span className="council-seat-tag fly">WYBRANY</span>
+                  ) : null}
+                  <span className="council-seat-frame">
+                    <SeatAvatar
+                      seed="public-hood"
+                      pose="hidden"
+                      publicSeat
+                      size={seatSize}
+                    />
+                    <img
+                      className="council-seat-ring"
+                      src={SCENE.seatRing}
+                      alt=""
+                      draggable={false}
+                      aria-hidden
+                    />
+                  </span>
+                </>
+              )
+              if (showPropose) {
+                return (
+                  <button
+                    type="button"
+                    className={cls}
+                    onClick={() => togglePick(me.id)}
+                    aria-label="Dodaj siebie do wylotu"
+                  >
+                    {body}
+                  </button>
+                )
+              }
+              return <div className={cls}>{body}</div>
+            })()}
 
             <div className="council-core">
               {gameStarted ? (
