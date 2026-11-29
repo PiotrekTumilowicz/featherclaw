@@ -392,39 +392,41 @@ function getNestSeatPosition(
   if (count <= 0) return { x: 50, y: 50 }
   if (count === 1) return { x: 50, y: 50 }
 
-  /* Na większym gnieździe: miejsca na rancie, środek wolny (faza / pustka w lobby). */
+  /* Szeroki okrąg + bias w dół (pasek nad sceną); środek wolny na krótką fazę. */
   const dense = count >= 9
   const mid = count >= 6
   const rx =
     layout === 'oval'
       ? dense
-        ? 40
-        : mid
-          ? 38
-          : 36
-      : dense
-        ? 38
-        : mid
-          ? 36
-          : 34
-  const ry =
-    layout === 'oval'
-      ? dense
         ? 44
         : mid
           ? 42
-          : 40
+          : 41
       : dense
-        ? 38
+        ? 42
         : mid
-          ? 36
-          : 34
+          ? 41
+          : 40
+  const ry =
+    layout === 'oval'
+      ? dense
+        ? 42
+        : mid
+          ? 40
+          : 39
+      : dense
+        ? 40
+        : mid
+          ? 39
+          : 38
+  const cx = 50
+  const cy = 55
 
   /* kąt 0 = dół; rosnąco przeciwnie do wskazówek (kolejność przy stole). */
   const angle = (2 * Math.PI * index) / count
   return {
-    x: 50 + rx * Math.sin(angle),
-    y: 50 + ry * Math.cos(angle),
+    x: cx + rx * Math.sin(angle),
+    y: cy + ry * Math.cos(angle),
   }
 }
 
@@ -777,7 +779,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-nest-soft-large'
+  const BUILD_STAMP = 'v2-seat-unit-menu'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -842,6 +844,7 @@ function App() {
     'off',
   )
   const [isAdmin, setIsAdmin] = useState(false)
+  const [seatMenuId, setSeatMenuId] = useState<string | null>(null)
   const [assassinPendingId, setAssassinPendingId] = useState<string | null>(
     null,
   )
@@ -1031,15 +1034,27 @@ function App() {
   }, [game?.phase])
 
   useEffect(() => {
-    if (!deckEditOpen && !roleSheetOpen) return
+    if (!deckEditOpen && !roleSheetOpen && !seatMenuId) return
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       setDeckEditOpen(false)
       setRoleSheetOpen(false)
+      setSeatMenuId(null)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [deckEditOpen, roleSheetOpen])
+  }, [deckEditOpen, roleSheetOpen, seatMenuId])
+
+  useEffect(() => {
+    if (!seatMenuId) return
+    function onDoc(e: MouseEvent) {
+      const t = e.target as Element | null
+      if (t?.closest?.('.council-seat')) return
+      setSeatMenuId(null)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [seatMenuId])
 
   useEffect(() => {
     let cancelled = false
@@ -2471,15 +2486,15 @@ function App() {
                     artVariant === 'v2'
                       ? mobileOval
                         ? seatN <= 5
-                          ? 220
+                          ? 180
                           : seatN <= 8
-                            ? 190
-                            : 160
+                            ? 150
+                            : 128
                         : seatN <= 5
-                          ? 200
+                          ? 168
                           : seatN <= 8
-                            ? 170
-                            : 140
+                            ? 140
+                            : 120
                       : mobileOval
                         ? seatN <= 5
                           ? 168
@@ -2499,86 +2514,96 @@ function App() {
                     assassinFinalePhase !== 'strike' &&
                     assassinFinalePhase !== 'result' &&
                     !isSelf
+                  const menuOpen = seatMenuId === p.id
                   const cls = [
                     'council-seat',
                     isSelf ? 'is-self' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
-                    showPropose ? 'selectable' : '',
-                    canAssassinPick ? 'selectable' : '',
+                    showPropose || canAssassinPick || canKick
+                      ? 'selectable'
+                      : '',
                     canAssassinPick && assassinPendingId === p.id
                       ? 'assassin-pending'
                       : '',
+                    menuOpen ? 'menu-open' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
+                  /* Jedna jednostka: awatar + nick (+ tagi/menu). Kick nie jest stałym wierszem. */
                   const body = (
-                    <>
-                      <span className="council-seat-unit">
-                        <span className="council-seat-frame">
-                          <SeatAvatar
-                            seed="public-hood"
-                            artVariant={artVariant}
-                            pose="hidden"
-                            publicSeat
-                            size={seatSize}
-                          />
-                        </span>
-                        <span
-                          className={[
-                            'council-seat-name',
-                            isSelf ? 'is-self-name' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                        >
-                          {isSelf ? `TY · ${p.name}` : p.name}
-                        </span>
+                    <span className="council-seat-unit">
+                      <span className="council-seat-frame">
+                        <SeatAvatar
+                          seed="public-hood"
+                          artVariant={artVariant}
+                          pose="hidden"
+                          publicSeat
+                          size={seatSize}
+                        />
+                        {arranging ? (
+                          <span
+                            className="council-seat-tag lead"
+                            aria-label="Lider"
+                          >
+                            ★ LIDER
+                          </span>
+                        ) : null}
+                        {inSortie ? (
+                          <span
+                            className="council-seat-tag fly"
+                            aria-label="Wybrany do wylotu"
+                          >
+                            ◆
+                          </span>
+                        ) : null}
                       </span>
-                      {arranging ? (
-                        <span className="council-seat-tag lead" aria-label="Lider">
-                          ★ LIDER
-                        </span>
-                      ) : null}
-                      {inSortie ? (
-                        <span
-                          className="council-seat-tag fly"
-                          aria-label="Wybrany do wylotu"
-                        >
-                          ◆ WYBRANY
-                        </span>
-                      ) : null}
+                      <span
+                        className={[
+                          'council-seat-name',
+                          isSelf ? 'is-self-name' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      >
+                        {isSelf ? `TY · ${p.name}` : p.name}
+                      </span>
                       {canAssassinPick && assassinPendingId === p.id ? (
-                        <span className="council-seat-tag fly">◎ CEL</span>
+                        <span className="council-seat-tag fly under">
+                          ◎ CEL
+                        </span>
                       ) : null}
                       {seen ? (
                         <span
                           className={[
                             'council-seat-tag',
+                            'under',
                             'vision',
                             seen.appearsAs === 'evil' ? 'evil' : 'mystery',
                           ].join(' ')}
                           title="Twoja prywatna wiedza"
                         >
-                          {seen.appearsAs === 'evil'
-                            ? '■ ciemna strona'
-                            : '◇ Puchacz lub Sroka'}
+                          {seen.appearsAs === 'evil' ? '■' : '◇'}
                         </span>
                       ) : null}
-                      {canKick ? (
-                        <button
-                          type="button"
-                          className="quiet seat-kick"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            kickPlayer(p.id, p.name)
-                          }}
-                        >
-                          kick
-                        </button>
+                      {menuOpen && canKick ? (
+                        <span className="council-seat-menu" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="council-seat-menu-kick"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setSeatMenuId(null)
+                              kickPlayer(p.id, p.name)
+                            }}
+                          >
+                            Usuń z pokoju
+                          </button>
+                        </span>
                       ) : null}
-                    </>
+                    </span>
                   )
                   const style = {
                     ['--seat-x' as string]: `${seat.x}%`,
@@ -2586,14 +2611,24 @@ function App() {
                     ['--i' as string]: String(oi),
                   }
                   const onSeat = () => {
-                    if (showPropose) togglePick(p.id)
+                    if (showPropose) {
+                      setSeatMenuId(null)
+                      togglePick(p.id)
+                      return
+                    }
                     if (canAssassinPick) {
+                      setSeatMenuId(null)
                       setAssassinPendingId(p.id)
                       assassinFinalePhaseRef.current = 'choose'
                       setAssassinFinalePhase('choose')
+                      return
+                    }
+                    if (canKick) {
+                      setSeatMenuId((cur) => (cur === p.id ? null : p.id))
                     }
                   }
-                  const interactive = showPropose || canAssassinPick
+                  const interactive =
+                    showPropose || canAssassinPick || canKick
                   if (interactive) {
                     return (
                       <button
@@ -2607,9 +2642,19 @@ function App() {
                             ? pickedOn
                               ? `${p.name}${isSelf ? ' (TY)' : ''}, wybrany do wylotu. Kliknij, aby odznaczyć`
                               : `Wybierz ${p.name}${isSelf ? ' (TY)' : ''}`
-                            : p.name
+                            : canKick
+                              ? `Miejsce ${p.name}. Otwórz menu usuwania`
+                              : p.name
                         }
-                        aria-pressed={showPropose ? pickedOn : undefined}
+                        aria-pressed={
+                          showPropose
+                            ? pickedOn
+                            : canKick
+                              ? menuOpen
+                              : undefined
+                        }
+                        aria-expanded={canKick ? menuOpen : undefined}
+                        aria-haspopup={canKick ? 'menu' : undefined}
                       >
                         {body}
                       </button>
@@ -2696,47 +2741,36 @@ function App() {
               )
             })()}
 
-            <div className="council-core">
-              {gameStarted ? (
-                <>
-                  <span className="council-core-kicker">
-                    Wylot {(game?.missionIndex ?? 0) + 1}/5
-                  </span>
-                  <strong className="council-core-title">
-                    {phaseInstruction({
-                      gameStarted,
-                      phase: game?.phase,
-                      need,
-                      amLeader,
-                      leaderName: game?.players?.find((x) => x.id === leaderId)
-                        ?.name,
-                      showPropose,
-                      inTeamVote,
-                      inMission,
-                      inAssassin,
-                    })}
-                  </strong>
-                  {need > 0 && (showPropose || proposed.size > 0) ? (
-                    <span className="council-core-meta">
-                      {showPropose
-                        ? `${picked.length}/${need}`
-                        : `${proposed.size}/${need}`}
-                    </span>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <span className="council-core-kicker">Lobby</span>
-                  <strong className="council-core-title">
-                    Zbieranie stada
-                  </strong>
+            {/* Lobby: środek pusty — „Zbieranie stada” jest w pasku nad sceną.
+                W grze: krótka instrukcja fazy. */}
+            {gameStarted ? (
+              <div className="council-core">
+                <span className="council-core-kicker">
+                  Wylot {(game?.missionIndex ?? 0) + 1}/5
+                </span>
+                <strong className="council-core-title">
+                  {phaseInstruction({
+                    gameStarted,
+                    phase: game?.phase,
+                    need,
+                    amLeader,
+                    leaderName: game?.players?.find((x) => x.id === leaderId)
+                      ?.name,
+                    showPropose,
+                    inTeamVote,
+                    inMission,
+                    inAssassin,
+                  })}
+                </strong>
+                {need > 0 && (showPropose || proposed.size > 0) ? (
                   <span className="council-core-meta">
-                    {roostPlayers.length}
-                    {roomMax ? `/${roomMax}` : ''}
+                    {showPropose
+                      ? `${picked.length}/${need}`
+                      : `${proposed.size}/${need}`}
                   </span>
-                </>
-              )}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
             </div>
 
             {gameStarted ? (

@@ -268,7 +268,7 @@
       position: absolute;
       left: var(--x); top: var(--y);
       width: calc(var(--seat) * var(--seat-scale));
-      transform: translate(-50%, -50%);
+      transform: translate(-50%, -42%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
       border-radius: 0;
@@ -316,7 +316,7 @@
 
     /* Wybór = obrys sylwetki avatara (bez kwadratu) */
     .bird.picked {
-      transform: translate(-50%, -50%) scale(1.04);
+      transform: translate(-50%, -42%) scale(1.04);
       z-index: 30 !important;
     }
     .bird .name.is-self {
@@ -379,18 +379,20 @@
     .status {
       position: absolute; z-index: 5;
       left: 50%; top: 50%; transform: translate(-50%, -50%);
-      text-align: center; font-weight: 900; letter-spacing: 0.1em;
+      text-align: center; font-weight: 900; letter-spacing: 0.08em;
       text-transform: uppercase;
-      font-size: clamp(0.58rem, 3.2cqw, 0.82rem);
+      font-size: clamp(0.5rem, 2.6cqw, 0.7rem);
       color: var(--fg);
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
       border: 2px solid color-mix(in srgb, var(--fg) 65%, transparent);
       box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fg) 20%, #000);
-      padding: 0.3rem 0.4rem 0.35rem;
+      padding: 0.22rem 0.3rem 0.28rem;
       min-width: 0;
-      width: min(34cqw, 9.5rem);
+      width: min(28cqw, 7.5rem);
       border-radius: 0;
     }
+    /* Lobby-like: ukryj status gdy ?lobby=1 (środek pusty jak w live) */
+    html[data-lobby='1'] .status { display: none; }
     .status::after {
       content: '';
       display: block;
@@ -540,13 +542,15 @@
       if (n <= 1) return [{ x: 50, y: 50 }]
       const dense = n >= 9
       const mid = n >= 6
-      const rx = oval ? (dense ? 40 : mid ? 38 : 36) : (dense ? 38 : mid ? 36 : 34)
-      const ry = oval ? (dense ? 44 : mid ? 42 : 40) : (dense ? 38 : mid ? 36 : 34)
+      const rx = oval ? (dense ? 44 : mid ? 42 : 41) : (dense ? 42 : mid ? 41 : 40)
+      const ry = oval ? (dense ? 42 : mid ? 40 : 39) : (dense ? 40 : mid ? 39 : 38)
+      const cx = 50
+      const cy = 55
       return Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n
         return {
-          x: 50 + rx * Math.sin(angle),
-          y: 50 + ry * Math.cos(angle),
+          x: cx + rx * Math.sin(angle),
+          y: cy + ry * Math.cos(angle),
         }
       })
     }
@@ -555,7 +559,11 @@
       const n = Math.max(1, Math.min(10, count))
       const oval = document.documentElement.dataset.layout !== 'desktop'
       const slots = polygonSlots(n, oval)
-      const seatCqw = n <= 5 ? 22 : n <= 8 ? 18 : 15
+      const seatCqw = n <= 5 ? 20 : n <= 8 ? 16 : 13
+      document.documentElement.style.setProperty(
+        '--seat-scale',
+        n >= 9 ? '0.72' : n >= 6 ? '0.88' : '1',
+      )
       return {
         seatCqw,
         seats: slots.map((s, i) => ({
@@ -696,6 +704,7 @@
     if (bootNest && ['subtelne', 'tlo', 'referencja'].includes(bootNest)) setNest(bootNest)
     if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
     if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
+    if (boot.get('lobby') === '1') document.documentElement.dataset.lobby = '1'
     render()
   </script>
 </body>
