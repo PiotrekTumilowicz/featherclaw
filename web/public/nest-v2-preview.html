@@ -83,31 +83,28 @@
       background: var(--bg);
       display: grid;
       place-items: center;
-      padding: 0.55rem 0.7rem 0.35rem;
+      padding: 0.4rem 0.55rem 0.25rem;
       container-type: size;
     }
 
     /*
-      Scena porządnie:
-      - kompozycja mniejsza niż telefon (marginesy)
-      - gniazdo = naturalny aspect + object-fit:contain (BEZ cover/croopu)
-      - miejsce nad rantem na głowy ptaków
-      - --seat liczone z odstępów slotów (bez nachodzenia)
+      Scena:
+      - gniazdo < full-bleed, naturalny aspect, contain (bez croopu)
+      - inset zostawia rant na hoody
+      - --seat z odstępów poziomych w rzędzie
     */
     .nest {
       position: relative;
       container-type: size;
-      /* mniejsze gniazdo — nie na full-bleed */
-      width: min(78cqw, calc(100cqh * 0.72 * 1402 / 1122));
+      width: min(86cqw, calc(100cqh * 0.82 * 1402 / 1122));
       aspect-ratio: 1402 / 1122;
       max-width: 100%;
-      max-height: 78%;
+      max-height: 86%;
     }
 
     .nest-art {
       position: absolute;
-      /* inset = miejsce na hoody wystające poza owal */
-      inset: 10% 4% 6%;
+      inset: 12% 5% 7%;
       width: auto;
       height: auto;
       max-width: 100%;
@@ -278,7 +275,7 @@
   <script type="module">
     const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
     const NEED = 2
-    const GAP = 3.2 /* % boxu — delikatny odstęp między środkami − seat */
+    const GAP = 2.8 /* % — delikatny odstęp krawędź–krawędź w rzędzie */
 
     /* kolejność = góra L→P, lewo góra→dół, prawo góra→dół */
     const NAMES = [
@@ -293,38 +290,38 @@
       return Array.from({ length: count }, (_, i) => a + ((b - a) * i) / (count - 1))
     }
 
-    /** Siatka podkowy z wyraźnymi odstępami (nie nachodzą). */
+    /** Siatka podkowy — szerszy rząd góry, żeby seat + gap się zmieściły. */
     function horseshoeGrid(n) {
-      const topY = 22
+      const topY = 20
       const midY = 44
       const lowY = 70
-      const leftX = 16
-      const rightX = 84
+      const leftX = 15
+      const rightX = 85
 
       if (n === 5) {
         return [
-          { x: 30, y: topY }, { x: 50, y: 18 }, { x: 70, y: topY },
+          { x: 28, y: topY }, { x: 50, y: 16 }, { x: 72, y: topY },
           { x: leftX, y: 52 },
           { x: rightX, y: 52 },
         ]
       }
       if (n === 6) {
         return [
-          { x: 36, y: topY }, { x: 64, y: topY },
+          { x: 34, y: topY }, { x: 66, y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
       if (n === 7) {
         return [
-          { x: 30, y: topY }, { x: 50, y: 18 }, { x: 70, y: topY },
+          { x: 28, y: topY }, { x: 50, y: 16 }, { x: 72, y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
       if (n === 8) {
-        // 4 góra z rozstawem + 2L + 2R
-        const xs = lerpSpread(24, 76, 4)
+        // szeroki rząd 4 — spacing ≈ 21.3 → seat ~18.5 + gap
+        const xs = lerpSpread(18, 82, 4)
         return [
           { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
@@ -332,14 +329,14 @@
         ]
       }
       if (n === 9) {
-        const xs = lerpSpread(22, 78, 5)
+        const xs = lerpSpread(16, 84, 5)
         return [
           ...xs.map((x) => ({ x, y: topY })),
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
       }
-      const xs = lerpSpread(24, 76, 4)
+      const xs = lerpSpread(18, 82, 4)
       return [
         { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
         { x: leftX, y: 30 }, { x: leftX, y: 52 }, { x: leftX, y: 72 },
@@ -347,22 +344,21 @@
       ]
     }
 
-    /** Seat = min odległości poziomych − gap; cap zależny od N. */
+    /** Seat z najbliższych sąsiadów W TYM SAMYM rzędzie (dy małe). */
     function seatFromSlots(slots, n) {
       let minDx = Infinity
       for (let i = 0; i < slots.length; i++) {
         for (let j = i + 1; j < slots.length; j++) {
           const dx = Math.abs(slots[i].x - slots[j].x)
           const dy = Math.abs(slots[i].y - slots[j].y)
-          // interesuje nas głównie rząd / kolumna (blisko w Y lub X)
-          if (dy < 14 && dx > 0.5) minDx = Math.min(minDx, dx)
-          if (dx < 10 && dy > 0.5) minDx = Math.min(minDx, dy * 0.85)
+          if (dy <= 8 && dx > 1) minDx = Math.min(minDx, dx)
         }
       }
-      if (!Number.isFinite(minDx)) minDx = 22
+      if (!Number.isFinite(minDx)) minDx = 24
       const fromGap = minDx - GAP
-      const cap = 34 - (n - 5) * 2.2 // 5→34 … 10→23
-      return Math.max(16, Math.min(cap, fromGap))
+      const floor = n <= 6 ? 22 : n <= 8 ? 18.5 : 16
+      const cap = n <= 6 ? 28 : n <= 8 ? 22 : 19
+      return Math.max(floor, Math.min(cap, fromGap))
     }
 
     function seatsFor(count) {
