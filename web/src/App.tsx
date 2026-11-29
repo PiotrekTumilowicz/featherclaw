@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import {
+  PIXEL,
+  SEAT_BIRDS,
+  birdRects,
+  seatBirdIndex,
+} from './pixelBirds'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -167,45 +173,46 @@ function BirdPixel({
   )
 }
 
-/** Avatar przy stole — kosmetyczny ptak z id/nicka (NIE ujawnia roli). */
-const SEAT_BIRD_PATHS = [
-  'M4,12h8v1H4zm1-2h6v2H5zm1-1h4v1H6z M7,5h2v3H7zm0-1h2v1H7z',
-  'M3,12h8v1H3zm1-2h6v2H4zm7-2h2v4H10z M7,4h3v2H7z',
-  'M4,12h7v1H4zm1-2h5v2H5zm0-2h5v2H5z M6,3h2v2H6zm3,0h2v1H9z',
-  'M3,11h8v2H3zm1-2h6v2H4zm2-3h3v3H6z M8,2h3v2H8z',
-  'M4,12h7v1H4zm1-2h5v2H5zm1-1h3v1H6zm2-3h3v3H9z M6,4h2v2H6z',
-  'M2,12h9v1H2zm2-2h6v2H4zm1-2h4v2H5z M7,3h2v2H7zm2,0h2v1H9z',
-]
-
-function seatBirdIndex(seed: string): number {
-  let h = 0
-  for (let i = 0; i < seed.length; i++) h = (h + seed.charCodeAt(i) * (i + 3)) % 997
-  return h % SEAT_BIRD_PATHS.length
-}
-
+/** Avatar przy stole — pure 32×32 pixel-art (NIE ujawnia roli). */
 function SeatAvatar({
   seed,
   tint,
-  size = 28,
+  size = 96,
 }: {
   seed: string
   /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
   tint?: 'evil' | 'mystery' | 'you' | null
   size?: number
 }) {
-  const d = SEAT_BIRD_PATHS[seatBirdIndex(seed)]!
+  const grid = SEAT_BIRDS[seatBirdIndex(seed)]!
+  const rects = birdRects(grid)
+  // integer scale when possible → crisp pixels
+  const px = Math.max(PIXEL, Math.round(size / PIXEL) * PIXEL)
   return (
     <svg
       className={['seat-avatar', tint ? `tint-${tint}` : '']
         .filter(Boolean)
         .join(' ')}
-      viewBox="0 0 16 16"
-      width={size}
-      height={size}
+      viewBox={`0 0 ${PIXEL} ${PIXEL}`}
+      width={px}
+      height={px}
       aria-hidden
     >
-      <rect width="16" height="16" className="seat-avatar-bg" />
-      <path d={d} className="seat-avatar-fg" />
+      <rect
+        width={PIXEL}
+        height={PIXEL}
+        className="seat-avatar-bg"
+      />
+      {rects.map((r, i) => (
+        <rect
+          key={i}
+          x={r.x}
+          y={r.y}
+          width={r.w}
+          height={r.h}
+          className="seat-avatar-fg"
+        />
+      ))}
     </svg>
   )
 }
@@ -1697,7 +1704,7 @@ function App() {
                         ? 'you'
                         : null
                 const seatSize =
-                  n <= 4 ? 64 : n <= 6 ? 56 : n <= 8 ? 48 : 42
+                  n <= 4 ? 128 : n <= 6 ? 96 : n <= 8 ? 96 : 64
                 const cls = [
                   'roost-seat',
                   isYou ? 'you' : '',

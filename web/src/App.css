@@ -464,11 +464,17 @@
 .seat-avatar {
   flex-shrink: 0;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
   shape-rendering: crispEdges;
   border: 1px solid var(--border);
   display: block;
   margin: 0;
   vertical-align: middle;
+}
+
+.seat-avatar {
+  /* 32×32 source — scale only in integer multiples via width/height */
+  border: 0;
 }
 
 .bird .seat-avatar {
@@ -773,8 +779,8 @@
   position: relative;
   isolation: isolate;
   margin: 0;
-  width: min(100%, calc(9.5rem + (var(--n) * 2.85rem)));
-  width: min(100cqw, 100cqh, calc(9.5rem + (var(--n) * 2.85rem)));
+  width: min(100%, calc(12rem + (var(--n) * 3.1rem)));
+  width: min(100cqw, 100cqh, calc(12rem + (var(--n) * 3.1rem)));
   max-width: 100%;
   aspect-ratio: 1;
   animation: roost-boot 520ms ease-out both;
@@ -820,13 +826,13 @@
 }
 
 .roost-seat {
-  --r: 38%;
+  --r: 40%;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(3.4rem, calc(7.2rem - var(--n) * 0.35rem), 6.2rem);
+  width: clamp(5rem, calc(10rem - var(--n) * 0.4rem), 8.5rem);
   margin: 0;
-  padding: 0.15rem;
+  padding: 0.1rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -834,7 +840,7 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: 0.1rem;
+  gap: 0.08rem;
   /* pozycja TYLKO tu — nie w keyframes (Safari/WebKit gubi opacity=0) */
   transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r)))
     rotate(calc(-1 * var(--a)));
@@ -860,8 +866,8 @@
 
 .roost-seat-frame {
   position: relative;
-  width: clamp(2.8rem, calc(5.4rem - var(--n) * 0.28rem), 4.6rem);
-  height: clamp(2.8rem, calc(5.4rem - var(--n) * 0.28rem), 4.6rem);
+  width: clamp(4.5rem, calc(9rem - var(--n) * 0.45rem), 7.5rem);
+  height: clamp(4.5rem, calc(9rem - var(--n) * 0.45rem), 7.5rem);
   border: 2px solid var(--border);
   border-radius: 50%;
   background: var(--bg);
@@ -875,10 +881,10 @@
 }
 
 .roost-seat-frame .seat-avatar {
-  width: 85%;
-  height: 85%;
+  width: 88% !important;
+  height: 88% !important;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
 }
 
 .roost-seat-frame::after {
