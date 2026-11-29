@@ -474,46 +474,6 @@ const PALETTES = [
 type PaletteId = (typeof PALETTES)[number]['id']
 const TABLE_VARIANTS = [
   {
-    id: 'a',
-    label: 'A',
-    stage: {
-      tableTop: '45%',
-      tableHeight: 'min(78cqh, 90%)',
-      tableObjectPos: 'center 44%',
-      seatsTop: '22%',
-      selfBottom: '11%',
-      selfTf: 'translate(-50%, -96%) scale(1.02)',
-      coreTop: '44%',
-      mobileTableTop: '44%',
-      mobileTableHeight: 'min(72cqh, 88%)',
-      mobileTableObjectPos: 'center 42%',
-      mobileSeatsTop: '18%',
-      mobileSelfBottom: '13%',
-      mobileSelfTf: 'translate(-50%, -100%) scale(1.04)',
-      mobileCoreTop: '42%',
-    },
-  },
-  {
-    id: 'd',
-    label: 'D',
-    stage: {
-      tableTop: '46%',
-      tableHeight: 'min(79cqh, 92%)',
-      tableObjectPos: 'center 45%',
-      seatsTop: '23%',
-      selfBottom: '12%',
-      selfTf: 'translate(-50%, -94%) scale(1.01)',
-      coreTop: '44%',
-      mobileTableTop: '45%',
-      mobileTableHeight: 'min(73cqh, 90%)',
-      mobileTableObjectPos: 'center 43%',
-      mobileSeatsTop: '19%',
-      mobileSelfBottom: '14%',
-      mobileSelfTf: 'translate(-50%, -98%) scale(1.03)',
-      mobileCoreTop: '42%',
-    },
-  },
-  {
     id: 'nest',
     label: 'Gniazdo',
     stage: {
@@ -695,10 +655,10 @@ function App() {
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
-    const migrated = saved === 'b' || saved === 'c' ? 'd' : saved
+    const migrated = saved === 'nest' ? 'nest' : null
     return migrated && TABLE_VARIANTS.some((t) => t.id === migrated)
       ? (migrated as TableVariant)
-      : 'a'
+      : 'nest'
   })
   const [stats, setStats] = useState<LocalStats>(() => loadStats())
   const [statsOpen, setStatsOpen] = useState(false)
@@ -1613,30 +1573,32 @@ function App() {
               ))}
             </div>
           </div>
-          <div className="account-row" role="group" aria-label="Wariant stołu">
-            <span className="account-row-label">Stół</span>
-            <div className="palette-swatches table-swatches">
-              {TABLE_VARIANTS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={[
-                    'palette-swatch',
-                    'table-swatch',
-                    tableVariant === t.id ? 'is-active' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-pressed={tableVariant === t.id}
-                  data-table-variant={t.id}
-                  onClick={() => setTableVariant(t.id)}
-                  title={`Wariant stołu ${t.label}`}
-                >
-                  {t.label}
-                </button>
-              ))}
+          {TABLE_VARIANTS.length > 1 && (
+            <div className="account-row" role="group" aria-label="Wariant stołu">
+              <span className="account-row-label">Stół</span>
+              <div className="palette-swatches table-swatches">
+                {TABLE_VARIANTS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={[
+                      'palette-swatch',
+                      'table-swatch',
+                      tableVariant === t.id ? 'is-active' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-pressed={tableVariant === t.id}
+                    data-table-variant={t.id}
+                    onClick={() => setTableVariant(t.id)}
+                    title={`Wariant stołu ${t.label}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <button
             type="button"
             role="menuitem"

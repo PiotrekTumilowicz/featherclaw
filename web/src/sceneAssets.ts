@@ -1,7 +1,6 @@
 /** Warstwy sceny fantasy-v1 — stół / karty / UI (pocięte). */
 
 import tableImg from './assets/seats/fantasy-v1/scene/table.png'
-import tableDImg from './assets/seats/fantasy-v1/scene/tables/stol-d-pioro.png'
 import councilNestImg from './assets/seats/fantasy-v1/scene/tables/gniazdo-rady.png'
 import handsImg from './assets/seats/fantasy-v1/scene/player-hands.png'
 import wingOneImg from './assets/seats/fantasy-v1/scene/wing-one.png'
@@ -61,10 +60,9 @@ export const SCENE = {
   seatPanelCard: seatPanelCardImg,
 } as const
 
-export type TableVariantId = 'a' | 'd' | 'nest'
+export type TableVariantId = 'nest'
 
 export function tableForVariant(variant: TableVariantId): string {
-  if (variant === 'd') return tableDImg
   if (variant === 'nest') return councilNestImg
   return tableImg
 }

@@ -96,14 +96,6 @@
     drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
 }
 
-.council-stage .layer-table.table-variant-a {
-  --table-variant-tone: none;
-}
-
-.council-stage .layer-table.table-variant-d {
-  --table-variant-tone: var(--table-variant-d-filter, none);
-}
-
 .council-stage .layer-table.table-variant-nest {
   --table-variant-tone: var(--table-variant-nest-filter, none);
 }
@@ -161,19 +153,19 @@
 }
 
 .council-stage.n-few .council-seat {
-  --seat: clamp(3.8rem, 23cqw, 5.8rem);
+  --seat: clamp(4.3rem, 25cqw, 6.3rem);
   --rx: 38cqw;
   --ry: 38cqh;
 }
 
 .council-stage.n-mid .council-seat {
-  --seat: clamp(3.1rem, 17cqw, 4.7rem);
+  --seat: clamp(3.6rem, 19.5cqw, 5.2rem);
   --rx: 42cqw;
   --ry: 42cqh;
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(1.8rem, 9.5cqw, 2.6rem);
+  --seat: clamp(2rem, 10.2cqw, 2.9rem);
   --rx: 45cqw;
   --ry: 46cqh;
   width: calc(var(--seat) + 0.35rem);
@@ -357,7 +349,7 @@ button.council-seat::after {
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
-  --seat: clamp(3.4rem, 18cqw, 5rem);
+  --seat: clamp(3.9rem, 21cqw, 5.6rem);
   --rx: 0cqw;
   --ry: 0cqh;
   --a: 0deg;
@@ -693,19 +685,19 @@ button.role-rail-peek::after {
   }
 
   .council-stage.n-few .council-seat {
-    --seat: clamp(2.9rem, 18cqw, 4.2rem);
+    --seat: clamp(3.35rem, 20cqw, 4.6rem);
     --rx: 36cqw;
     --ry: 34cqh;
   }
 
   .council-stage.n-mid .council-seat {
-    --seat: clamp(2.3rem, 13cqw, 3.3rem);
+    --seat: clamp(2.7rem, 15cqw, 3.7rem);
     --rx: 40cqw;
     --ry: 38cqh;
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(1.55rem, 11vw, 2.1rem);
+    --seat: clamp(1.75rem, 11.6vw, 2.35rem);
     --rx: 44cqw;
     --ry: 42cqh;
     width: calc(var(--seat) + 0.2rem);
@@ -714,7 +706,7 @@ button.role-rail-peek::after {
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
     bottom: var(--self-bottom-mobile, var(--self-bottom, 26%));
-    --seat: clamp(3rem, 18cqw, 4.4rem);
+    --seat: clamp(3.35rem, 20cqw, 4.8rem);
     --seat-tf: var(--self-tf-mobile, translate(-50%, -100%) scale(1.04));
     transform: var(--seat-tf);
   }
