@@ -338,8 +338,8 @@ button.council-seat::after {
   position: absolute;
   left: 50%;
   top: auto !important;
-  /* jak daleki łuk: kotwica = dół ramki na rancie (−96%) */
-  bottom: 21%;
+  /* kotwica na bliższym teal rancie (nie na przednim słupku drewna) */
+  bottom: 27%;
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
@@ -699,7 +699,7 @@ button.role-rail-peek::after {
 
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
-    bottom: 20%;
+    bottom: 26%;
     --seat: clamp(3rem, 18cqw, 4.4rem);
     --seat-tf: translate(-50%, -100%) scale(1.04);
     transform: var(--seat-tf);
