@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Featherclaw scene preview</title>
+  <link rel="stylesheet" href="/src/index.css" />
   <link rel="stylesheet" href="/src/councilScene.css" />
   <style>
     body{margin:0;background:#0c0e12;color:#e8e2d6;font-family:ui-monospace,monospace}
@@ -24,6 +25,7 @@
   <div class="toolbar">
     <button type="button" data-n="1">1</button>
     <button type="button" data-n="5" class="active">5</button>
+    <button type="button" data-n="8">8</button>
     <button type="button" data-n="10">10</button>
     <button type="button" data-n="12">12</button>
     <button type="button" data-mode="lobby" class="active">Lobby</button>
@@ -32,6 +34,8 @@
     <button type="button" data-mode="role">Karta roli</button>
     <button type="button" data-view="desk" class="active">Desktop</button>
     <button type="button" data-view="phone">Phone</button>
+    <button type="button" data-palette="roost" class="active">Roost</button>
+    <button type="button" data-palette="pwc-light">PWC Light</button>
     <span id="meta"></span>
   </div>
   <div id="frame" class="tablelink table-shell council">
@@ -42,9 +46,12 @@
       </div>
       <div class="council-scene roost-stage-slot live" id="scene">
         <div class="council-stage n-few" id="stage" style="--n:5">
-          <img class="layer-table" src="/table.png" alt="" />
-          <div class="council-seats" id="seats"></div>
-          <div class="council-core" id="core"></div>
+          <div class="nest-shell table-variant-nest">
+            <img class="layer-table-inner table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/dno.png" alt="" />
+            <img class="layer-table table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/obrecz.png" alt="" />
+            <div class="council-seats" id="seats"></div>
+            <div class="council-core" id="core"></div>
+          </div>
           <img class="layer-wing-one" id="wing" hidden alt="" />
           <div class="council-role-rail" id="rail"></div>
         </div>
@@ -56,7 +63,7 @@
     const HOOD = '/src/assets/seats/fantasy-v1/koncepty/ukryty-ptak.png'
     const RING = '/ui/seat-ring.png'
     const WING = '/wing-one.png'
-    let n = 5, mode = 'lobby', view = 'desk'
+    let n = 5, mode = 'lobby', view = 'desk', palette = 'roost'
 
     function councilOtherAngle(i, count) {
       if (count <= 0) return 180
@@ -70,10 +77,21 @@
       const stage = document.getElementById('stage')
       const seats = document.getElementById('seats')
       const others = Math.max(n - 1, 0)
+      stage.style.setProperty('--table-top', '47%')
+      stage.style.setProperty('--table-height', 'min(82cqh, 94%)')
+      stage.style.setProperty('--seats-top', '28%')
+      stage.style.setProperty('--self-bottom', '10%')
+      stage.style.setProperty('--core-top', '43%')
+      stage.style.setProperty('--table-top-mobile', '46%')
+      stage.style.setProperty('--table-height-mobile', 'min(76cqh, 92%)')
+      stage.style.setProperty('--seats-top-mobile', '34%')
+      stage.style.setProperty('--self-bottom-mobile', '10%')
+      stage.style.setProperty('--core-top-mobile', '40%')
       stage.style.setProperty('--n', String(Math.max(n, 2)))
       stage.classList.remove('n-few','n-mid','n-many')
       stage.classList.add(n <= 5 ? 'n-few' : n <= 8 ? 'n-mid' : 'n-many')
       seats.innerHTML = ''
+      const shell = stage.querySelector('.nest-shell')
       stage.querySelectorAll('.council-seat-self').forEach((el) => el.remove())
       function addSeat(name, a, opts) {
         const el = document.createElement('div')
@@ -108,7 +126,7 @@
         '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
         '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
         '</span>'
-      stage.appendChild(self)
+      shell.appendChild(self)
 
       const core = document.getElementById('core')
       document.getElementById('scene').classList.toggle('lobby', mode==='lobby')
@@ -158,8 +176,9 @@
       }
 
       document.getElementById('meta').textContent =
-        n+' graczy · '+mode+' · '+(others)+' + Ty przy stole'
+        n+' graczy · '+mode+' · '+(others)+' + Ty przy stole · '+palette
       document.getElementById('scene').classList.toggle('mode-pick', mode==='pick')
+      document.documentElement.dataset.palette = palette
     }
 
     document.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => {
@@ -174,6 +193,11 @@
       document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'))
       btn.classList.add('active'); view=btn.dataset.view
       document.getElementById('frame').classList.toggle('phone', view==='phone')
+      render()
+    })
+    document.querySelectorAll('[data-palette]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-palette]').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active'); palette=btn.dataset.palette
       render()
     })
     render()

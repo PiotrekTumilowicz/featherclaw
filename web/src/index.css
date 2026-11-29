@@ -113,22 +113,58 @@
   --evil: var(--gb-evil, #d4453a);
   --good: var(--gb-good, var(--gb-fg));
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  /* grayscale nest table -> toned per theme while preserving shading */
+  /* grayscale nest layers -> toned per theme while preserving texture */
   --table-variant-nest-filter: sepia(0.52) saturate(1.9) hue-rotate(160deg)
-    brightness(0.84) contrast(1.22);
+    brightness(0.88) contrast(1.16);
+  --table-variant-nest-inner-filter: sepia(0.44) saturate(1.6) hue-rotate(166deg)
+    brightness(0.96) contrast(1.08);
+  --nest-core-bg: color-mix(in srgb, #0f1f25 60%, transparent);
+  --nest-core-border: color-mix(in srgb, #b8d5e6 46%, transparent);
 }
 
-[data-palette='pwc-light'],
-[data-palette='tamagato'] {
-  --table-variant-nest-filter: sepia(0.5) saturate(1.4) hue-rotate(150deg)
-    brightness(0.62) contrast(1.32);
-}
-
-[data-palette='pwc-dark'],
+[data-palette='roost'],
+[data-palette='gris'],
+[data-palette='gameboy'],
+[data-palette='c64'],
+[data-palette='starboard'],
+[data-palette='goop'],
+[data-palette='urine'],
+[data-palette='grape'],
 [data-palette='coffee'],
 [data-palette='chewed'] {
+  --table-variant-nest-filter: sepia(0.53) saturate(1.85) hue-rotate(162deg)
+    brightness(0.9) contrast(1.16);
+  --table-variant-nest-inner-filter: sepia(0.46) saturate(1.65)
+    hue-rotate(168deg) brightness(0.98) contrast(1.08);
+  --nest-core-bg: color-mix(in srgb, #10242b 58%, transparent);
+  --nest-core-border: color-mix(in srgb, #b0d6e8 42%, transparent);
+}
+
+[data-palette='pwc-light'] {
+  --table-variant-nest-filter: sepia(0.5) saturate(1.4) hue-rotate(150deg)
+    brightness(1.12) contrast(1.05);
+  --table-variant-nest-inner-filter: sepia(0.34) saturate(1.05)
+    hue-rotate(152deg) brightness(1.14) contrast(0.98);
+  --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
+  --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
+}
+
+[data-palette='pwc-dark'] {
   --table-variant-nest-filter: sepia(0.55) saturate(1.95) hue-rotate(164deg)
-    brightness(0.82) contrast(1.25);
+    brightness(0.9) contrast(1.18);
+  --table-variant-nest-inner-filter: sepia(0.46) saturate(1.6) hue-rotate(170deg)
+    brightness(0.94) contrast(1.08);
+  --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
+  --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
+}
+
+[data-palette='tamagato'] {
+  --table-variant-nest-filter: sepia(0.46) saturate(1.25) hue-rotate(136deg)
+    brightness(1.08) contrast(1.03);
+  --table-variant-nest-inner-filter: sepia(0.32) saturate(0.92)
+    hue-rotate(144deg) brightness(1.1) contrast(0.96);
+  --nest-core-bg: color-mix(in srgb, #dbe7cf 62%, #214043 38%);
+  --nest-core-border: color-mix(in srgb, #204e56 58%, transparent);
 }
 
 * {

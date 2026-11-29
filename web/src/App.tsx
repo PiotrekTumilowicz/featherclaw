@@ -7,8 +7,9 @@ import {
 } from './seatPortraits'
 import {
   SCENE,
+  nestFloorForVariant,
+  nestRimForVariant,
   roleCardArt,
-  tableForVariant,
 } from './sceneAssets'
 import './councilScene.css'
 import './lobbyTavern.css'
@@ -480,15 +481,15 @@ const TABLE_VARIANTS = [
       tableTop: '47%',
       tableHeight: 'min(82cqh, 94%)',
       tableObjectPos: 'center 46%',
-      seatsTop: '20%',
-      selfBottom: '14%',
+      seatsTop: '28%',
+      selfBottom: '10%',
       selfTf: 'translate(-50%, -92%) scale(1.01)',
       coreTop: '43%',
       mobileTableTop: '46%',
       mobileTableHeight: 'min(76cqh, 92%)',
       mobileTableObjectPos: 'center 44%',
-      mobileSeatsTop: '16%',
-      mobileSelfBottom: '16%',
+      mobileSeatsTop: '34%',
+      mobileSelfBottom: '10%',
       mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
       mobileCoreTop: '40%',
     },
@@ -2070,8 +2071,14 @@ function App() {
             aria-label="Stół rady"
           >
             <img
+              className={`layer-table-inner table-variant-${tableVariant}`}
+              src={nestFloorForVariant(tableVariant)}
+              alt=""
+              draggable={false}
+            />
+            <img
               className={`layer-table table-variant-${tableVariant}`}
-              src={tableForVariant(tableVariant)}
+              src={nestRimForVariant(tableVariant)}
               alt=""
               draggable={false}
             />
@@ -2089,7 +2096,7 @@ function App() {
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
                   const seatSize =
-                    totalN <= 5 ? 112 : totalN <= 8 ? 88 : 64
+                    totalN <= 5 ? 112 : totalN <= 8 ? 96 : 72
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
@@ -2207,7 +2214,7 @@ function App() {
               const me = roostPlayers.find((p) => p.id === you?.id)
               if (!me) return null
               const totalN = Math.max(roostPlayers.length, 2)
-              const seatSize = totalN <= 5 ? 112 : totalN <= 8 ? 88 : 64
+              const seatSize = totalN <= 5 ? 112 : totalN <= 8 ? 96 : 72
               const pickedOn = showPropose && picked.includes(me.id)
               const inSortie = proposed.has(me.id) || pickedOn
               const arranging =
@@ -2263,6 +2270,68 @@ function App() {
                 )
               }
               return <div className={cls}>{body}</div>
+            })()}
+
+            {(() => {
+              if (roostPlayers.length <= 8) return null
+              const others = roostPlayers.filter((p) => p.id !== you?.id)
+              return (
+                <div className="council-seat-rail" role="list">
+                  {others.map((p) => {
+                    const pickedOn = showPropose && picked.includes(p.id)
+                    const canAssassinPick =
+                      inAssassin &&
+                      amAssassin &&
+                      !assassinSentRef.current &&
+                      assassinFinalePhase !== 'awaiting' &&
+                      assassinFinalePhase !== 'strike' &&
+                      assassinFinalePhase !== 'result'
+                    const interactive = showPropose || canAssassinPick
+                    return (
+                      <button
+                        key={`rail-${p.id}`}
+                        type="button"
+                        role="listitem"
+                        className={[
+                          'council-seat-rail-item',
+                          pickedOn ? 'is-picked' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onClick={() => {
+                          if (showPropose) togglePick(p.id)
+                          if (canAssassinPick) {
+                            setAssassinPendingId(p.id)
+                            assassinFinalePhaseRef.current = 'choose'
+                            setAssassinFinalePhase('choose')
+                          }
+                        }}
+                        disabled={!interactive}
+                        aria-label={
+                          showPropose ? `Wybierz ${p.name}` : `Miejsce ${p.name}`
+                        }
+                      >
+                        <span className="council-seat-rail-avatar">
+                          <SeatAvatar
+                            seed="public-hood"
+                            pose="hidden"
+                            publicSeat
+                            size={54}
+                          />
+                          <img
+                            className="council-seat-ring"
+                            src={SCENE.seatRing}
+                            alt=""
+                            draggable={false}
+                            aria-hidden
+                          />
+                        </span>
+                        <span className="council-seat-rail-name">{p.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )
             })()}
 
             <div className="council-core">

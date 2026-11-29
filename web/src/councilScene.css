@@ -76,28 +76,46 @@
   pointer-events: none;
 }
 
-.council-stage .layer-table {
+.council-stage .layer-table,
+.council-stage .layer-table-inner {
   position: absolute;
   z-index: 1;
   left: 50%;
-  /* centrum sceny — cały zespół (łuk + Ty) jedzie razem */
-  top: var(--table-top, 45%);
+  top: var(--table-top, 47%);
   width: min(112cqw, 100%);
-  height: var(--table-height, min(78cqh, 90%));
+  height: var(--table-height, min(82cqh, 94%));
   transform: translate(-50%, -50%);
   object-fit: contain;
-  object-position: var(--table-object-pos, center 44%);
+  object-position: center;
   pointer-events: none;
   user-select: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.council-stage .layer-table {
+  z-index: 2;
   filter: var(--table-variant-tone, none)
     drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55))
     drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
 }
 
+.council-stage .layer-table-inner {
+  z-index: 1;
+  width: min(81cqw, 78%);
+  height: min(52cqh, 54%);
+  top: calc(var(--table-top, 47%) + 6.8%);
+  clip-path: ellipse(47% 35% at 50% 56%);
+  filter: var(--table-variant-inner-tone, none);
+  opacity: 0.95;
+}
+
 .council-stage .layer-table.table-variant-nest {
   --table-variant-tone: var(--table-variant-nest-filter, none);
+}
+
+.council-stage .layer-table-inner.table-variant-nest {
+  --table-variant-inner-tone: var(--table-variant-nest-inner-filter, none);
 }
 
 /* łuk przy dalszej krawędzi — postacie „siedzą” na rancie, nicki nad nimi */
@@ -107,7 +125,7 @@
   isolation: isolate;
   left: 50%;
   top: var(--seats-top, 22%);
-  width: min(86cqw, 100%);
+  width: min(82cqw, 96%);
   aspect-ratio: 2.9 / 1;
   max-height: 34%;
   transform: translate(-50%, 0%);
@@ -165,9 +183,9 @@
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(2rem, 10.2cqw, 2.9rem);
+  --seat: clamp(2.8rem, 12.4cqw, 3.4rem);
   --rx: 45cqw;
-  --ry: 46cqh;
+  --ry: 45cqh;
   width: calc(var(--seat) + 0.35rem);
   padding: 0;
   gap: 0.06rem;
@@ -216,6 +234,8 @@ button.council-seat::after {
 
 .council-seat.selectable {
   cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .council-seat-frame {
@@ -372,6 +392,67 @@ button.council-seat::after {
   font-weight: 700;
 }
 
+.council-seat-rail {
+  display: none;
+  position: absolute;
+  z-index: 34;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0.1rem;
+  gap: 0.38rem;
+  overflow-x: auto;
+  padding: 0.32rem 0.18rem;
+  scrollbar-width: thin;
+  background: color-mix(in srgb, var(--fc-ink) 56%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 26%, transparent);
+  border-radius: 0.45rem;
+}
+
+.council-seat-rail-item {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 68%, transparent);
+  color: var(--fc-cream);
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.2rem 0.24rem;
+}
+
+.council-seat-rail-item.is-picked {
+  border-color: color-mix(in srgb, var(--fc-amber) 70%, transparent);
+}
+
+.council-seat-rail-avatar {
+  position: relative;
+  width: 2.8rem;
+  height: 2.8rem;
+  display: grid;
+  place-items: center;
+}
+
+.council-seat-rail-avatar .seat-avatar {
+  width: 80% !important;
+  height: 80% !important;
+}
+
+.council-seat-rail-avatar .council-seat-ring {
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+}
+
+.council-seat-rail-name {
+  font-size: 0.58rem;
+  max-width: 4.6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .council-core {
   position: absolute;
   z-index: 16;
@@ -386,8 +467,9 @@ button.council-seat::after {
   justify-items: center;
   pointer-events: none;
   color: var(--fc-cream);
-  background: color-mix(in srgb, var(--fc-ink) 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--fc-cream) 32%, transparent);
+  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 74%, transparent));
+  border: 1px solid
+    var(--nest-core-border, color-mix(in srgb, var(--fc-cream) 36%, transparent));
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--fc-teal) 35%, transparent);
 }
@@ -660,12 +742,18 @@ button.role-rail-peek::after {
     filter: blur(5px);
   }
 
-  .council-stage .layer-table {
-    top: var(--table-top-mobile, var(--table-top, 44%));
+  .council-stage .layer-table,
+  .council-stage .layer-table-inner {
+    top: var(--table-top-mobile, var(--table-top, 46%));
     width: min(112cqw, 100%);
-    height: var(--table-height-mobile, min(72cqh, 88%));
-    object-position: var(--table-object-pos-mobile, center 42%);
+    height: var(--table-height-mobile, min(76cqh, 92%));
     transform: translate(-50%, -46%);
+  }
+
+  .council-stage .layer-table-inner {
+    width: min(84cqw, 80%);
+    height: min(54cqh, 56%);
+    top: calc(var(--table-top-mobile, var(--table-top, 46%)) + 8%);
   }
 
   .council-seats {
@@ -697,9 +785,9 @@ button.role-rail-peek::after {
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(1.75rem, 11.6vw, 2.35rem);
+    --seat: clamp(2.75rem, 12.2vw, 3.15rem);
     --rx: 44cqw;
-    --ry: 42cqh;
+    --ry: 43cqh;
     width: calc(var(--seat) + 0.2rem);
   }
 
@@ -749,6 +837,10 @@ button.role-rail-peek::after {
 
   .council-role-rail .role-rail-peek {
     min-height: 2.45rem;
+  }
+
+  .council-stage.n-many .council-seat-rail {
+    display: flex;
   }
 }
 
