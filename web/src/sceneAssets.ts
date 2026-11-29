@@ -26,11 +26,21 @@ import cardKania from './assets/seats/fantasy-v1/scene/role-cards/kania.png'
 import cardDudek from './assets/seats/fantasy-v1/scene/role-cards/dudek.png'
 import cardKawka from './assets/seats/fantasy-v1/scene/role-cards/kawka.png'
 
+import assassinDecisionImg from './assets/seats/fantasy-v1/scene/assassin-decision-v1.png'
+import hitPuchaczImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/puchacz.png'
+import hitSokolImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/sokol.png'
+import hitWrobelImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/wrobel.png'
+
 export const SCENE = {
   table: tableImg,
   hands: handsImg,
   /** Jedno wycięte skrzydło — POV przy karcie (nie para) */
   wingOne: wingOneImg,
+  /** Finał Kruka — decyzja */
+  assassinDecision: assassinDecisionImg,
+  hitPuchacz: hitPuchaczImg,
+  hitSokol: hitSokolImg,
+  hitWrobel: hitWrobelImg,
   seatFrame: seatFrameImg,
   panelFrame: panelFrameImg,
   cornerFrame: cornerFrameImg,

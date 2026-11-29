@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import {
   framesFor,
@@ -8,6 +8,13 @@ import {
 import { SCENE, roleCardArt } from './sceneAssets'
 import './councilScene.css'
 import './lobbyTavern.css'
+import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
+import {
+  assassinStorageKey,
+  endedViaAssassinPath,
+  parseAssassinLogTarget,
+  type AssassinFinaleStored,
+} from './assassinFinaleLogic'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -645,6 +652,15 @@ function App() {
     'off',
   )
   const [isAdmin, setIsAdmin] = useState(false)
+  const [assassinPendingId, setAssassinPendingId] = useState<string | null>(
+    null,
+  )
+  const [assassinFinalePhase, setAssassinFinalePhase] =
+    useState<AssassinFinalePhase | null>(null)
+  const [assassinConfirmedName, setAssassinConfirmedName] = useState<
+    string | null
+  >(null)
+  const [assassinAwaiting, setAssassinAwaiting] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
   const joinIntentRef = useRef<'create' | 'join' | null>(null)
@@ -654,6 +670,9 @@ function App() {
   const prevResultsRef = useRef<Array<'success' | 'fail' | null> | null>(
     null,
   )
+  const assassinSentRef = useRef(false)
+  const assassinStrikePlayedRef = useRef(false)
+  const assassinFinalePhaseRef = useRef<AssassinFinalePhase | null>(null)
   const tokenRef = useRef<string | null>(token)
   tokenRef.current = token
 
@@ -989,13 +1008,65 @@ function App() {
           ) {
             setNotice('Wylot odrzucony — ktoś inny układa skład')
           } else if (phase === 'assassin' && prevPhase !== 'assassin') {
-            setNotice('3 udane wyloty — Assassin szuka Merlina')
+            setNotice('3 udane wyloty — Kruk szuka Puchacza')
+            assassinSentRef.current = false
+            assassinStrikePlayedRef.current = false
+            setAssassinAwaiting(false)
+            setAssassinPendingId(null)
+            assassinFinalePhaseRef.current = 'choose'
+            setAssassinFinalePhase('choose')
           } else if (phase === 'ended' && prevPhase !== 'ended') {
             setNotice(
               g?.winner === 'good'
-                ? 'Koniec: GOOD wygrywa'
-                : 'Koniec: EVIL wygrywa',
+                ? 'Koniec: jasna strona wygrywa'
+                : 'Koniec: ciemna strona wygrywa',
             )
+            if (endedViaAssassinPath(g) || prevPhase === 'assassin') {
+              const parsed = parseAssassinLogTarget(
+                (g?.log ?? msg.log) as
+                  | Array<{ text: string }>
+                  | undefined,
+              )
+              if (parsed?.targetName) {
+                setAssassinConfirmedName(parsed.targetName)
+              }
+              const rid = String(msg.roomId ?? 'local')
+              let stored: AssassinFinaleStored = {}
+              try {
+                stored = JSON.parse(
+                  sessionStorage.getItem(assassinStorageKey(rid)) ?? '{}',
+                ) as AssassinFinaleStored
+              } catch {
+                stored = {}
+              }
+              const nextPhase: AssassinFinalePhase =
+                stored.resultSeen || assassinStrikePlayedRef.current
+                  ? 'result'
+                  : prevPhase === 'assassin' || assassinSentRef.current
+                    ? 'strike'
+                    : 'result'
+              assassinFinalePhaseRef.current = nextPhase
+              setAssassinFinalePhase(nextPhase)
+              setAssassinAwaiting(false)
+            } else {
+              assassinFinalePhaseRef.current = null
+              setAssassinFinalePhase(null)
+            }
+          } else if (phase === 'assassin') {
+            const cur = assassinFinalePhaseRef.current
+            if (!cur || cur === 'result') {
+              const next: AssassinFinalePhase = assassinSentRef.current
+                ? 'awaiting'
+                : 'choose'
+              assassinFinalePhaseRef.current = next
+              setAssassinFinalePhase(next)
+            }
+          } else if (phase && phase !== 'assassin' && phase !== 'ended') {
+            assassinFinalePhaseRef.current = null
+            setAssassinFinalePhase(null)
+            setAssassinPendingId(null)
+            setAssassinAwaiting(false)
+            assassinSentRef.current = false
           }
           prevPhaseRef.current = phase
 
@@ -1135,9 +1206,61 @@ function App() {
     setLogOpen(false)
     setRoleSheetOpen(false)
     setDealPhase('off')
+    setAssassinPendingId(null)
+    setAssassinFinalePhase(null)
+    setAssassinConfirmedName(null)
+    setAssassinAwaiting(false)
+    assassinSentRef.current = false
+    assassinStrikePlayedRef.current = false
     dealDoneRef.current = false
     prevPhaseRef.current = null
     prevResultsRef.current = null
+  }
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const onAssassinStrikeDone = useCallback(() => {
+    assassinStrikePlayedRef.current = true
+    assassinFinalePhaseRef.current = 'result'
+    setAssassinFinalePhase('result')
+  }, [])
+
+  function setAssassinPhase(next: AssassinFinalePhase | null) {
+    assassinFinalePhaseRef.current = next
+    setAssassinFinalePhase(next)
+  }
+
+  function dismissAssassinResult() {
+    const rid = roomId || lastRoomId || 'local'
+    try {
+      const prev = JSON.parse(
+        sessionStorage.getItem(assassinStorageKey(rid)) ?? '{}',
+      ) as AssassinFinaleStored
+      sessionStorage.setItem(
+        assassinStorageKey(rid),
+        JSON.stringify({ ...prev, resultSeen: true }),
+      )
+    } catch {
+      sessionStorage.setItem(
+        assassinStorageKey(rid),
+        JSON.stringify({ resultSeen: true }),
+      )
+    }
+    setAssassinPhase(null)
+  }
+
+  function confirmAssassinGuess() {
+    if (!assassinPendingId || assassinSentRef.current) return
+    const name =
+      (game?.players ?? players).find((p) => p.id === assassinPendingId)
+        ?.name ?? null
+    setAssassinConfirmedName(name)
+    assassinSentRef.current = true
+    setAssassinAwaiting(true)
+    setAssassinPhase('awaiting')
+    send({ type: 'assassin_guess', targetId: assassinPendingId })
   }
 
   const createRoleTotal = ALL_ROLE_IDS.reduce(
@@ -1865,6 +1988,11 @@ function App() {
                     pickedOn ? 'picked' : '',
                     showPropose ? 'selectable' : '',
                     inAssassin && amAssassin ? 'selectable' : '',
+                    inAssassin &&
+                    amAssassin &&
+                    assassinPendingId === p.id
+                      ? 'assassin-pending'
+                      : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
@@ -1891,6 +2019,11 @@ function App() {
                       ) : null}
                       {inSortie ? (
                         <span className="council-seat-tag fly">WYBRANY</span>
+                      ) : null}
+                      {inAssassin &&
+                      amAssassin &&
+                      assassinPendingId === p.id ? (
+                        <span className="council-seat-tag fly">CEL</span>
                       ) : null}
                       {seen ? (
                         <span
@@ -1926,12 +2059,25 @@ function App() {
                   }
                   const onSeat = () => {
                     if (showPropose) togglePick(p.id)
-                    if (inAssassin && amAssassin) {
-                      send({ type: 'assassin_guess', targetId: p.id })
+                    if (
+                      inAssassin &&
+                      amAssassin &&
+                      !assassinSentRef.current &&
+                      assassinFinalePhase !== 'awaiting' &&
+                      assassinFinalePhase !== 'strike' &&
+                      assassinFinalePhase !== 'result'
+                    ) {
+                      setAssassinPendingId(p.id)
+                      assassinFinalePhaseRef.current = 'choose'
+                      setAssassinFinalePhase('choose')
                     }
                   }
                   const interactive =
-                    showPropose || (inAssassin && amAssassin)
+                    showPropose ||
+                    (inAssassin &&
+                      amAssassin &&
+                      !assassinSentRef.current &&
+                      assassinFinalePhase !== 'awaiting')
                   if (interactive) {
                     return (
                       <button
@@ -2209,13 +2355,30 @@ function App() {
             </div>
           )}
 
-          {inAssassin && amAssassin && (
-            <p className="dock-hint">Kliknij awatar Merlina na stole</p>
+          {inAssassin && amAssassin && assassinFinalePhase === 'choose' && (
+            <p className="dock-hint">
+              {assassinPendingId
+                ? 'Potwierdź cel w panelu Kruka'
+                : 'Wybierz cel przy stole lub z listy'}
+            </p>
+          )}
+          {inAssassin && !amAssassin && (
+            <p className="dock-hint">Kruk podejmuje decyzję…</p>
+          )}
+          {inAssassin && amAssassin && assassinFinalePhase === 'awaiting' && (
+            <p className="dock-hint">Czekamy na serwer…</p>
           )}
 
-          {inEnded && (
+          {inEnded && !assassinFinalePhase && (
             <p className="winner-line">
-              Wygrywa: <strong>{game?.winner}</strong>
+              Wygrywa:{' '}
+              <strong>
+                {game?.winner === 'good'
+                  ? 'jasna strona'
+                  : game?.winner === 'evil'
+                    ? 'ciemna strona'
+                    : game?.winner}
+              </strong>
             </p>
           )}
         </div>
@@ -2463,6 +2626,41 @@ function App() {
               ) : null}
             </div>
           </div>
+        ) : null}
+
+        {assassinFinalePhase &&
+        (inAssassin ||
+          (inEnded && endedViaAssassinPath(game))) ? (
+          <AssassinFinale
+            phase={
+              assassinFinalePhase === 'choose' && assassinAwaiting
+                ? 'awaiting'
+                : assassinFinalePhase
+            }
+            amAssassin={!!amAssassin}
+            pendingTargetId={assassinPendingId}
+            pendingTargetName={
+              (game?.players ?? players).find(
+                (p) => p.id === assassinPendingId,
+              )?.name ?? null
+            }
+            targets={(game?.players ?? players).filter(
+              (p) => p.id !== you?.id,
+            )}
+            winner={game?.winner}
+            confirmedTargetName={assassinConfirmedName}
+            reducedMotion={reducedMotion}
+            onPickTarget={(id: string) => {
+              if (assassinSentRef.current) return
+              setAssassinPendingId(id)
+              assassinFinalePhaseRef.current = 'choose'
+              setAssassinFinalePhase('choose')
+            }}
+            onConfirm={confirmAssassinGuess}
+            onClearPick={() => setAssassinPendingId(null)}
+            onStrikeDone={onAssassinStrikeDone}
+            onDismissResult={dismissAssassinResult}
+          />
         ) : null}
 
         {dealPhase !== 'off' && you?.role ? (

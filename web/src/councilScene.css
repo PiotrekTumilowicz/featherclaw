@@ -195,8 +195,13 @@ button.council-seat::after {
   filter: sepia(0.55) saturate(2.2) hue-rotate(-10deg) brightness(1.15);
 }
 
+.council-seat.assassin-pending .council-seat-ring {
+  filter: sepia(0.35) saturate(2) hue-rotate(-25deg) brightness(1.2);
+}
+
 .council-seat.picked .council-seat-frame::after,
-.council-seat.on-sortie .council-seat-frame::after {
+.council-seat.on-sortie .council-seat-frame::after,
+.council-seat.assassin-pending .council-seat-frame::after {
   content: '';
   position: absolute;
   left: 50%;
