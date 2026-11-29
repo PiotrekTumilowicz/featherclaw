@@ -325,8 +325,9 @@ function SeatAvatar({
 function councilOtherAngle(otherIndex: number, otherCount: number): number {
   if (otherCount <= 0) return 180
   if (otherCount === 1) return 180
-  const start = otherCount >= 8 ? 112 : otherCount >= 4 ? 100 : 90
-  const end = otherCount >= 8 ? 248 : otherCount >= 4 ? 260 : 270
+  /* Makieta: dalsza + boczna krawędź; dół zostaje pusty (POV). */
+  const start = otherCount >= 8 ? 78 : otherCount >= 4 ? 88 : 95
+  const end = otherCount >= 8 ? 282 : otherCount >= 4 ? 272 : 265
   return start + ((end - start) * otherIndex) / (otherCount - 1)
 }
 
@@ -491,20 +492,20 @@ const TABLE_VARIANTS = [
     id: 'nest',
     label: 'Gniazdo',
     stage: {
-      tableTop: '55%',
-      tableHeight: 'min(80cqh, 84%)',
+      tableTop: '52%',
+      tableHeight: 'min(84cqh, 90%)',
       tableObjectPos: 'center 46%',
-      seatsTop: '27%',
+      seatsTop: '22%',
       selfBottom: '10%',
       selfTf: 'translate(-50%, -92%) scale(1.01)',
-      coreTop: '48%',
-      mobileTableTop: '56%',
-      mobileTableHeight: 'min(82cqh, 88%)',
+      coreTop: '46%',
+      mobileTableTop: '50%',
+      mobileTableHeight: 'min(86cqh, 92%)',
       mobileTableObjectPos: 'center 44%',
-      mobileSeatsTop: '32%',
+      mobileSeatsTop: '24%',
       mobileSelfBottom: '10%',
       mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
-      mobileCoreTop: '48%',
+      mobileCoreTop: '46%',
     },
   },
 ] as const
@@ -2153,7 +2154,7 @@ function App() {
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
                   const seatSize =
-                    totalN <= 5 ? 112 : totalN <= 8 ? 96 : 72
+                    totalN <= 5 ? 128 : totalN <= 8 ? 108 : 88
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
@@ -2176,6 +2177,22 @@ function App() {
                     .join(' ')
                   const body = (
                     <>
+                      <span className="council-seat-frame">
+                        <SeatAvatar
+                          seed="public-hood"
+                          artVariant={artVariant}
+                          pose="hidden"
+                          publicSeat
+                          size={seatSize}
+                        />
+                        <img
+                          className="council-seat-ring"
+                          src={SCENE.seatRing}
+                          alt=""
+                          draggable={false}
+                          aria-hidden
+                        />
+                      </span>
                       <span className="council-seat-name">{p.name}</span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
@@ -2200,22 +2217,6 @@ function App() {
                             : 'Puchacz lub Sroka'}
                         </span>
                       ) : null}
-                      <span className="council-seat-frame">
-                        <SeatAvatar
-                          seed="public-hood"
-                          artVariant={artVariant}
-                          pose="hidden"
-                          publicSeat
-                          size={seatSize}
-                        />
-                        <img
-                          className="council-seat-ring"
-                          src={SCENE.seatRing}
-                          alt=""
-                          draggable={false}
-                          aria-hidden
-                        />
-                      </span>
                       {canKick ? (
                         <button
                           type="button"
@@ -2269,7 +2270,8 @@ function App() {
             </div>
 
             {(() => {
-              if (roostPlayers.length <= 8) return null
+              /* Rail: dense tables (and always helpful on phone) keep seats readable. */
+              if (roostPlayers.length <= 6) return null
               const others = roostPlayers.filter((p) => p.id !== you?.id)
               return (
                 <div className="council-seat-rail" role="list">

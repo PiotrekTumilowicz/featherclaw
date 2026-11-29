@@ -93,9 +93,9 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: var(--table-top, 55%);
-  width: min(112cqw, 100%);
-  height: var(--table-height, min(80cqh, 84%));
+  top: var(--table-top, 52%);
+  width: min(108cqw, 100%);
+  height: var(--table-height, min(84cqh, 90%));
   transform: translate(-50%, -50%);
   aspect-ratio: 1774 / 887;
 }
@@ -124,14 +124,42 @@
     drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
 }
 
+/* Dno: owal CSS wypełnia otwór obręczy (PNG tylko jako lekka faktura). */
+.council-stage .nest-stack::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 49%;
+  width: 66%;
+  height: 42%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 42%,
+      color-mix(in srgb, var(--border, #cfd8dc) 34%, transparent),
+      transparent 72%
+    ),
+    var(
+      --nest-floor-fill,
+      color-mix(in srgb, var(--bg, #1a2224) 72%, #6a7a80)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--border, #e8e2d6) 22%, transparent),
+    inset 0 10px 18px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
 .council-stage .nest-stack .layer-table-inner {
   z-index: 1;
-  width: 76%;
-  height: 66%;
-  top: 51%;
-  clip-path: ellipse(47% 37% at 50% 52%);
+  width: 64%;
+  height: 40%;
+  top: 49%;
+  clip-path: ellipse(50% 50% at 50% 50%);
   filter: var(--table-variant-inner-tone, none);
-  opacity: 0.95;
+  opacity: 0.38;
+  mix-blend-mode: soft-light;
 }
 
 .council-stage .nest-stack .layer-table.table-variant-nest {
@@ -148,10 +176,10 @@
   z-index: 30;
   isolation: isolate;
   left: 50%;
-  top: var(--seats-top, 27%);
-  width: 90%;
-  aspect-ratio: 2.9 / 1;
-  max-height: 56%;
+  top: var(--seats-top, 22%);
+  width: 94%;
+  aspect-ratio: 2.55 / 1;
+  max-height: 62%;
   transform: translate(-50%, 0%);
   container-type: size;
   pointer-events: none;
@@ -159,12 +187,12 @@
 }
 
 .council-seat {
-  --rx: 42cqw;
-  --ry: 46cqh;
+  --rx: 44cqw;
+  --ry: 42cqh;
   --a: 180deg;
-  --seat: clamp(3.5rem, calc(19cqw - var(--n) * 0.65cqw), 5.5rem);
+  --seat: clamp(3.8rem, calc(21cqw - var(--n) * 0.55cqw), 6rem);
   /* kotwica przy dolnej krawędzi ramki — cała sylwetka tuż nad rantem */
-  --seat-tf: translate(-50%, -96%) scale(1);
+  --seat-tf: translate(-50%, -92%) scale(1);
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
@@ -195,21 +223,21 @@
 }
 
 .council-stage.n-few .council-seat {
-  --seat: clamp(4.4rem, 25cqw, 6.1rem);
-  --rx: 40cqw;
-  --ry: 36cqh;
+  --seat: clamp(4.8rem, 27cqw, 6.6rem);
+  --rx: 42cqw;
+  --ry: 34cqh;
 }
 
 .council-stage.n-mid .council-seat {
-  --seat: clamp(3.9rem, 21cqw, 5.4rem);
-  --rx: 42cqw;
-  --ry: 38cqh;
+  --seat: clamp(4.2rem, 23cqw, 5.8rem);
+  --rx: 44cqw;
+  --ry: 36cqh;
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(3.1rem, 13cqw, 3.7rem);
-  --rx: 43cqw;
-  --ry: 36cqh;
+  --seat: clamp(3.4rem, 14.5cqw, 4.2rem);
+  --rx: 45cqw;
+  --ry: 34cqh;
   width: calc(var(--seat) + 0.35rem);
   padding: 0;
   gap: 0.06rem;
@@ -400,19 +428,26 @@ button.council-seat::after {
   left: 0.4rem;
   right: 0.4rem;
   bottom: 0.1rem;
-  gap: 0.38rem;
+  gap: 0.42rem;
   overflow-x: auto;
-  padding: 0.32rem 0.18rem;
+  overscroll-behavior-x: contain;
+  padding: 0.38rem 0.28rem;
   scrollbar-width: thin;
-  background: color-mix(in srgb, var(--fc-ink) 56%, transparent);
-  border: 1px solid color-mix(in srgb, var(--fc-cream) 26%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
   border-radius: 0.45rem;
+  scroll-snap-type: x proximity;
+}
+
+.council-seat-rail:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--fc-cream) 55%, transparent);
+  outline-offset: 2px;
 }
 
 .council-seat-rail-item {
   flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
   border: 1px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
   background: color-mix(in srgb, var(--fc-ink) 68%, transparent);
   color: var(--fc-cream);
@@ -420,7 +455,8 @@ button.council-seat::after {
   justify-items: center;
   align-items: center;
   gap: 0.12rem;
-  padding: 0.2rem 0.24rem;
+  padding: 0.28rem 0.3rem;
+  scroll-snap-align: start;
 }
 
 .council-seat-rail-item.is-picked {
@@ -744,49 +780,55 @@ button.role-rail-peek::after {
   }
 
   .council-stage .nest-stack {
-    top: var(--table-top-mobile, var(--table-top, 54%));
-    width: min(112cqw, 100%);
-    height: var(--table-height-mobile, min(82cqh, 88%));
-    transform: translate(-50%, -46%);
+    top: var(--table-top-mobile, var(--table-top, 50%));
+    width: min(108cqw, 100%);
+    height: var(--table-height-mobile, min(86cqh, 92%));
+    transform: translate(-50%, -48%);
+  }
+
+  .council-stage .nest-stack::before {
+    width: 68%;
+    height: 44%;
+    top: 49%;
   }
 
   .council-stage .nest-stack .layer-table-inner {
-    width: 78%;
-    height: 68%;
-    top: 52%;
+    width: 66%;
+    height: 42%;
+    top: 49%;
   }
 
   .council-seats {
-    top: var(--seats-top-mobile, var(--seats-top, 32%));
-    width: min(92cqw, 100%);
-    aspect-ratio: 2.7 / 1;
-    max-height: 58%;
+    top: var(--seats-top-mobile, var(--seats-top, 24%));
+    width: min(96cqw, 100%);
+    aspect-ratio: 2.4 / 1;
+    max-height: 60%;
     transform: translate(-50%, 0%);
     overflow: visible;
   }
 
   .council-seat {
-    --rx: 40cqw;
-    --ry: 38cqh;
-    --seat: clamp(2.7rem, 17cqw, 4rem);
-    --seat-tf: translate(-50%, -100%) scale(1);
+    --rx: 42cqw;
+    --ry: 34cqh;
+    --seat: clamp(3.1rem, 18cqw, 4.4rem);
+    --seat-tf: translate(-50%, -94%) scale(1);
   }
 
   .council-stage.n-few .council-seat {
-    --seat: clamp(3.55rem, 20.5cqw, 4.9rem);
-    --rx: 40cqw;
+    --seat: clamp(3.9rem, 22cqw, 5.2rem);
+    --rx: 42cqw;
     --ry: 30cqh;
   }
 
   .council-stage.n-mid .council-seat {
-    --seat: clamp(3rem, 16.8cqw, 4.1rem);
-    --rx: 42cqw;
+    --seat: clamp(3.4rem, 18.5cqw, 4.5rem);
+    --rx: 44cqw;
     --ry: 31cqh;
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(3rem, 12.8vw, 3.5rem);
-    --rx: 44cqw;
+    --seat: clamp(3.2rem, 14vw, 3.9rem);
+    --rx: 45cqw;
     --ry: 30cqh;
     width: calc(var(--seat) + 0.2rem);
   }
@@ -831,6 +873,7 @@ button.role-rail-peek::after {
     min-height: 2.45rem;
   }
 
+  .council-stage.n-mid .council-seat-rail,
   .council-stage.n-many .council-seat-rail {
     display: flex;
   }
