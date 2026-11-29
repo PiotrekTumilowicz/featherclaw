@@ -329,16 +329,16 @@ function getNestSeatPosition(
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 16 }
   if (layout === 'oval') {
-    const gap = Math.PI * 0.42
-    const start = Math.PI / 2 + gap / 2
-    const sweep = Math.PI * 2 - gap
+    /* Mobile 1:1 z konceptem: łuk góra+boki (dół otwarty), nie pełny okrąg. */
+    const start = Math.PI * 1.02
+    const end = Math.PI * 1.98
     const t = count === 1 ? 0.5 : index / (count - 1)
-    const angle = start + sweep * t
-    const rx = count >= 8 ? 42 : count >= 6 ? 40 : 36
-    const ry = count >= 8 ? 40 : count >= 6 ? 38 : 34
+    const angle = start + (end - start) * t
+    const rx = count >= 8 ? 44 : count >= 5 ? 42 : 38
+    const ry = count >= 8 ? 40 : count >= 5 ? 38 : 35
     return {
       x: 50 + rx * Math.cos(angle),
-      y: 48 + ry * Math.sin(angle),
+      y: 50 + ry * Math.sin(angle),
     }
   }
   const start = Math.PI * 1.05
@@ -2211,8 +2211,17 @@ function App() {
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
-                  const seatSize =
-                    totalN <= 5 ? 148 : totalN <= 8 ? 128 : 104
+                  const seatSize = mobileOval
+                    ? totalN <= 5
+                      ? 168
+                      : totalN <= 8
+                        ? 152
+                        : 128
+                    : totalN <= 5
+                      ? 148
+                      : totalN <= 8
+                        ? 128
+                        : 104
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
