@@ -140,7 +140,7 @@
       background: var(--bg-scene);
       display: grid;
       place-items: center;
-      padding: 0.4rem 0.55rem 5.8rem;
+      padding: 0.35rem 0.45rem 1.5rem;
       container-type: size;
       isolation: isolate;
     }
@@ -191,20 +191,20 @@
     .nest {
       position: relative;
       container-type: size;
-      width: min(88cqw, calc(100cqh * 0.72 * 1261 / 1247));
+      width: min(88cqw, calc(100cqh * 0.7 * 1261 / 1247), 30rem);
       aspect-ratio: var(--nest-aspect, 1261 / 1247);
       max-width: 100%;
-      max-height: 78%;
+      max-height: 70%;
       z-index: 1;
       align-self: center;
-      margin-top: 1%;
+      margin: 0;
     }
     html[data-layout='desktop'] .nest {
-      width: min(72cqw, calc(100cqh * 0.78 * 1261 / 1247));
-      max-height: 82%;
+      width: min(72cqw, calc(100cqh * 0.72 * 1261 / 1247), 30rem);
+      max-height: 72%;
     }
     html[data-layout='desktop'] .scene {
-      padding: 0.55rem 0.85rem 6.2rem;
+      padding: 0.45rem 0.75rem 1.7rem;
     }
 
     .nest-art-wrap {
@@ -221,8 +221,8 @@
       object-fit: contain;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
-      opacity: 0.55;
-      filter: brightness(1.02) contrast(0.9) saturate(0.85);
+      opacity: 0.32;
+      filter: brightness(0.96) contrast(0.82) saturate(0.7);
     }
     .v2-tinted-wash {
       position: absolute;
@@ -392,7 +392,8 @@
       border-radius: 0;
     }
     /* Lobby-like: ukryj status gdy ?lobby=1 (środek pusty jak w live) */
-    html[data-lobby='1'] .status { display: none; }
+    html[data-lobby='1'] .status,
+    html[data-lobby='1'] #status { display: none !important; }
     .status::after {
       content: '';
       display: block;
@@ -537,17 +538,16 @@
       'Dudek', 'Bażant',
     ]
 
-    /** Foremny wielokąt / elipsa; kąt 0 = dół. */
+    /** Foremny wielokąt / elipsa; kąt 0 = dół (także przy n=1). */
     function polygonSlots(n, oval) {
-      if (n <= 1) return [{ x: 50, y: 50 }]
       const dense = n >= 9
       const mid = n >= 6
-      const rx = oval ? (dense ? 44 : mid ? 42 : 41) : (dense ? 42 : mid ? 41 : 40)
-      const ry = oval ? (dense ? 42 : mid ? 40 : 39) : (dense ? 40 : mid ? 39 : 38)
+      const rx = oval ? (dense ? 38 : mid ? 36 : 34) : (dense ? 36 : mid ? 34 : 32)
+      const ry = oval ? (dense ? 34 : mid ? 32 : 30) : (dense ? 32 : mid ? 30 : 28)
       const cx = 50
-      const cy = 55
-      return Array.from({ length: n }, (_, i) => {
-        const angle = (2 * Math.PI * i) / n
+      const cy = 48
+      return Array.from({ length: Math.max(1, n) }, (_, i) => {
+        const angle = n <= 1 ? 0 : (2 * Math.PI * i) / n
         return {
           x: cx + rx * Math.sin(angle),
           y: cy + ry * Math.cos(angle),
@@ -559,10 +559,10 @@
       const n = Math.max(1, Math.min(10, count))
       const oval = document.documentElement.dataset.layout !== 'desktop'
       const slots = polygonSlots(n, oval)
-      const seatCqw = n <= 5 ? 20 : n <= 8 ? 16 : 13
+      const seatCqw = n <= 5 ? 28 : n <= 8 ? 18 : 14
       document.documentElement.style.setProperty(
         '--seat-scale',
-        n >= 9 ? '0.72' : n >= 6 ? '0.88' : '1',
+        n >= 9 ? '0.78' : n >= 6 ? '0.92' : '1.05',
       )
       return {
         seatCqw,

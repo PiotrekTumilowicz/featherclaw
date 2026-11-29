@@ -10,7 +10,7 @@ import {
   type ArtVariantId,
   type NestStyleId,
   SCENE,
-  nestAspectForStyle,
+  nestAspectParts,
   nestRimForArt,
   publicAvatarForArt,
   roleCardArt,
@@ -301,7 +301,7 @@ function SeatAvatar({
   artVariant = 'v1',
   tint,
   pose = 'idle',
-  size = 96,
+  size,
   /** Publiczny stół: zawsze ten sam kaptur (spójny, bez wycieku). */
   publicSeat = false,
 }: {
@@ -309,6 +309,7 @@ function SeatAvatar({
   artVariant?: ArtVariantId
   /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
   tint?: 'evil' | 'mystery' | 'you' | null
+  /** Jeśli podane — atrybuty width/height; inaczej CSS (np. --seat). */
   pose?: SeatPose
   size?: number
   publicSeat?: boolean
@@ -346,8 +347,8 @@ function SeatAvatar({
         src={src}
         className="seat-avatar-tint"
         imgClassName={imgClass}
-        width={size}
-        height={size}
+        width={size || undefined}
+        height={size || undefined}
       />
     )
   }
@@ -355,8 +356,8 @@ function SeatAvatar({
     <img
       className={imgClass}
       src={src}
-      width={size}
-      height={size}
+      width={size || undefined}
+      height={size || undefined}
       alt=""
       draggable={false}
       aria-hidden
@@ -381,49 +382,47 @@ function orderSeatsAroundSelf<T extends { id: string }>(
 /**
  * Pozycja miejsca względem kontenera gniazda (%).
  * Wierzchołki foremnego wielokąta / elipsy; index 0 = dół (aktualny gracz).
- * Bez rysowania krawędzi — tylko punkty.
- * Promień mniejszy niż kiedyś: awatary V2 są większe, gniazdo = subtelne tło.
+ * 1 gracz = ten sam punkt dolny (nie środek).
  */
 function getNestSeatPosition(
   index: number,
   count: number,
   layout: 'circle' | 'oval' = 'circle',
 ): { x: number; y: number } {
-  if (count <= 0) return { x: 50, y: 50 }
-  if (count === 1) return { x: 50, y: 50 }
+  if (count <= 0) return { x: 50, y: 78 }
 
-  /* Szeroki okrąg + bias w dół (pasek nad sceną); środek wolny na krótką fazę. */
+  /* Promień zostawia miejsce na podpis pod dolnym ptakiem w obrębie sceny. */
   const dense = count >= 9
   const mid = count >= 6
   const rx =
     layout === 'oval'
       ? dense
-        ? 44
+        ? 38
         : mid
-          ? 42
-          : 41
+          ? 36
+          : 34
       : dense
-        ? 42
+        ? 36
         : mid
-          ? 41
-          : 40
+          ? 34
+          : 32
   const ry =
     layout === 'oval'
       ? dense
-        ? 42
+        ? 34
         : mid
-          ? 40
-          : 39
+          ? 32
+          : 30
       : dense
-        ? 40
+        ? 32
         : mid
-          ? 39
-          : 38
+          ? 30
+          : 28
   const cx = 50
-  const cy = 55
+  const cy = 48
 
   /* kąt 0 = dół; rosnąco przeciwnie do wskazówek (kolejność przy stole). */
-  const angle = (2 * Math.PI * index) / count
+  const angle = count === 1 ? 0 : (2 * Math.PI * index) / count
   return {
     x: cx + rx * Math.sin(angle),
     y: cy + ry * Math.cos(angle),
@@ -779,7 +778,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-seat-unit-menu'
+  const BUILD_STAMP = 'v2-nest-contain'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -2442,12 +2441,17 @@ function App() {
           >
             <div
               className="nest-stack"
-              style={{
-                ['--nest-aspect' as string]:
+              style={(() => {
+                const parts =
                   artVariant === 'v2'
-                    ? nestAspectForStyle(nestStyle)
-                    : '1774 / 887',
-              }}
+                    ? nestAspectParts(nestStyle)
+                    : { w: 1774, h: 887 }
+                return {
+                  ['--nest-aspect' as string]: `${parts.w} / ${parts.h}`,
+                  ['--nest-aw' as string]: String(parts.w),
+                  ['--nest-ah' as string]: String(parts.h),
+                }
+              })()}
             >
               <div className="nest-floor" aria-hidden="true" />
               {artVariant === 'v2' ? (
@@ -2482,30 +2486,7 @@ function App() {
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
-                  const seatSize =
-                    artVariant === 'v2'
-                      ? mobileOval
-                        ? seatN <= 5
-                          ? 180
-                          : seatN <= 8
-                            ? 150
-                            : 128
-                        : seatN <= 5
-                          ? 168
-                          : seatN <= 8
-                            ? 140
-                            : 120
-                      : mobileOval
-                        ? seatN <= 5
-                          ? 168
-                          : seatN <= 8
-                            ? 152
-                            : 128
-                        : seatN <= 5
-                          ? 148
-                          : seatN <= 8
-                            ? 128
-                            : 104
+                  /* Rozmiar awatara = CSS --seat w kontenerze gniazda (nie stałe px). */
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
@@ -2540,7 +2521,6 @@ function App() {
                           artVariant={artVariant}
                           pose="hidden"
                           publicSeat
-                          size={seatSize}
                         />
                         {arranging ? (
                           <span
@@ -2670,8 +2650,8 @@ function App() {
             </div>
 
             {(() => {
-              /* Lista pomocnicza przy 9+ — nie kurczyć awatarów poniżej tap size */
-              if (roostPlayers.length < 9) return null
+              /* Lista przy 6+ (telefon / niska scena) oraz 9+ zawsze */
+              if (roostPlayers.length < 6) return null
               const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
               return (
                 <div className="council-seat-rail" role="list">
@@ -2783,56 +2763,56 @@ function App() {
                 data-wing-frame="css-idle"
               />
             ) : null}
-
-            <div className="council-role-rail">
-              <p className="role-rail-kicker">Rola prywatna</p>
-              <p className="role-rail-nick">
-                {you?.name ?? account ?? name ?? 'Gracz'}
-                <span className="role-rail-you"> · Ty</span>
-              </p>
-              {!gameStarted ? (
-                <p className="role-rail-wait">
-                  Zostanie przydzielona po rozpoczęciu gry
-                </p>
-              ) : you?.role ? (
-                <>
-                  <p className="role-rail-summary">
-                    <strong>{roleLabel(you.role)}</strong>
-                    <span
-                      className={
-                        you.team === 'evil' ? 'side-evil' : 'side-good'
-                      }
-                    >
-                      {teamSideLabel(you.team)}
-                    </span>
-                    <span className="role-rail-know">
-                      {roleKnowledgeLine(you)}
-                    </span>
-                  </p>
-                  {(showPropose && picked.includes(you.id)) ||
-                  proposed.has(you.id) ? (
-                    <span className="role-rail-sortie">Jesteś w wylocie</span>
-                  ) : null}
-                  <div className="role-rail-actions">
-                    {!roleSheetOpen ? (
-                      <button
-                        type="button"
-                        className="role-rail-peek"
-                        onClick={() => {
-                          setWingPulse((n) => n + 1)
-                          setRoleSheetOpen(true)
-                        }}
-                      >
-                        Zobacz kartę
-                      </button>
-                    ) : null}
-                  </div>
-                </>
-              ) : (
-                <p className="role-rail-wait">Losowanie roli…</p>
-              )}
-            </div>
           </div>
+        </div>
+
+        <div className="council-role-rail">
+          <p className="role-rail-kicker">Rola prywatna</p>
+          <p className="role-rail-nick">
+            {you?.name ?? account ?? name ?? 'Gracz'}
+            <span className="role-rail-you"> · Ty</span>
+          </p>
+          {!gameStarted ? (
+            <p className="role-rail-wait">
+              Zostanie przydzielona po rozpoczęciu gry
+            </p>
+          ) : you?.role ? (
+            <>
+              <p className="role-rail-summary">
+                <strong>{roleLabel(you.role)}</strong>
+                <span
+                  className={
+                    you.team === 'evil' ? 'side-evil' : 'side-good'
+                  }
+                >
+                  {teamSideLabel(you.team)}
+                </span>
+                <span className="role-rail-know">
+                  {roleKnowledgeLine(you)}
+                </span>
+              </p>
+              {(showPropose && picked.includes(you.id)) ||
+              proposed.has(you.id) ? (
+                <span className="role-rail-sortie">Jesteś w wylocie</span>
+              ) : null}
+              <div className="role-rail-actions">
+                {!roleSheetOpen ? (
+                  <button
+                    type="button"
+                    className="role-rail-peek"
+                    onClick={() => {
+                      setWingPulse((n) => n + 1)
+                      setRoleSheetOpen(true)
+                    }}
+                  >
+                    Zobacz kartę
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <p className="role-rail-wait">Losowanie roli…</p>
+          )}
         </div>
 
         <div className="table-dock">

@@ -120,10 +120,18 @@ export function nestRimForArt(
   return nestRimForVariant(tableVariant)
 }
 
+export function nestAspectParts(nestStyle: NestStyleId): {
+  w: number
+  h: number
+} {
+  if (nestStyle === 'tlo') return { w: 1312, h: 1199 }
+  if (nestStyle === 'referencja') return { w: 1402, h: 1122 }
+  return { w: 1261, h: 1247 }
+}
+
 export function nestAspectForStyle(nestStyle: NestStyleId): string {
-  if (nestStyle === 'tlo') return '1312 / 1199'
-  if (nestStyle === 'referencja') return '1402 / 1122'
-  return '1261 / 1247'
+  const { w, h } = nestAspectParts(nestStyle)
+  return `${w} / ${h}`
 }
 
 export function nestFloorForVariant(variant: TableVariantId): string {

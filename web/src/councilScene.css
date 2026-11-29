@@ -59,8 +59,11 @@
   display: grid;
   place-items: center;
   container-type: size;
-  overflow: visible;
+  overflow: hidden;
   z-index: 2;
+  box-sizing: border-box;
+  /* miejsce na podpis pod dolnym ptakiem — wewnątrz sekcji sceny */
+  padding: 0.35rem 0.25rem 1.6rem;
 }
 
 /* Bez dodatkowego koła/cienia pod gniazdem — tylko tło lasu + nest */
@@ -74,22 +77,34 @@
   Classic: obrecz.png (1774×887). Mono V2: gniazdo-v2-referencja (1402×1122).
 */
 .council-stage .nest-stack {
-  position: absolute;
+  /* contain: szerokość I wysokość sceny (cq*), bez absolute top% */
+  position: relative;
   z-index: 1;
-  left: 50%;
-  top: var(--table-top, 48%);
-  width: min(100%, 52rem);
+  left: auto;
+  top: auto;
+  transform: none;
+  width: min(
+    100%,
+    calc(100cqh * var(--nest-aw, 1774) / var(--nest-ah, 887))
+  );
   max-width: 100%;
+  max-height: 100%;
   height: auto;
-  aspect-ratio: 1774 / 887;
-  transform: translate(-50%, -50%);
+  aspect-ratio: var(--nest-aspect, 1774 / 887);
+  margin: 0 auto;
+  container-type: size;
+  overflow: visible;
 }
 
 .council-scene.art-v2 .council-stage .nest-stack {
-  /* duże, miękkie tło — wykorzystaj wolne pole sceny */
+  /* ~kwadrat PNG: wysokość ≤ ~72% sceny → powietrze względem paska i roli */
   aspect-ratio: var(--nest-aspect, 1261 / 1247);
-  width: min(92%, 44rem);
-  top: var(--table-top, 44%);
+  width: min(
+    88%,
+    calc(100cqh * 0.72 * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+    30rem
+  );
+  max-height: 72%;
   z-index: 0;
 }
 
@@ -100,10 +115,10 @@
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
 .council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
-  /* delikatniejsze tło — nie konkuruje z awatarami */
-  opacity: 0.55;
-  filter: brightness(var(--v2-nest-brightness, 1.02)) contrast(0.9)
-    saturate(0.85);
+  /* tło — niższy kontrast niż awatary/podpisy */
+  opacity: 0.32;
+  filter: brightness(var(--v2-nest-brightness, 0.96)) contrast(0.82)
+    saturate(0.7);
   z-index: 0;
 }
 
@@ -213,9 +228,11 @@
   display: none;
 }
 
-/* Kotwica: środek awatara; nick wisi poniżej punktu na okręgu */
+/* Kotwica: środek awatara; nick wisi poniżej punktu na okręgu.
+   --seat w cqw kontenera .nest-stack → skaluje się z gniazdem. */
 .council-scene.art-v2 .council-seat {
   --seat-tf: translate(-50%, calc(var(--seat) * -0.5));
+  --seat: clamp(3.4rem, 24cqw, 7.6rem);
   width: max-content;
   max-width: calc(var(--seat) + 2.4rem);
   display: block;
@@ -223,24 +240,25 @@
   padding: 0;
 }
 .council-scene.art-v2 .council-stage.n-few .council-seat {
-  --seat: clamp(6.8rem, 14cqw, 9.2rem);
+  --seat: clamp(4rem, 30cqw, 8.5rem);
 }
 .council-scene.art-v2 .council-stage.n-mid .council-seat {
-  --seat: clamp(5.8rem, 12cqw, 8rem);
+  --seat: clamp(3.4rem, 22cqw, 6.8rem);
 }
 .council-scene.art-v2 .council-stage.n-many .council-seat {
-  --seat: clamp(5rem, 10.5cqw, 6.8rem);
+  --seat: clamp(2.9rem, 17cqw, 5.4rem);
 }
 
 .council-scene.art-v2 .council-seat-frame .seat-avatar-tint {
-  width: 96% !important;
-  height: 96% !important;
+  width: 100% !important;
+  height: 100% !important;
   display: grid;
   place-items: center;
 }
 .council-scene.art-v2 .council-seat-frame .seat-avatar-tint > img.seat-avatar.public-hood {
   width: 100% !important;
   height: 100% !important;
+  object-fit: contain;
   filter: brightness(var(--v2-hood-brightness, 1.04)) contrast(1.06)
     drop-shadow(0 4px 0 rgba(0, 0, 0, 0.6))
     drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
@@ -679,7 +697,8 @@ button.council-seat::after {
   z-index: 34;
   left: 0.35rem;
   right: 0.35rem;
-  bottom: 0.15rem;
+  top: 0.2rem;
+  bottom: auto;
   gap: 0.5rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -689,6 +708,11 @@ button.council-seat::after {
   border: 2px solid color-mix(in srgb, var(--fc-cream) 40%, transparent);
   border-radius: 0;
   scroll-snap-type: x proximity;
+}
+
+/* 9+: zawsze lista pomocnicza */
+.council-stage.n-many .council-seat-rail {
+  display: flex;
 }
 
 .council-seat-rail:focus-within {
@@ -798,37 +822,32 @@ button.council-seat::after {
   color: var(--fc-amber);
 }
 
-/* Scena V2: miejsce pod panel roli + dock — gniazdo nie wchodzi w dół */
-.council-scene.art-v2 .council-stage {
-  padding-bottom: clamp(6.5rem, 22%, 9.5rem);
-}
-
+/* Panel roli: osobna sekcja w gridzie table-shell (nie absolute w scenie) */
 .council-role-rail {
-  position: absolute;
+  position: relative;
   z-index: 28;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0.2rem;
+  left: auto;
+  right: auto;
+  bottom: auto;
   display: grid;
   gap: 0.28rem;
   justify-items: stretch;
-  align-content: end;
+  align-content: start;
   pointer-events: none;
   color: var(--fc-cream);
+  width: 100%;
   max-width: min(30rem, 100%);
   margin-inline: auto;
   padding: 0.55rem 0.7rem;
   background: color-mix(in srgb, var(--fc-ink) 88%, transparent);
   border: 2px solid color-mix(in srgb, var(--fc-cream) 55%, transparent);
   box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 18%, #000);
-  /* panel pod sceną, nie na środku gniazda */
   backdrop-filter: blur(2px);
+  box-sizing: border-box;
 }
 
-.council-scene.art-v2 .council-role-rail {
-  /* osobna warstwa pod pierścieniem — nie nachodzi na obręcz */
-  bottom: 0.35rem;
-  max-width: min(28rem, calc(100% - 1rem));
+.table-shell.council > .council-role-rail {
+  max-width: min(28rem, 100%);
   background: color-mix(in srgb, var(--fc-ink) 94%, transparent);
   border-color: color-mix(in srgb, var(--fc-cream) 70%, transparent);
 }
@@ -1100,28 +1119,37 @@ button.role-rail-peek::after {
   }
 
   .council-stage .nest-stack {
-    top: var(--table-top-mobile, var(--table-top, 46%));
-    width: min(100%, 100%);
-    transform: translate(-50%, -48%);
+    width: min(
+      100%,
+      calc(100cqh * var(--nest-aw, 1774) / var(--nest-ah, 887))
+    );
+    max-height: 100%;
+    transform: none;
+    top: auto;
+    left: auto;
   }
 
-  /* Subtelna obręcz — tło pod dużymi awatarami, wolne miejsce na panel roli */
   .council-scene.art-v2 .council-stage {
-    padding-bottom: clamp(7.25rem, 28%, 10.5rem);
+    padding: 0.25rem 0.2rem 1.4rem;
   }
 
   .council-scene.art-v2 .council-stage .nest-stack {
     aspect-ratio: var(--nest-aspect, 1261 / 1247);
-    width: min(96%, 26rem);
-    top: 42%;
-    transform: translate(-50%, -50%);
+    width: min(
+      92%,
+      calc(100cqh * 0.7 * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+      22rem
+    );
+    max-height: 70%;
+    top: auto;
+    transform: none;
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
   .council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
-    opacity: 0.52;
-    filter: brightness(var(--v2-nest-brightness, 1.02)) contrast(0.9)
-      saturate(0.85);
+    opacity: 0.3;
+    filter: brightness(var(--v2-nest-brightness, 0.96)) contrast(0.82)
+      saturate(0.7);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-floor {
@@ -1162,15 +1190,16 @@ button.role-rail-peek::after {
 
   .council-scene.art-v2 .council-seat {
     --seat-tf: translate(-50%, calc(var(--seat) * -0.5));
+    --seat: clamp(3.2rem, 28cqw, 6.8rem);
   }
   .council-scene.art-v2 .council-stage.n-few .council-seat {
-    --seat: clamp(6.4rem, 26vw, 8.6rem);
+    --seat: clamp(3.8rem, 34cqw, 7.6rem);
   }
   .council-scene.art-v2 .council-stage.n-mid .council-seat {
-    --seat: clamp(5.6rem, 22vw, 7.4rem);
+    --seat: clamp(3.1rem, 24cqw, 6rem);
   }
   .council-scene.art-v2 .council-stage.n-many .council-seat {
-    --seat: clamp(4.8rem, 18vw, 6.4rem);
+    --seat: clamp(2.6rem, 18cqw, 4.8rem);
   }
 
   .council-scene.art-v2 .council-seat-name {
@@ -1237,19 +1266,12 @@ button.role-rail-peek::after {
     min-height: 2.85rem;
   }
 
-  .council-scene.art-v2 .council-role-rail {
+  .table-shell.council > .council-role-rail {
     border: 2px solid var(--fc-cream);
     background: color-mix(in srgb, var(--fc-ink) 92%, transparent);
     padding: 0.55rem 0.7rem;
-    /* nie nachodź na rant gniazda w lobby */
-    bottom: 0.15rem;
-    max-width: calc(100% - 0.8rem);
+    max-width: 100%;
     margin-inline: auto;
-  }
-
-  .council-scene.art-v2.lobby .council-role-rail {
-    bottom: 0.05rem;
-    background: color-mix(in srgb, var(--fc-ink) 94%, transparent);
   }
 
   .table-shell.council .table-dock .action-primary,
@@ -1260,32 +1282,38 @@ button.role-rail-peek::after {
     letter-spacing: 0.12em;
   }
 
+  /* Telefon: przewijalna lista przy 6+; przy 9+ okrąg znika */
+  .council-stage.n-mid .council-seat-rail,
+  .council-stage.n-many .council-seat-rail {
+    display: flex;
+    top: 0.15rem;
+    max-height: 4.6rem;
+  }
+
+  .council-scene.art-v2 .council-stage.n-many .council-seats {
+    display: none;
+  }
+}
+
+/* Niska scena: lista zamiast okręgu przy 6+ */
+@container (max-height: 22rem) {
   .council-stage.n-mid .council-seat-rail,
   .council-stage.n-many .council-seat-rail {
     display: flex;
   }
-
-  /* Owal: rail dopiero przy 8+ (App.tsx), tu CSS dla n-many */
-  .council-scene.art-v2 .council-stage.n-mid .council-seat-rail {
+  .council-stage.n-mid .council-seats,
+  .council-stage.n-many .council-seats {
     display: none;
-  }
-  .council-scene.art-v2 .council-stage.n-many .council-seat-rail {
-    display: flex;
-    bottom: auto;
-    top: 0.2rem;
-    max-height: 4.8rem;
   }
 }
 
 @media (max-width: 860px) and (orientation: landscape) {
   .council-stage .nest-stack {
-    width: min(88%, 44rem);
-  }
-
-  .council-role-rail {
-    left: 0.65rem;
-    right: 0.65rem;
-    bottom: 0.15rem;
+    width: min(
+      88%,
+      calc(100cqh * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+      40rem
+    );
   }
 }
 
