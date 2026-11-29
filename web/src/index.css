@@ -120,7 +120,7 @@
     brightness(0.96) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #0f1f25 60%, transparent);
   --nest-core-border: color-mix(in srgb, #b8d5e6 46%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #2a3940 55%, #9aadb4);
+  --nest-floor-fill: color-mix(in srgb, #3a4a52 35%, #b0c0c6);
   --scene-bg-opacity: 0.72;
   --scene-bg-filter: saturate(0.9) brightness(0.78) contrast(1.05);
 }
@@ -141,7 +141,7 @@
     hue-rotate(168deg) brightness(0.98) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #10242b 58%, transparent);
   --nest-core-border: color-mix(in srgb, #b0d6e8 42%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #24343b 55%, #8aa0a8);
+  --nest-floor-fill: color-mix(in srgb, #34444c 35%, #a8b8be);
   --scene-bg-opacity: 0.7;
   --scene-bg-filter: saturate(0.88) brightness(0.76) contrast(1.06);
 }
@@ -153,7 +153,7 @@
     hue-rotate(152deg) brightness(1.14) contrast(0.98);
   --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
   --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #e8e0d6 70%, #7a9098);
+  --nest-floor-fill: color-mix(in srgb, #f0ebe4 55%, #9aa8ae);
   --scene-bg-opacity: 0.82;
   --scene-bg-filter: saturate(0.92) brightness(1.02) contrast(1.02);
 }
@@ -165,7 +165,7 @@
     brightness(0.94) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
   --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #2c3538 55%, #8a9aa0);
+  --nest-floor-fill: color-mix(in srgb, #3a4448 35%, #a4b0b6);
   --scene-bg-opacity: 0.7;
   --scene-bg-filter: saturate(0.9) brightness(0.74) contrast(1.06);
 }
@@ -177,7 +177,7 @@
     hue-rotate(144deg) brightness(1.1) contrast(0.96);
   --nest-core-bg: color-mix(in srgb, #dbe7cf 62%, #214043 38%);
   --nest-core-border: color-mix(in srgb, #204e56 58%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #d5e2c8 68%, #6a857c);
+  --nest-floor-fill: color-mix(in srgb, #e2ebd8 55%, #8a9e96);
   --scene-bg-opacity: 0.8;
   --scene-bg-filter: saturate(0.9) brightness(1.0) contrast(1.02);
 }

@@ -318,16 +318,25 @@ function SeatAvatar({
 }
 
 /**
- * Avalon-style: Ty na dole (0°), pozostali łukiem przy dalszej krawędzi.
- * 180° = tył stołu; 0° = krawędź bliższa (Twój awatar).
+ * Pozycja miejsca względem kontenera gniazda (%).
+ * Łuk dalszej + bocznej krawędzi; dół pusty (POV 1. os.).
  */
-function councilOtherAngle(otherIndex: number, otherCount: number): number {
-  if (otherCount <= 0) return 180
-  if (otherCount === 1) return 180
-  /* V2: dalsza + boczna krawędź; dół pusty (POV 1. os.). */
-  const start = otherCount >= 8 ? 70 : otherCount >= 5 ? 78 : 90
-  const end = otherCount >= 8 ? 290 : otherCount >= 5 ? 282 : 270
-  return start + ((end - start) * otherIndex) / (otherCount - 1)
+function getNestSeatPosition(
+  index: number,
+  count: number,
+): { x: number; y: number } {
+  if (count <= 0) return { x: 50, y: 16 }
+  const start = Math.PI * 1.05
+  const end = Math.PI * 1.95
+  const t = count === 1 ? 0.5 : index / (count - 1)
+  const angle = start + (end - start) * t
+  /* Promienie względem kontenera gniazda — dalsza + boczna krawędź. */
+  const rx = count >= 8 ? 45 : count >= 5 ? 44 : 41
+  const ry = count >= 8 ? 38 : count >= 5 ? 36 : 34
+  return {
+    x: 50 + rx * Math.cos(angle),
+    y: 52 + ry * Math.sin(angle),
+  }
 }
 
 function RoleSetupRow({
@@ -2141,20 +2150,22 @@ function App() {
             aria-label="Stół rady"
           >
             <div className="nest-stack">
-              {/* Dno: tylko owal CSS (::before) — bez PNG, bez drugiej elipsy */}
+              <div className="nest-floor" aria-hidden="true" />
               <img
-                className={`layer-table table-variant-${tableVariant}`}
+                className={`layer-table nest-rim table-variant-${tableVariant}`}
                 src={nestRimForVariant(tableVariant)}
                 alt=""
                 draggable={false}
+                aria-hidden
               />
 
               <div className="council-seats">
               {(() => {
                 const others = roostPlayers.filter((p) => p.id !== you?.id)
+                const otherN = others.length
                 const totalN = Math.max(roostPlayers.length, 2)
                 return others.map((p, oi) => {
-                  const angle = councilOtherAngle(oi, others.length || 1)
+                  const seat = getNestSeatPosition(oi, otherN || 1)
                   const canKick = (isHost || isAdmin) && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
@@ -2162,7 +2173,7 @@ function App() {
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
                   const seatSize =
-                    totalN <= 5 ? 176 : totalN <= 8 ? 152 : 124
+                    totalN <= 5 ? 148 : totalN <= 8 ? 128 : 104
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
@@ -2233,7 +2244,8 @@ function App() {
                     </>
                   )
                   const style = {
-                    ['--a' as string]: `${angle}deg`,
+                    ['--seat-x' as string]: `${seat.x}%`,
+                    ['--seat-y' as string]: `${seat.y}%`,
                     ['--i' as string]: String(oi),
                   }
                   const onSeat = () => {

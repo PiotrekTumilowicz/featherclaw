@@ -33,43 +33,22 @@
   image-rendering: auto;
 }
 
-/* Lekki winiet + podkład pod czytelność napisów — bez zasłaniania lasu */
-.council-scene.roost-stage-slot::before {
+/* Tylko lekkie paski pod czytelność UI — bez owalnej poświaty / koła pod gniazdem */
+.council-scene.roost-stage-slot::before,
+.council-scene.art-v2.roost-stage-slot::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--fc-ink) 42%, transparent) 0%,
-      transparent 18%,
-      transparent 62%,
-      color-mix(in srgb, var(--fc-ink) 55%, transparent) 100%
-    ),
-    radial-gradient(
-      ellipse 85% 70% at 50% 48%,
-      transparent 45%,
-      color-mix(in srgb, var(--fc-ink) 28%, transparent) 100%
-    );
   opacity: 1;
-}
-
-.council-scene.art-v2.roost-stage-slot::before {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--fc-ink) 36%, transparent) 0%,
-      transparent 14%,
-      transparent 64%,
-      color-mix(in srgb, var(--fc-ink) 48%, transparent) 100%
-    ),
-    radial-gradient(
-      ellipse 88% 72% at 50% 48%,
-      transparent 55%,
-      color-mix(in srgb, var(--fc-ink) 16%, transparent) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fc-ink) 28%, transparent) 0%,
+    transparent 12%,
+    transparent 70%,
+    color-mix(in srgb, var(--fc-ink) 40%, transparent) 100%
+  );
 }
 
 .council-stage {
@@ -84,114 +63,93 @@
   z-index: 2;
 }
 
-/* owalny cień pod gniazdem */
+/* Bez dodatkowego koła/cienia pod gniazdem — tylko tło lasu + nest */
 .council-stage::before {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  left: 50%;
-  top: 62%;
-  width: min(82cqw, 92%);
-  height: min(16cqh, 20%);
-  transform: translate(-50%, 0);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse 55% 45% at 50% 40%,
-    rgba(0, 0, 0, 0.55) 0%,
-    rgba(0, 0, 0, 0.22) 48%,
-    transparent 74%
-  );
-  filter: blur(5px);
-  pointer-events: none;
+  content: none;
+  display: none;
 }
 
+/*
+  Kontener gniazda: obręcz + dno + gracze skalują się razem.
+  Proporcje = obrecz.png (1774×887).
+*/
 .council-stage .nest-stack {
   position: absolute;
   z-index: 1;
   left: 50%;
   top: var(--table-top, 48%);
-  width: min(120cqw, 108%);
-  height: var(--table-height, min(90cqh, 96%));
-  transform: translate(-50%, -50%);
+  width: min(100%, 52rem);
+  max-width: 100%;
+  height: auto;
   aspect-ratio: 1774 / 887;
+  transform: translate(-50%, -50%);
 }
 
-.council-stage .nest-stack .layer-table {
+/* Dno: lekko mniejsze niż otwór alpha — chowa się pod wewnętrzną krawędzią rantów. */
+.council-stage .nest-stack .nest-floor {
   position: absolute;
-  /* Obręcz NAD awatarami — dolna część sylwetek chowa się za rantem.
-     Nicki w otworze owalu prześwitują przez przezroczyste dno PNG. */
-  z-index: 20;
-  left: 50%;
-  top: 50%;
+  z-index: 0;
+  left: 14.5%;
+  right: 14.5%;
+  top: 22%;
+  bottom: 26%;
+  border-radius: 50%;
+  background: var(
+    --nest-floor-fill,
+    color-mix(in srgb, var(--bg, #1a2224) 42%, #a0b2b8)
+  );
+  box-shadow: none;
+  filter: none;
+  pointer-events: none;
+}
+
+.council-stage .nest-stack .layer-table,
+.council-stage .nest-stack .nest-rim {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
   width: 100%;
   height: 100%;
-  transform: translate(-50%, -50%);
   object-fit: contain;
-  object-position: var(--table-object-pos, center);
+  object-position: center;
   pointer-events: none;
   user-select: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: var(--table-variant-tone, none)
-    drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45))
-    drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  filter: var(--table-variant-tone, none);
 }
 
 .council-stage .nest-stack .layer-table.table-variant-nest {
   --table-variant-tone: var(--table-variant-nest-filter, none);
 }
 
-/* Dno: jeden owal CSS wypełniający otwór obręczy (bez PNG / drugiej elipsy) */
-.council-stage .nest-stack::before {
-  content: '';
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50.5%;
-  /* Lekko większy niż otwór — nachodzi pod wewnętrzną krawędź rantów (bez przerw) */
-  width: 78%;
-  height: 64%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(
-    --nest-floor-fill,
-    color-mix(in srgb, var(--bg, #1a2224) 40%, #a0b2b8)
-  );
-  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.12);
-  pointer-events: none;
-}
-
 .council-stage .nest-stack .layer-table-inner {
   display: none !important;
 }
 
-/* Łuk przy dalszej krawędzi — POD obręczą (z-index < rim) */
+.council-stage .nest-stack::before {
+  content: none;
+  display: none;
+}
+
+/* Gracze przypięci do kontenera gniazda (nie do strony) */
 .council-seats {
   position: absolute;
-  z-index: 12;
-  isolation: isolate;
-  left: 50%;
-  top: var(--seats-top, 14%);
-  width: 92%;
-  aspect-ratio: 2.55 / 1;
-  max-height: 58%;
-  transform: translate(-50%, 0%);
-  container-type: size;
+  z-index: 2;
+  inset: 0;
   pointer-events: none;
   overflow: visible;
 }
 
 .council-seat {
-  --rx: 38cqw;
-  --ry: 38cqh;
-  --a: 180deg;
-  --seat: clamp(5.2rem, calc(30cqw - var(--n) * 0.35cqw), 7.8rem);
-  /* kotwica nisko — dół kaptura chowa się za rantem */
-  --seat-tf: translate(-50%, -70%) scale(1);
+  --seat-x: 50%;
+  --seat-y: 16%;
+  --seat: clamp(4.6rem, 9.5cqw, 7rem);
+  --seat-tf: translate(-50%, -80%);
   position: absolute;
-  left: calc(50% + var(--rx) * sin(var(--a)));
-  top: calc(50% + var(--ry) * cos(var(--a)));
-  width: calc(var(--seat) + 1.4rem);
+  left: var(--seat-x);
+  top: var(--seat-y);
+  width: calc(var(--seat) + 1.1rem);
   margin: 0;
   padding: 0.1rem;
   border: 0;
@@ -212,28 +170,22 @@
   overflow: visible;
   isolation: auto;
   transition: none;
-  z-index: calc(4 + round(var(--depth) * 6));
+  z-index: 2;
   opacity: 1;
   pointer-events: auto;
 }
 
 .council-stage.n-few .council-seat {
-  --seat: clamp(6.2rem, 36cqw, 8.2rem);
-  --rx: 36cqw;
-  --ry: 34cqh;
+  --seat: clamp(5.2rem, 11cqw, 7.4rem);
 }
 
 .council-stage.n-mid .council-seat {
-  --seat: clamp(5.6rem, 31cqw, 7.4rem);
-  --rx: 38cqw;
-  --ry: 36cqh;
+  --seat: clamp(4.8rem, 10cqw, 6.8rem);
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(4.8rem, 22cqw, 6.2rem);
-  --rx: 39cqw;
-  --ry: 34cqh;
-  width: calc(var(--seat) + 0.5rem);
+  --seat: clamp(4rem, 8cqw, 5.6rem);
+  width: calc(var(--seat) + 0.45rem);
   padding: 0;
   gap: 0.06rem;
 }
@@ -253,15 +205,6 @@
   height: 108%;
 }
 
-@supports not (left: calc(50% + 1px * sin(1deg))) {
-  .council-seat {
-    left: 50%;
-    top: 50%;
-    --seat-tf: translate(-50%, -50%) rotate(var(--a))
-      translateY(calc(var(--ry))) rotate(calc(-1 * var(--a)));
-  }
-}
-
 button.council-seat:hover:not(:disabled),
 button.council-seat:focus-visible,
 button.council-seat:active {
@@ -271,7 +214,8 @@ button.council-seat:active {
   box-shadow: none;
   transform: var(--seat-tf);
   animation: none;
-  outline: none;
+  outline: 2px solid var(--fc-cream);
+  outline-offset: 3px;
 }
 
 button.council-seat::after {
@@ -486,22 +430,23 @@ button.council-seat::after {
 
 .council-core {
   position: absolute;
-  z-index: 22;
+  z-index: 3;
   left: 50%;
-  top: var(--core-top, 48%);
-  transform: translate(-50%, -40%);
-  width: min(14rem, 44cqw);
-  padding: 0.55rem 0.75rem;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: min(14rem, 55%);
+  max-width: 55%;
+  padding: 0.45rem 0.65rem;
   text-align: center;
   display: grid;
   gap: 0.15rem;
   justify-items: center;
   pointer-events: none;
   color: var(--fc-cream);
-  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 78%, transparent));
+  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 82%, transparent));
   border: 2px solid
     var(--nest-core-border, color-mix(in srgb, var(--fc-cream) 55%, transparent));
-  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 16%, #000);
+  box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fc-cream) 14%, #000);
 }
 
 /* Lobby: bez drugiego „Zbieranie stada” na blacie — info jest w moment-strip */
@@ -805,66 +750,46 @@ button.role-rail-peek::after {
 }
 
 @media (max-width: 520px) {
-  .council-stage::before {
-    top: 58%;
-    width: min(88cqw, 96%);
-    height: min(14cqh, 16%);
-    filter: blur(4px);
-  }
-
   .council-stage .nest-stack {
     top: var(--table-top-mobile, var(--table-top, 46%));
-    width: min(124cqw, 112%);
-    height: var(--table-height-mobile, min(92cqh, 98%));
+    width: min(100%, 100%);
     transform: translate(-50%, -48%);
   }
 
-  .council-stage .nest-stack::before {
-    width: 78%;
-    height: 64%;
-    top: 50.5%;
+  .council-stage .nest-stack .nest-floor {
+    left: 14.5%;
+    right: 14.5%;
+    top: 22%;
+    bottom: 26%;
   }
 
   .council-seats {
-    top: var(--seats-top-mobile, var(--seats-top, 16%));
-    width: min(96cqw, 100%);
-    aspect-ratio: 2.35 / 1;
-    max-height: 56%;
-    transform: translate(-50%, 0%);
-    overflow: visible;
+    inset: 0;
   }
 
   .council-seat {
-    --rx: 38cqw;
-    --ry: 36cqh;
-    --seat: clamp(4.8rem, 28cqw, 6.4rem);
-    --seat-tf: translate(-50%, -68%) scale(1);
+    --seat: clamp(4.2rem, 22vw, 5.6rem);
+    --seat-tf: translate(-50%, -82%);
   }
 
   .council-stage.n-few .council-seat {
-    --seat: clamp(5.4rem, 32cqw, 6.8rem);
-    --rx: 36cqw;
-    --ry: 32cqh;
+    --seat: clamp(4.6rem, 24vw, 6rem);
   }
 
   .council-stage.n-mid .council-seat {
-    --seat: clamp(5rem, 28cqw, 6.2rem);
-    --rx: 38cqw;
-    --ry: 34cqh;
+    --seat: clamp(4.3rem, 22vw, 5.5rem);
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(4.4rem, 24vw, 5.4rem);
-    --rx: 39cqw;
-    --ry: 32cqh;
+    --seat: clamp(3.8rem, 18vw, 4.8rem);
     width: calc(var(--seat) + 0.3rem);
   }
 
   .council-core {
-    top: var(--core-top-mobile, var(--core-top, 47%));
-    width: min(12.5rem, 62cqw);
+    top: 52%;
+    width: min(12.5rem, 62%);
     padding: 0.45rem 0.55rem;
-    z-index: 22;
+    z-index: 3;
   }
 
   .table-shell.council .table-dock {
@@ -908,12 +833,7 @@ button.role-rail-peek::after {
 
 @media (max-width: 860px) and (orientation: landscape) {
   .council-stage .nest-stack {
-    width: min(88cqw, 44rem);
-    height: min(76cqh, 28rem);
-  }
-
-  .council-seats {
-    top: 31%;
+    width: min(88%, 44rem);
   }
 
   .council-role-rail {
