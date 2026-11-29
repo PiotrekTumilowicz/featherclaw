@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import {
-  PIXEL,
-  SEAT_BIRDS,
-  birdRects,
-  seatBirdIndex,
-} from './pixelBirds'
+import { SEAT_PORTRAITS, seatPortraitIndex } from './seatPortraits'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -173,7 +168,7 @@ function BirdPixel({
   )
 }
 
-/** Avatar przy stole — pure 32×32 pixel-art (NIE ujawnia roli). */
+/** Avatar przy stole — portret z arkusza (NIE ujawnia roli). */
 function SeatAvatar({
   seed,
   tint,
@@ -184,36 +179,19 @@ function SeatAvatar({
   tint?: 'evil' | 'mystery' | 'you' | null
   size?: number
 }) {
-  const grid = SEAT_BIRDS[seatBirdIndex(seed)]!
-  const rects = birdRects(grid)
-  // integer scale when possible → crisp pixels
-  const px = Math.max(PIXEL, Math.round(size / PIXEL) * PIXEL)
+  const src = SEAT_PORTRAITS[seatPortraitIndex(seed)] ?? SEAT_PORTRAITS[0]
   return (
-    <svg
+    <img
       className={['seat-avatar', tint ? `tint-${tint}` : '']
         .filter(Boolean)
         .join(' ')}
-      viewBox={`0 0 ${PIXEL} ${PIXEL}`}
-      width={px}
-      height={px}
+      src={src}
+      width={size}
+      height={size}
+      alt=""
+      draggable={false}
       aria-hidden
-    >
-      <rect
-        width={PIXEL}
-        height={PIXEL}
-        className="seat-avatar-bg"
-      />
-      {rects.map((r, i) => (
-        <rect
-          key={i}
-          x={r.x}
-          y={r.y}
-          width={r.w}
-          height={r.h}
-          className="seat-avatar-fg"
-        />
-      ))}
-    </svg>
+    />
   )
 }
 

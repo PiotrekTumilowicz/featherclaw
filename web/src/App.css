@@ -460,8 +460,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.bird-pixel,
-.seat-avatar {
+.bird-pixel {
   flex-shrink: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -473,21 +472,23 @@
 }
 
 .seat-avatar {
-  /* 32×32 source — scale only in integer multiples via width/height */
+  flex-shrink: 0;
+  display: block;
+  margin: 0;
   border: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 50%;
+  image-rendering: auto;
 }
 
-.bird .seat-avatar {
-  margin-inline: auto;
-}
-
-.bird-pixel .bird-pixel-bg,
-.seat-avatar .seat-avatar-bg {
+.bird-pixel .bird-pixel-bg {
   fill: var(--bg);
 }
 
-.bird-pixel .bird-pixel-fg,
-.seat-avatar .seat-avatar-fg {
+.bird-pixel .bird-pixel-fg {
   fill: var(--good, var(--border));
 }
 
@@ -504,20 +505,15 @@
 }
 
 .seat-avatar.tint-evil {
-  border-color: var(--evil);
-}
-
-.seat-avatar.tint-evil .seat-avatar-fg {
-  fill: var(--evil);
+  box-shadow: inset 0 0 0 2px var(--evil);
 }
 
 .seat-avatar.tint-mystery {
-  border-style: dashed;
+  filter: saturate(0.85) contrast(1.05);
 }
 
 .seat-avatar.tint-you {
-  outline: 1px solid var(--border);
-  outline-offset: 1px;
+  box-shadow: inset 0 0 0 2px var(--border);
 }
 
 .bird.seen-evil {
@@ -978,19 +974,9 @@
   font-weight: 700;
 }
 
-.roost-seat.on-sortie .seat-avatar-fg,
-.roost-seat.picked .seat-avatar-fg {
-  fill: var(--bg);
-}
-
-.roost-seat.on-sortie .seat-avatar-bg,
-.roost-seat.picked .seat-avatar-bg {
-  fill: var(--border);
-}
-
 .roost-seat.on-sortie .seat-avatar,
 .roost-seat.picked .seat-avatar {
-  border-color: var(--bg);
+  filter: brightness(1.08) contrast(1.05);
 }
 
 .roost-seat.seen-evil .roost-seat-frame {
