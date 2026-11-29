@@ -24,7 +24,7 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: 64%;
+  top: 61%;
   width: min(112cqw, 100%);
   height: min(72cqh, 84%);
   transform: translate(-50%, -36%);
@@ -587,7 +587,7 @@ button.role-rail-peek::after {
 
 @media (max-width: 520px) {
   .council-stage .layer-table {
-    top: 55%;
+    top: 52%;
     width: min(112cqw, 100%);
     height: min(68cqh, 84%);
     object-position: center 46%;
