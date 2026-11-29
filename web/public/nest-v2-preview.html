@@ -116,18 +116,18 @@
 
     .bird {
       --x: 50%; --y: 40%;
-      --seat: 34cqw;
+      --seat: 36cqw;
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
-      /* kotwica na rancie → tułów na wiklinie */
-      transform: translate(-50%, -70%);
+      /* kotwica = stopy na wewnętrznym rancie */
+      transform: translate(-50%, -68%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
       border-radius: 0.4rem;
       transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 32cqw; }
+    .bird.is-side { --seat: 34cqw; }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
@@ -276,15 +276,16 @@
       Kotwice NA grubym rancie owalu gniazdo-v2-referencja
       (4 góra + 2 lewo + 2 prawo). % względem boxu = grafika 1:1.
     */
+    /* wewnętrzny rant wikliny (nie zewnętrzna czerń) */
     const SEATS = [
-      { name: 'Kawka',    x: 18, y: 70, side: true },
-      { name: 'Sroka',    x: 17, y: 40, side: true },
-      { name: 'Sokół',    x: 30, y: 24, side: false },
-      { name: 'Jaskółka', x: 43, y: 16, side: false },
-      { name: 'Kruk',     x: 57, y: 16, side: false },
-      { name: 'Gąsior',   x: 70, y: 24, side: false },
-      { name: 'Czapla',   x: 83, y: 40, side: true },
-      { name: 'Wróbel',   x: 82, y: 70, side: true },
+      { name: 'Kawka',    x: 22, y: 68, side: true },
+      { name: 'Sroka',    x: 21, y: 42, side: true },
+      { name: 'Sokół',    x: 32, y: 28, side: false },
+      { name: 'Jaskółka', x: 44, y: 22, side: false },
+      { name: 'Kruk',     x: 56, y: 22, side: false },
+      { name: 'Gąsior',   x: 68, y: 28, side: false },
+      { name: 'Czapla',   x: 79, y: 42, side: true },
+      { name: 'Wróbel',   x: 78, y: 68, side: true },
     ]
 
     const picked = new Set()
