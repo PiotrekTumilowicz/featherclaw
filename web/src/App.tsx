@@ -5,6 +5,8 @@ import {
   seatCharFor,
   type SeatPose,
 } from './seatPortraits'
+import { SCENE, roleCardArt } from './sceneAssets'
+import './councilScene.css'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -1581,7 +1583,7 @@ function App() {
     <>
       {accountMenu}
       {confirmModal}
-      <div className="tablelink table-shell">
+      <div className="tablelink table-shell council">
         <header className="topbar">
           <div className="topbar-titles">
             <h1>FEATHERCLAW</h1>
@@ -1666,35 +1668,42 @@ function App() {
           </div>
         ) : null}
 
-        <div className="roost-stage-slot">
+        <div
+          className={[
+            'council-scene',
+            'roost-stage-slot',
+            showPropose ? 'mode-pick' : '',
+            inTeamVote ? 'mode-vote' : '',
+            inMission ? 'mode-mission' : '',
+            gameStarted ? 'live' : 'lobby',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
           <div
-            className={[
-              'roost-arena',
-              showPropose ? 'mode-pick' : '',
-              inTeamVote ? 'mode-vote' : '',
-              inMission ? 'mode-mission' : '',
-              gameStarted ? 'live' : 'lobby',
-            ]
-              .filter(Boolean)
-              .join(' ')}
+            className="council-stage"
             style={{
               ['--n' as string]: String(Math.max(roostPlayers.length, 2)),
             }}
-            aria-label="Gniazdo"
+            aria-label="Stół rady"
           >
-            <div className="roost-glow" aria-hidden />
-            <div className="roost-ring">
+            <img
+              className="layer-table"
+              src={SCENE.table}
+              alt=""
+              draggable={false}
+            />
+
+            <div className="council-seats">
               {(() => {
                 const n = Math.max(roostPlayers.length, 1)
                 const selfIdx = Math.max(
                   0,
                   roostPlayers.findIndex((p) => p.id === you?.id),
                 )
-                /* Ty na dole stołu; orbit w cqw (nie % siedzenia!) */
-                const orbitCqw =
-                  n <= 3 ? '40cqw' : n <= 5 ? '42cqw' : n <= 7 ? '43cqw' : '44cqw'
                 return roostPlayers.map((p, i) => {
-                  const angle = (360 / n) * (i - selfIdx) + 90
+                  /* a=0 u dołu (bliżej skrzydeł) */
+                  const angle = (360 / n) * (i - selfIdx)
                   const canKick =
                     (isHost || isAdmin) && p.id !== you?.id && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
@@ -1712,9 +1721,9 @@ function App() {
                           ? 'you'
                           : null
                   const seatSize =
-                    n <= 4 ? 128 : n <= 6 ? 96 : n <= 8 ? 96 : 64
+                    n <= 4 ? 120 : n <= 6 ? 96 : n <= 8 ? 80 : 64
                   const cls = [
-                    'roost-seat',
+                    'council-seat',
                     isYou ? 'you' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
@@ -1722,15 +1731,12 @@ function App() {
                     showPropose && !isYou ? 'selectable' : '',
                     isYou ? 'tap-role' : '',
                     seen?.appearsAs === 'evil' ? 'seen-evil' : '',
-                    seen?.appearsAs === 'merlin_or_morgana'
-                      ? 'seen-mystery'
-                      : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
                   const body = (
                     <>
-                      <span className="roost-seat-frame">
+                      <span className="council-seat-frame">
                         <SeatAvatar
                           seed={p.id + p.name}
                           tint={tint}
@@ -1738,14 +1744,14 @@ function App() {
                           size={seatSize}
                         />
                       </span>
-                      <span className="roost-seat-name">{p.name}</span>
+                      <span className="council-seat-name">{p.name}</span>
                       {isYou ? (
-                        <span className="roost-seat-tag self">Ty</span>
+                        <span className="council-seat-tag self">Ty</span>
                       ) : null}
                       {seen ? (
                         <span
                           className={[
-                            'roost-seat-tag',
+                            'council-seat-tag',
                             seen.appearsAs === 'evil' ? 'evil' : 'mystery',
                           ].join(' ')}
                         >
@@ -1753,10 +1759,7 @@ function App() {
                         </span>
                       ) : null}
                       {arranging ? (
-                        <span className="roost-seat-tag lead">układa</span>
-                      ) : null}
-                      {inSortie ? (
-                        <span className="roost-seat-tag fly">wylot</span>
+                        <span className="council-seat-tag lead">lider</span>
                       ) : null}
                       {canKick ? (
                         <button
@@ -1775,7 +1778,6 @@ function App() {
                   const style = {
                     ['--a' as string]: `${angle}deg`,
                     ['--i' as string]: String(i),
-                    ['--orbit' as string]: orbitCqw,
                   }
                   const onSeat = () => {
                     if (isYou) {
@@ -1799,7 +1801,7 @@ function App() {
                         onClick={onSeat}
                         aria-label={
                           isYou
-                            ? 'Twoja rola'
+                            ? 'Twoja karta'
                             : showPropose
                               ? `Wybierz ${p.name}`
                               : p.name
@@ -1816,50 +1818,65 @@ function App() {
                   )
                 })
               })()}
-
-              <div
-                className={['roost-core', gameStarted ? '' : 'lobby']
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {gameStarted ? (
-                  <>
-                    <span className="roost-core-kicker">
-                      Wylot {(game?.missionIndex ?? 0) + 1}/5
-                    </span>
-                    <strong className="roost-core-title">{phaseTitle}</strong>
-                    {need ? (
-                      <span className="roost-core-meta">
-                        {showPropose
-                          ? `${picked.length}/${need}`
-                          : proposed.size > 0
-                            ? `${proposed.size}/${need}`
-                            : `skład ${need}`}
-                      </span>
-                    ) : null}
-                    {showPropose ? (
-                      <span className="roost-core-hint">Klikaj ptaki</span>
-                    ) : game?.phase === 'team_propose' &&
-                      !amLeader &&
-                      leaderId ? (
-                      <span className="roost-core-hint">
-                        {game.players?.find((x) => x.id === leaderId)?.name ??
-                          '…'}{' '}
-                        układa
-                      </span>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <span className="roost-core-kicker">Stado</span>
-                    <strong className="roost-core-meta">
-                      {roostPlayers.length}
-                      {roomMax ? `/${roomMax}` : ''}
-                    </strong>
-                  </>
-                )}
-              </div>
             </div>
+
+            <div className="council-core">
+              {gameStarted ? (
+                <>
+                  <span className="council-core-kicker">
+                    Wylot {(game?.missionIndex ?? 0) + 1}/5
+                  </span>
+                  <strong className="council-core-title">{phaseTitle}</strong>
+                  {need ? (
+                    <span className="council-core-meta">
+                      {showPropose
+                        ? `${picked.length}/${need}`
+                        : proposed.size > 0
+                          ? `${proposed.size}/${need}`
+                          : `skład ${need}`}
+                    </span>
+                  ) : null}
+                  {showPropose ? (
+                    <span className="council-core-hint">Wybierz stado</span>
+                  ) : game?.phase === 'team_propose' &&
+                    !amLeader &&
+                    leaderId ? (
+                    <span className="council-core-hint">
+                      {game.players?.find((x) => x.id === leaderId)?.name ??
+                        '…'}{' '}
+                      układa
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <span className="council-core-kicker">Stado</span>
+                  <strong className="council-core-meta">
+                    {roostPlayers.length}
+                    {roomMax ? `/${roomMax}` : ''}
+                  </strong>
+                </>
+              )}
+            </div>
+
+            <img
+              className="layer-hands"
+              src={SCENE.hands}
+              alt=""
+              draggable={false}
+            />
+
+            {you?.role && !roleSheetOpen ? (
+              <button
+                type="button"
+                className="council-role-peek"
+                onClick={() => setRoleSheetOpen(true)}
+                aria-label="Pokaż swoją kartę"
+              >
+                <img src={roleCardArt(you.role) ?? undefined} alt="" />
+                <span className="peek-label">Twoja karta</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -2196,14 +2213,21 @@ function App() {
                   ×
                 </button>
               </header>
+              {roleCardArt(you.role) ? (
+                <img
+                  className="role-art"
+                  src={roleCardArt(you.role)!}
+                  alt={roleLabel(you.role)}
+                />
+              ) : null}
               <p className="role-main">
-                <BirdPixel role={you.role} /> {roleLabel(you.role)}{' '}
+                {roleLabel(you.role)}{' '}
                 <span
                   className={
                     you.team === 'evil' ? 'team-evil' : 'team-good'
                   }
                 >
-                  · {you.team}
+                  · {you.team === 'evil' ? 'cień' : 'stado'}
                 </span>
               </p>
               <p className="role-blurb">

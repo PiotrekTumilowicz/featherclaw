@@ -1,0 +1,435 @@
+/* —— Scena rady (fantasy-v1 layers) —— */
+.tablelink.table-shell.council {
+  --fc-cream: #e8e2d6;
+  --fc-walnut: #3a2a1c;
+  --fc-teal: #3d6b6e;
+  --fc-amber: #d4a04a;
+  --fc-ink: #0c0e12;
+  background: var(--fc-ink);
+}
+
+.council-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: hidden;
+}
+
+.council-stage .layer-table,
+.council-stage .layer-hands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
+  image-rendering: auto;
+}
+
+.council-stage .layer-table {
+  z-index: 1;
+  object-position: center 42%;
+  transform: scale(1.08);
+}
+
+.council-stage .layer-hands {
+  z-index: 6;
+  object-position: center bottom;
+}
+
+.council-seats {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 46%;
+  width: min(92cqw, 100%);
+  aspect-ratio: 1.55 / 1;
+  max-height: 72%;
+  transform: translate(-50%, -50%);
+  container-type: size;
+}
+
+.council-seat {
+  --rx: 44cqw;
+  --ry: 36cqh;
+  --a: 0deg;
+  --seat: clamp(2.4rem, 16cqw, 4.6rem);
+  /* a=0 u dołu (bliżej kamery) → większy scale */
+  --seat-tf: translate(-50%, -50%)
+    scale(calc(0.72 + 0.36 * ((1 + cos(var(--a))) / 2)));
+  position: absolute;
+  left: calc(50% + var(--rx) * sin(var(--a)));
+  top: calc(50% + var(--ry) * cos(var(--a)));
+  width: calc(var(--seat) + 0.4rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fc-cream);
+  font: inherit;
+  font-weight: inherit;
+  text-transform: none;
+  letter-spacing: inherit;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  transform: var(--seat-tf);
+  --btn-shift: 0px;
+  box-shadow: none;
+  overflow: visible;
+  isolation: auto;
+  transition: none;
+  z-index: 4;
+  opacity: 1;
+}
+
+@supports not (left: calc(50% + 1px * sin(1deg))) {
+  .council-seat {
+    left: 50%;
+    top: 50%;
+    --seat-tf: translate(-50%, -50%) rotate(var(--a))
+      translateY(calc(var(--ry))) rotate(calc(-1 * var(--a)));
+  }
+}
+
+button.council-seat:hover:not(:disabled),
+button.council-seat:focus-visible,
+button.council-seat:active {
+  background: transparent;
+  color: var(--fc-cream);
+  letter-spacing: inherit;
+  box-shadow: none;
+  transform: var(--seat-tf);
+  animation: none;
+  outline: none;
+}
+
+button.council-seat::after {
+  content: none;
+  display: none;
+}
+
+.council-seat.selectable,
+.council-seat.tap-role {
+  cursor: pointer;
+}
+
+.council-seat-frame {
+  position: relative;
+  width: var(--seat);
+  height: var(--seat);
+  border-radius: 50%;
+  border: 2px solid var(--fc-cream);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 80%, #000);
+  background: #12141a;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.council-seat-frame .seat-avatar {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 16%;
+  background: #12141a;
+}
+
+/* lider — bursztyn */
+.council-seat.arranging .council-seat-frame {
+  border-color: var(--fc-amber);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--fc-amber) 55%, #000),
+    0 0 0 2px color-mix(in srgb, var(--fc-amber) 55%, transparent);
+}
+
+/* wybrany do wylotu — dyskretny znacznik */
+.council-seat.picked .council-seat-frame::after,
+.council-seat.on-sortie .council-seat-frame::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--fc-amber);
+  transform: translateX(-50%);
+  box-shadow: 0 0 6px var(--fc-amber);
+  z-index: 2;
+}
+
+.council-seat.seen-evil .council-seat-frame {
+  border-color: var(--evil, #d4453a);
+}
+
+.council-seat.you .council-seat-frame {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--fc-teal) 80%, #000),
+    0 0 0 2px color-mix(in srgb, var(--fc-cream) 45%, transparent);
+}
+
+/* misja: reszta przyciemniona */
+.council-scene.mode-mission .council-seat:not(.on-sortie) {
+  opacity: 0.38;
+  filter: brightness(0.7);
+}
+
+.council-seat-name {
+  max-width: calc(var(--seat) + 1rem);
+  font-size: clamp(0.5rem, 2.8cqw, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.council-seat-tag {
+  font-size: clamp(0.45rem, 2.2cqw, 0.55rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+  opacity: 0.9;
+}
+
+.council-seat-tag.evil {
+  color: var(--evil, #d4453a);
+  font-weight: 700;
+}
+
+.council-seat-tag.fly,
+.council-seat-tag.lead {
+  color: var(--fc-amber);
+}
+
+/* centrum stołu — faza */
+.council-core {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  width: min(11rem, 34cqw);
+  padding: 0.75rem 0.85rem;
+  text-align: center;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  pointer-events: none;
+  color: var(--fc-cream);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fc-ink) 55%, transparent),
+      color-mix(in srgb, var(--fc-ink) 75%, transparent)
+    );
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc-teal) 40%, transparent);
+}
+
+.council-core-kicker {
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.council-core-title {
+  font-size: clamp(0.72rem, 3.2cqw, 0.95rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  color: var(--fc-cream);
+}
+
+.council-core-meta {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--fc-amber);
+}
+
+.council-core-hint {
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* karta roli w dłoniach — tylko właściciel */
+.council-role-peek {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-50%);
+  width: min(7.5rem, 28cqw);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  --btn-shift: 0;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+button.council-role-peek:hover:not(:disabled),
+button.council-role-peek:focus-visible,
+button.council-role-peek:active {
+  background: transparent;
+  box-shadow: none;
+  transform: translateX(-50%) translateY(-4px);
+  animation: none;
+  outline: none;
+  letter-spacing: inherit;
+}
+
+button.council-role-peek::after {
+  content: none;
+  display: none;
+}
+
+.council-role-peek img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.35rem;
+  box-shadow: 0 8px 20px color-mix(in srgb, #000 55%, transparent);
+  pointer-events: none;
+}
+
+.council-role-peek .peek-label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--fc-cream);
+  opacity: 0.7;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* dock fantasy */
+.table-shell.council .table-dock {
+  border-top-color: color-mix(in srgb, var(--fc-cream) 25%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 88%, var(--fc-walnut));
+}
+
+.table-shell.council .table-dock .primary,
+.table-shell.council .table-dock .send-sortie,
+.table-shell.council .table-dock .start-submit,
+.table-shell.council .table-dock .vote.yes,
+.table-shell.council .table-dock .vote.no {
+  border: 2px solid var(--fc-cream);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--fc-teal) 35%, var(--fc-ink)),
+      var(--fc-ink)
+    );
+  color: var(--fc-cream);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 40%, #000);
+  min-height: 3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.table-shell.council .table-dock .vote.no,
+.table-shell.council .table-dock .vote.no:hover:not(:disabled) {
+  border-color: var(--evil, #d4453a);
+  color: var(--fc-cream);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--evil, #d4453a) 35%, var(--fc-ink)),
+      var(--fc-ink)
+    );
+}
+
+.table-shell.council .table-dock .vote.yes:hover:not(:disabled),
+.table-shell.council .table-dock .primary:hover:not(:disabled),
+.table-shell.council .table-dock .send-sortie:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fc-cream) 88%, var(--fc-teal));
+  color: var(--fc-ink);
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 color-mix(in srgb, var(--fc-cream) 40%, #000);
+  animation: none;
+}
+
+.table-shell.council .topbar,
+.table-shell.council .moment-strip,
+.table-shell.council .room-chip {
+  color: var(--fc-cream);
+}
+
+.table-shell.council .topbar {
+  border-bottom-color: color-mix(in srgb, var(--fc-cream) 30%, transparent);
+}
+
+.table-shell.council .mission-pip {
+  border-color: var(--fc-cream);
+  color: var(--fc-cream);
+}
+
+.table-shell.council .mission-pip.current {
+  background: var(--fc-cream);
+  color: var(--fc-ink);
+}
+
+.table-shell.council .mission-pip.ok {
+  border-color: var(--fc-teal);
+  color: var(--fc-teal);
+}
+
+.table-shell.council .mission-pip.fail {
+  border-color: var(--evil, #d4453a);
+  color: var(--evil, #d4453a);
+}
+
+/* hand card używa art roli */
+.role-hand-card .role-art {
+  width: min(10rem, 55%);
+  margin: 0 auto;
+  display: block;
+  border-radius: 0.4rem;
+}
+
+@media (max-width: 520px) {
+  .council-seats {
+    width: 98cqw;
+    top: 48%;
+    aspect-ratio: 1.35 / 1;
+  }
+
+  .council-seat {
+    --rx: 46cqw;
+    --ry: 38cqh;
+    --seat: clamp(2.2rem, 18cqw, 3.6rem);
+  }
+
+  .council-core {
+    width: min(9.5rem, 42cqw);
+    padding: 0.55rem 0.6rem;
+  }
+
+  .council-role-peek {
+    width: min(6.2rem, 32cqw);
+    bottom: 1%;
+  }
+
+  .council-stage .layer-table {
+    transform: scale(1.18);
+    object-position: center 48%;
+  }
+}
