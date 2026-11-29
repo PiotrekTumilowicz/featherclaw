@@ -674,16 +674,23 @@
   opacity: 0.8;
 }
 
-/* —— Ekran B: stół gry (viewport lock — BGA/ProAvalon: zero scroll na akcję) —— */
+/* —— Ekran B: stół gry (viewport lock + rytm odstępów) —— */
 .tablelink.table-shell {
+  --space-1: 0.4rem;
+  --space-2: 0.7rem;
+  --space-3: 1rem;
+  --space-4: 1.35rem;
+  --pad-box: 1rem 1.15rem;
+  --pad-box-sm: 0.85rem 1rem;
+
   max-width: 48rem;
   margin: 0 auto;
-  padding: 0.55rem 0.65rem 0.55rem;
+  padding: var(--space-3) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
   height: 100dvh;
   max-height: 100dvh;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 0.35rem;
+  gap: var(--space-2);
   overflow: hidden;
   box-sizing: border-box;
   position: relative;
@@ -691,17 +698,19 @@
 
 .table-chrome {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
 }
 
 .table-chrome .scoreboard {
   margin: 0;
-  padding: 0.2rem 0;
-  gap: 0.45rem;
+  padding: var(--space-1) 0;
+  gap: var(--space-2);
 }
 
 .moment-strip {
   margin: 0;
+  padding: 0.15rem 0;
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -733,15 +742,16 @@
 
 .table-dock {
   display: grid;
-  gap: 0.35rem;
-  padding-top: 0.15rem;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-1);
   border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
   min-height: 3rem;
 }
 
 .dock-row {
   display: flex;
-  gap: 0.45rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -749,20 +759,22 @@
 .dock-row .start-submit,
 .dock-row .send-sortie {
   flex: 1;
-  padding: 0.7rem 0.6rem;
+  padding: 0.85rem 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .dock-col {
   display: grid;
-  gap: 0.35rem;
+  gap: var(--space-2);
 }
 
 .dock-hint {
   margin: 0;
+  padding: 0 var(--space-2);
   font-size: 0.78rem;
   text-align: center;
+  line-height: 1.4;
 }
 
 .table-dock .vote-row {
@@ -826,13 +838,13 @@
 }
 
 .roost-seat {
-  --r: 40%;
+  --r: 47%;
   position: absolute;
   left: 50%;
   top: 50%;
   width: clamp(5rem, calc(10rem - var(--n) * 0.4rem), 8.5rem);
   margin: 0;
-  padding: 0.1rem;
+  padding: 0.25rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -840,13 +852,13 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: 0.08rem;
+  gap: 0.2rem;
   /* pozycja TYLKO tu — nie w keyframes (Safari/WebKit gubi opacity=0) */
   transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r)))
     rotate(calc(-1 * var(--a)));
   animation: seat-fade 420ms ease-out both;
   animation-delay: calc(var(--i, 0) * 55ms);
-  z-index: 2;
+  z-index: 4;
   opacity: 1;
 }
 
@@ -996,43 +1008,54 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  z-index: 3;
-  width: min(11.5rem, 42%);
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(10.5rem, 36%);
+  max-width: calc(100% - 2 * var(--space-4, 1.35rem));
   transform: translate(-50%, -50%);
   border: 2px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 88%, var(--border));
-  padding: 0.65rem 0.55rem;
+  background: color-mix(in srgb, var(--bg) 92%, var(--border));
+  padding: var(--pad-box, 1rem 1.15rem);
   display: grid;
-  gap: 0.2rem;
+  gap: 0.45rem;
   text-align: center;
+  justify-items: center;
   box-shadow: 5px 5px 0 0 var(--border);
   animation: core-pulse 2.8s steps(2, end) infinite;
 }
 
 .roost-core-kicker {
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.7;
+  line-height: 1.3;
+  padding: 0 0.15rem;
 }
 
 .roost-core-title {
-  font-size: 0.78rem;
-  line-height: 1.2;
+  font-size: 0.82rem;
+  line-height: 1.35;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  padding: 0 0.2rem;
+  max-width: 100%;
 }
 
 .roost-core-meta {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.3;
+  padding: 0.15rem 0;
 }
 
 .roost-core-hint {
-  margin-top: 0.15rem;
-  font-size: 0.62rem;
+  margin: 0;
+  padding: 0.35rem 0.5rem 0.1rem;
+  font-size: 0.64rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  line-height: 1.35;
   animation: setup-hint-blink 2.2s steps(2, end) infinite;
 }
 
@@ -1163,32 +1186,40 @@
   opacity: 0.7;
 }
 
-.roost-core-hint.dim-hint {
-  opacity: 0.55;
-  animation: none;
-}
-
 @media (max-width: 520px) {
+  .tablelink.table-shell {
+    --pad-box: 0.85rem 0.95rem;
+    padding: var(--space-2) var(--space-2)
+      max(var(--space-2), env(safe-area-inset-bottom, 0px));
+    gap: var(--space-2);
+  }
+
   .roost-core {
-    width: min(8.8rem, 48%);
-    padding: 0.45rem 0.35rem;
+    width: min(9.5rem, 40%);
+    padding: var(--pad-box);
+    gap: 0.4rem;
   }
 
   .roost-core-title {
-    font-size: 0.64rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
   }
 
-  .tablelink.table-shell {
-    padding: 0.4rem 0.45rem 0.45rem;
+  .roost-core-hint {
+    padding: 0.3rem 0.35rem 0.05rem;
   }
 
   .topbar {
     padding-right: 0;
-    padding-bottom: 0.35rem;
+    padding-bottom: var(--space-2);
   }
 
   .topbar-titles h1 {
     font-size: 0.92rem;
+  }
+
+  .table-dock {
+    padding: var(--space-2) var(--space-1) var(--space-1);
   }
 }
 
@@ -1242,9 +1273,9 @@
   overflow: auto;
   border: 2px solid var(--border);
   background: var(--bg);
-  padding: 0.85rem;
+  padding: 1.15rem 1.25rem;
   display: grid;
-  gap: 0.55rem;
+  gap: 0.75rem;
   box-shadow: 6px 6px 0 0 var(--border);
   animation: sheet-up 280ms ease-out both;
 }
@@ -1416,10 +1447,11 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-2, 0.7rem);
   border-bottom: 2px solid var(--border);
-  padding-bottom: 0.75rem;
+  padding-bottom: var(--space-2, 0.7rem);
   padding-right: 3rem;
+  margin-bottom: 0;
 }
 
 .topbar-titles h1 {

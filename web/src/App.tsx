@@ -344,11 +344,11 @@ type Game = {
 } | null
 
 const PHASE_LABEL: Record<string, string> = {
-  team_propose: 'Wybór składu wylotu',
-  team_vote: 'Głos: puszczać wylot?',
+  team_propose: 'Skład wylotu',
+  team_vote: 'Puszczać?',
   mission: 'Wylot w toku',
-  assassin: 'Assassin strzela',
-  ended: 'Koniec partii',
+  assassin: 'Assassin',
+  ended: 'Koniec',
 }
 
 const PALETTES = [
@@ -1766,8 +1766,9 @@ function App() {
                 const style = {
                   ['--a' as string]: `${angle}deg`,
                   ['--i' as string]: String(i),
+                  /* dalej od środka = oddech względem core */
                   ['--r' as string]:
-                    n <= 3 ? '32%' : n <= 5 ? '36%' : n <= 7 ? '39%' : '41%',
+                    n <= 3 ? '46%' : n <= 5 ? '47%' : n <= 7 ? '48%' : '49%',
                 }
                 const onSeat = () => {
                   if (isYou) {
@@ -1830,14 +1831,10 @@ function App() {
                   </span>
                 )}
                 {showPropose ? (
-                  <span className="roost-core-hint">Klikaj ptaki →</span>
-                ) : null}
-                {you?.role ? (
-                  <span className="roost-core-hint dim-hint">
-                    Twój awatar = rola
-                  </span>
-                ) : null}
-                {game?.phase === 'team_propose' && !amLeader && leaderId ? (
+                  <span className="roost-core-hint">Klikaj ptaki</span>
+                ) : game?.phase === 'team_propose' &&
+                  !amLeader &&
+                  leaderId ? (
                   <span className="roost-core-hint">
                     {game.players?.find((x) => x.id === leaderId)?.name ??
                       '…'}{' '}
