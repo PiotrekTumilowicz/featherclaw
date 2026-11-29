@@ -558,10 +558,11 @@ const ALL_ROLE_IDS: RoleId[] = [
   'minion',
 ]
 
+/** Zgodne z serwerem (`FC_MIN_PLAYERS` domyślnie 5) — poniżej 5 UI i tak pada na walidacji talii. */
+const MIN_PLAYERS = 5
+const MAX_PLAYERS = 10
+
 const ROLE_PRESETS: Record<number, RoleId[]> = {
-  2: ['merlin', 'assassin'],
-  3: ['merlin', 'percival', 'assassin'],
-  4: ['merlin', 'percival', 'assassin', 'morgana'],
   5: ['merlin', 'percival', 'servant', 'assassin', 'morgana'],
   6: ['merlin', 'percival', 'servant', 'dove', 'assassin', 'morgana'],
   7: [
@@ -1395,7 +1396,7 @@ function App() {
     (createCounts.assassin || 0) >= 1
 
   function setCreateMaxAndPreset(n: number) {
-    const max = Math.min(10, Math.max(2, n))
+    const max = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, n))
     setCreateMax(max)
     setCreateCounts(countsFromRoles(presetFor(max)))
   }
@@ -1879,7 +1880,10 @@ function App() {
                       setCreateMaxAndPreset(Number(e.target.value))
                     }
                   >
-                    {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
+                    {Array.from(
+                      { length: MAX_PLAYERS - MIN_PLAYERS + 1 },
+                      (_, i) => i + MIN_PLAYERS,
+                    ).map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
@@ -2810,7 +2814,10 @@ function App() {
                     })
                   }}
                 >
-                  {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
+                  {Array.from(
+                    { length: MAX_PLAYERS - MIN_PLAYERS + 1 },
+                    (_, i) => i + MIN_PLAYERS,
+                  ).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>

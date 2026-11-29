@@ -152,9 +152,20 @@ html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
 }
 
 .lobby-screen.tavern.v2-lobby .lobby-toast {
+  /* Nadpisz .game-notice.toast (absolute + left:50%) — to psuło layout lobby */
   position: relative;
+  left: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
   inset: auto;
-  max-width: min(28rem, 92vw);
+  transform: none;
+  width: min(28rem, 100%);
+  max-width: 100%;
+  align-self: center;
+  margin: 0 auto;
+  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--fc-cream, #e8e2d6) 28%, #000);
+  z-index: 5;
 }
 
 .lobby-player-chip .who-name {
