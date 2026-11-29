@@ -86,15 +86,16 @@
     }
 
     /*
-      Landscape nest w tall phone: skaluj POD WYSOKOŚĆ sceny (jak koncept),
-      lekki crop boków — gniazdo wypełnia środek, ptaki na wewnętrznym rancie.
+      Box ~62% wysokości sceny (jak koncept), szerokość telefonu.
+      object-fit:cover przycina boki landscape-assetu → owal wypełnia telefon,
+      ptaki zostają na wewnętrznym rancie W RAMCE.
     */
     .nest {
       position: relative;
-      container-type: inline-size;
-      aspect-ratio: 1402 / 1122;
-      height: min(96cqh, 100%);
-      width: calc(min(96cqh, 100%) * 1402 / 1122);
+      container-type: size;
+      width: min(100cqw, 100%);
+      height: min(62cqh, 100%);
+      max-width: 100%;
       max-height: 100%;
     }
 
@@ -103,7 +104,8 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: fill;
+      object-fit: cover;
+      object-position: center 45%;
       pointer-events: none;
       z-index: 1;
     }
@@ -115,8 +117,7 @@
 
     .bird {
       --x: 50%; --y: 40%;
-      /* ~22% szerszego nest-boxu ≈ duże hood na telefonie */
-      --seat: 22cqw;
+      --seat: 28cqw;
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
@@ -127,7 +128,7 @@
       border-radius: 0.4rem;
       transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 20cqw; }
+    .bird.is-side { --seat: 26cqw; }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
@@ -152,14 +153,14 @@
       position: absolute;
       left: var(--x); top: var(--y);
       transform: translate(-50%, 10%);
-      min-width: 8cqw;
-      max-width: 24cqw;
+      min-width: 9cqw;
+      max-width: 30cqw;
       padding: 0.26rem 0.45rem;
       border: 2px solid var(--line);
       border-radius: 0.2rem;
       background: color-mix(in srgb, var(--bg) 92%, var(--fg));
       color: var(--fg);
-      font-size: clamp(0.58rem, 2.4cqw, 0.78rem);
+      font-size: clamp(0.58rem, 3.2cqw, 0.78rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       text-transform: uppercase;
