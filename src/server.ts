@@ -466,9 +466,23 @@ const server = http.createServer((req, res) => {
         return;
       }
       // SPA fallback — nie-API ścieżki bez pliku → index.html
+      // NIE dla /assets/*: brakujący hashowany JS/CSS musi dać 404,
+      // inaczej stary klient dostaje HTML pod URL .js i trzyma zepsuty cache.
       if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        if (!pathname.startsWith("/api") && !pathname.startsWith("/ws")) {
+        const isAsset = pathname.startsWith("/assets/");
+        if (
+          !isAsset &&
+          !pathname.startsWith("/api") &&
+          !pathname.startsWith("/ws")
+        ) {
           filePath = path.join(staticRoot, "index.html");
+        } else if (isAsset) {
+          res.writeHead(404, {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+          res.end("asset not found\n");
+          return;
         }
       }
       fs.readFile(filePath, (err, data) => {

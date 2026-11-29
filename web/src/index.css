@@ -24,6 +24,18 @@
   --gb-fg: #e8e2d6;
   --gb-evil: #d4453a;
   --gb-good: #e8e2d6;
+  --asset-tint: none;
+}
+
+/* Mono PNG (gniazdo / kaptur / tabliczki) → lekkie zabarwienie CSS */
+html[data-asset-tint='amber'] {
+  --asset-tint: sepia(0.55) hue-rotate(-18deg) saturate(1.55) brightness(1.05);
+}
+html[data-asset-tint='teal'] {
+  --asset-tint: sepia(0.4) hue-rotate(140deg) saturate(1.35) brightness(1.02);
+}
+html[data-asset-tint='rose'] {
+  --asset-tint: sepia(0.45) hue-rotate(-50deg) saturate(1.45) brightness(1.04);
 }
 /* 2-kolor pastel (miększe tła / mniej „neon”) */
 [data-palette='gris'] {

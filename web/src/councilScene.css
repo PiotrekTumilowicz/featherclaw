@@ -99,7 +99,7 @@
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
   opacity: 1;
-  filter: brightness(1.18) contrast(1.05);
+  filter: var(--asset-tint, none) brightness(1.18) contrast(1.05);
   z-index: 0;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .council-scene.art-v2 .council-seat-frame .seat-avatar.public-hood {
-  filter: brightness(1.06) contrast(1.06)
+  filter: var(--asset-tint, none) brightness(1.06) contrast(1.06)
     drop-shadow(0 4px 0 rgba(0, 0, 0, 0.6))
     drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
 }

@@ -689,6 +689,15 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
+  const [assetTint, setAssetTint] = useState<'off' | 'amber' | 'teal' | 'rose'>(
+    () => {
+      const saved = localStorage.getItem('fc-asset-tint')
+      return saved === 'amber' || saved === 'teal' || saved === 'rose'
+        ? saved
+        : 'off'
+    },
+  )
+  const BUILD_STAMP = 'v2-nest-tlo-2x'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -904,6 +913,12 @@ function App() {
     document.documentElement.dataset.crt = crtOn ? 'on' : 'off'
     localStorage.setItem('fc-crt', crtOn ? 'on' : 'off')
   }, [crtOn])
+
+  useEffect(() => {
+    if (assetTint === 'off') delete document.documentElement.dataset.assetTint
+    else document.documentElement.dataset.assetTint = assetTint
+    localStorage.setItem('fc-asset-tint', assetTint)
+  }, [assetTint])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -1689,6 +1704,44 @@ function App() {
                 V2 placeholder: {V2_PLACEHOLDER_ROLES.map((r) => roleLabel(r)).join(', ')}
               </small>
             ) : null}
+            {artVariant === 'v2' ? (
+              <div
+                className="account-row"
+                role="group"
+                aria-label="Zabarwienie assetów"
+              >
+                <span className="account-row-label">Tint grafiki</span>
+                <div className="palette-swatches table-swatches">
+                  {(
+                    [
+                      ['off', 'Mono'],
+                      ['amber', 'Bursztyn'],
+                      ['teal', 'Teal'],
+                      ['rose', 'Róż'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={[
+                        'palette-swatch',
+                        'table-swatch',
+                        assetTint === id ? 'is-active' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-pressed={assetTint === id}
+                      onClick={() => setAssetTint(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <small className="account-hint">
+                  Mono PNG → CSS filter (bez nowych plików)
+                </small>
+              </div>
+            ) : null}
           </div>
           {TABLE_VARIANTS.length > 1 && (
             <div className="account-row" role="group" aria-label="Wariant stołu">
@@ -1782,6 +1835,9 @@ function App() {
             />
             <h1>FEATHERCLAW</h1>
             <p className="lobby-tagline">PTASIA RADA</p>
+            <p className="lobby-build" aria-label="Wersja buildu">
+              {BUILD_STAMP}
+            </p>
           </header>
 
           {account ? (
