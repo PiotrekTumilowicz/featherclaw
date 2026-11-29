@@ -82,7 +82,7 @@
       background: var(--bg);
       display: grid;
       place-items: center;
-      padding: 0;
+      padding: 0.35rem 0.15rem 0;
       container-type: size;
     }
 
@@ -270,16 +270,16 @@
     const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
     const NEED = 2
 
-    /* Łuk góra+boki — większe ptaki = większy rozstaw */
+    /* Łuk góra+boki — duże ptaki, wciągnięte żeby nie ucinać */
     const SEATS = [
-      { name: 'Kawka',    x: 10,   y: 68, side: true },
-      { name: 'Sroka',    x: 12,   y: 36, side: true },
-      { name: 'Sokół',    x: 26,   y: 17, side: false },
-      { name: 'Jaskółka', x: 41,   y: 11, side: false },
-      { name: 'Kruk',     x: 59,   y: 11, side: false },
-      { name: 'Gąsior',   x: 74,   y: 17, side: false },
-      { name: 'Czapla',   x: 88,   y: 36, side: true },
-      { name: 'Wróbel',   x: 90,   y: 68, side: true },
+      { name: 'Kawka',    x: 14,   y: 70, side: true },
+      { name: 'Sroka',    x: 15,   y: 38, side: true },
+      { name: 'Sokół',    x: 28,   y: 20, side: false },
+      { name: 'Jaskółka', x: 42,   y: 15, side: false },
+      { name: 'Kruk',     x: 58,   y: 15, side: false },
+      { name: 'Gąsior',   x: 72,   y: 20, side: false },
+      { name: 'Czapla',   x: 85,   y: 38, side: true },
+      { name: 'Wróbel',   x: 86,   y: 70, side: true },
     ]
 
     const picked = new Set()
