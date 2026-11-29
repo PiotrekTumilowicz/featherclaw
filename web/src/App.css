@@ -1673,7 +1673,7 @@
   border: 2px solid var(--border);
   background: var(--border);
   color: var(--bg);
-  padding: 0.65rem 0.75rem;
+  padding: 0.85rem 1rem;
   font-weight: 600;
   box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--border) 55%, transparent);
   animation: notice-in 0.35s steps(3, end);
