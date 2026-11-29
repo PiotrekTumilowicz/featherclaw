@@ -40,7 +40,6 @@
     }
     .dev button.on { background: #e8a060; color: #1a1008; }
 
-    /* TYLKO mobile — desktop celowo wyłączony */
     .phone {
       flex: 1 1 auto;
       width: min(390px, 100%);
@@ -54,25 +53,25 @@
 
     .top {
       display: grid; grid-template-columns: 2.35rem 1fr 2.35rem; align-items: center;
-      gap: 0.3rem; padding: 0.5rem 0.55rem 0.3rem; border-bottom: 2px solid var(--line);
+      gap: 0.3rem; padding: 0.45rem 0.55rem 0.25rem; border-bottom: 2px solid var(--line);
     }
-    .top h1 { margin: 0; text-align: center; font-size: 1.15rem; letter-spacing: 0.12em; font-weight: 800; }
+    .top h1 { margin: 0; text-align: center; font-size: 1.1rem; letter-spacing: 0.12em; font-weight: 800; }
     .ico {
-      width: 2.25rem; height: 2.25rem; border: 2px solid var(--line); border-radius: 0.28rem;
+      width: 2.15rem; height: 2.15rem; border: 2px solid var(--line); border-radius: 0.28rem;
       display: grid; place-items: center; font-size: 0.95rem;
     }
 
     .missions {
-      display: flex; justify-content: center; align-items: center; gap: 0.45rem;
-      padding: 0.4rem 0.35rem 0.45rem;
+      display: flex; justify-content: center; align-items: center; gap: 0.4rem;
+      padding: 0.35rem 0.35rem 0.4rem;
       border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
     }
     .missions span {
-      width: 1.4rem; height: 1.4rem; border: 2px solid var(--line); border-radius: 0.22rem;
-      display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; position: relative;
+      width: 1.35rem; height: 1.35rem; border: 2px solid var(--line); border-radius: 0.22rem;
+      display: grid; place-items: center; font-size: 0.72rem; font-weight: 800; position: relative;
     }
     .missions span + span::before {
-      content: ''; position: absolute; right: calc(100% + 2px); width: 0.4rem; height: 2px; background: var(--line);
+      content: ''; position: absolute; right: calc(100% + 2px); width: 0.35rem; height: 2px; background: var(--line);
     }
     .missions span.on { background: var(--fg); color: var(--bg); }
 
@@ -82,30 +81,30 @@
       background: var(--bg);
       display: grid;
       place-items: center;
-      padding: 0.35rem 0.15rem 0;
+      padding: 0.15rem 0;
       container-type: size;
     }
 
     /*
-      Ptaki ~26cqw ≈ 1/4 szerokości telefonu (jak koncept).
-      Nest wypełnia całą wysokość sceny — zero pustego pasa nad łukiem.
+      KLUCZ: box nest = dokładny aspect grafiki (1.25), bez letterboxa.
+      Ptaki kotwiczone % tego boxu → siedzą NA wiklinie, nie w czerni.
+      Seat ~34cqw boxu gniazda.
     */
     .nest {
       position: relative;
-      container-type: size;
-      width: 100%;
-      height: 100%;
+      container-type: inline-size;
+      aspect-ratio: 1402 / 1122;
+      width: min(100cqw, calc(100cqh * 1402 / 1122));
       max-width: 100%;
       max-height: 100%;
     }
 
     .nest-art {
       position: absolute;
-      /* gniazdo niżej i ciaśniej — głowy ptaków wystają nad rant */
-      inset: 18% 4% 6%;
-      width: auto; height: auto; max-width: 100%; max-height: 100%;
-      margin: auto; left: 0; right: 0; top: 0; bottom: 0;
-      object-fit: contain;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
       pointer-events: none;
       z-index: 1;
     }
@@ -116,29 +115,32 @@
     .labels { z-index: 4; }
 
     .bird {
-      --x: 50%; --y: 20%;
-      --seat: 26cqw;
+      --x: 50%; --y: 40%;
+      --seat: 34cqw;
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
-      transform: translate(-50%, -88%);
+      /* kotwica na rancie → tułów na wiklinie */
+      transform: translate(-50%, -70%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
-      border-radius: 0.35rem;
-      transition: filter 0.12s ease, transform 0.12s ease, outline-color 0.12s ease;
+      border-radius: 0.4rem;
+      transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 24cqw; }
+    .bird.is-side { --seat: 32cqw; }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
+      filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--bg) 70%, transparent));
     }
 
-    /* Wybór BEZ checkboxa: jasna obwódka + lekki „podniesiony” stan */
+    /* Wybór: podniesienie + jasna obwódka + inverted name — ZERO checkboxa */
     .bird.picked {
-      filter: brightness(1.12);
+      filter: brightness(1.15);
       outline: 3px solid var(--fg);
-      outline-offset: 3px;
-      transform: translate(-50%, -90%) scale(1.04);
+      outline-offset: 2px;
+      transform: translate(-50%, -74%) scale(1.05);
+      z-index: 30 !important;
     }
     .bird:focus-visible {
       outline: 3px solid var(--fg);
@@ -146,18 +148,18 @@
     }
 
     .name {
-      --x: 50%; --y: 20%;
+      --x: 50%; --y: 40%;
       position: absolute;
       left: var(--x); top: var(--y);
-      transform: translate(-50%, 4%);
-      min-width: 7cqw;
-      max-width: 28cqw;
-      padding: 0.22rem 0.4rem;
+      transform: translate(-50%, 10%);
+      min-width: 10cqw;
+      max-width: 36cqw;
+      padding: 0.26rem 0.45rem;
       border: 2px solid var(--line);
       border-radius: 0.2rem;
       background: color-mix(in srgb, var(--bg) 92%, var(--fg));
       color: var(--fg);
-      font-size: clamp(0.58rem, 3.4cqw, 0.78rem);
+      font-size: clamp(0.62rem, 3.8cqw, 0.85rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       text-transform: uppercase;
@@ -179,48 +181,48 @@
 
     .status {
       position: absolute; z-index: 5;
-      left: 50%; top: 52%; transform: translate(-50%, -50%);
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
       text-align: center; font-weight: 900; letter-spacing: 0.08em;
       text-transform: uppercase;
-      font-size: clamp(0.82rem, 4.6cqw, 1.1rem);
+      font-size: clamp(0.88rem, 5cqw, 1.2rem);
       color: var(--ink);
       background: color-mix(in srgb, var(--fg) 88%, transparent);
       border: 2px solid var(--line);
-      padding: 0.4rem 0.6rem 0.45rem;
-      min-width: 34cqw;
+      padding: 0.45rem 0.7rem 0.5rem;
+      min-width: 36cqw;
     }
     .status small {
-      display: block; margin-top: 0.22rem;
+      display: block; margin-top: 0.25rem;
       font-size: 0.55em; letter-spacing: 0.06em; opacity: 0.85; font-weight: 700;
     }
 
     .role {
-      margin: 0.28rem 0.55rem 0.22rem;
-      padding: 0.55rem 0.7rem;
+      margin: 0.22rem 0.5rem 0.18rem;
+      padding: 0.5rem 0.65rem;
       border: 2px solid var(--line);
       border-radius: 0.4rem;
       background: var(--panel);
-      display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: center;
+      display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center;
     }
     .role .mark {
-      width: 1.45rem; height: 1.45rem; border: 2px solid var(--line);
-      display: grid; place-items: center; font-size: 0.85rem;
+      width: 1.4rem; height: 1.4rem; border: 2px solid var(--line);
+      display: grid; place-items: center; font-size: 0.8rem;
     }
-    .role h2 { margin: 0; font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .role h2 { margin: 0; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
     .role p {
-      margin: 0.18rem 0 0; font-size: 0.58rem; letter-spacing: 0.03em;
+      margin: 0.15rem 0 0; font-size: 0.55rem; letter-spacing: 0.03em;
       text-transform: uppercase; color: var(--muted); line-height: 1.3;
     }
 
     .action {
-      margin: 0 0.55rem 0.55rem;
-      width: calc(100% - 1.1rem);
-      min-height: 3rem;
+      margin: 0 0.5rem 0.5rem;
+      width: calc(100% - 1rem);
+      min-height: 2.85rem;
       border: 3px solid var(--line);
       border-radius: 0.4rem;
       background: var(--panel);
       color: var(--fg);
-      font: inherit; font-size: 1.15rem; font-weight: 900;
+      font: inherit; font-size: 1.1rem; font-weight: 900;
       letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
     }
     .action:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -229,7 +231,7 @@
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>mobile only · większe ptaki · wybór bez checkboxa</span>
+    <span>ptaki NA rancie · większe · bez checkboxa</span>
     <button type="button" id="dark" class="on">Ciemny</button>
     <button type="button" id="light">Jasny</button>
   </div>
@@ -270,16 +272,19 @@
     const HOOD = '/nest-v2-preview-assets/ukryty-gracz.png'
     const NEED = 2
 
-    /* Łuk góra+boki — duże ptaki, wciągnięte żeby nie ucinać */
+    /*
+      Kotwice NA grubym rancie owalu gniazdo-v2-referencja
+      (4 góra + 2 lewo + 2 prawo). % względem boxu = grafika 1:1.
+    */
     const SEATS = [
-      { name: 'Kawka',    x: 14,   y: 70, side: true },
-      { name: 'Sroka',    x: 15,   y: 38, side: true },
-      { name: 'Sokół',    x: 28,   y: 20, side: false },
-      { name: 'Jaskółka', x: 42,   y: 15, side: false },
-      { name: 'Kruk',     x: 58,   y: 15, side: false },
-      { name: 'Gąsior',   x: 72,   y: 20, side: false },
-      { name: 'Czapla',   x: 85,   y: 38, side: true },
-      { name: 'Wróbel',   x: 86,   y: 70, side: true },
+      { name: 'Kawka',    x: 14, y: 70, side: true },
+      { name: 'Sroka',    x: 13, y: 40, side: true },
+      { name: 'Sokół',    x: 28, y: 22, side: false },
+      { name: 'Jaskółka', x: 42, y: 14, side: false },
+      { name: 'Kruk',     x: 58, y: 14, side: false },
+      { name: 'Gąsior',   x: 72, y: 22, side: false },
+      { name: 'Czapla',   x: 87, y: 40, side: true },
+      { name: 'Wróbel',   x: 86, y: 70, side: true },
     ]
 
     const picked = new Set()
