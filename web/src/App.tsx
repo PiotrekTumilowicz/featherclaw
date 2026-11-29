@@ -491,8 +491,8 @@ const PALETTES = [
 
 type PaletteId = (typeof PALETTES)[number]['id']
 const ART_VARIANTS = [
-  { id: 'v1', label: 'Classic' },
   { id: 'v2', label: 'Mono V2' },
+  { id: 'v1', label: 'Classic' },
 ] as const
 type ArtVariant = (typeof ART_VARIANTS)[number]['id']
 const TABLE_VARIANTS = [
@@ -678,10 +678,16 @@ function App() {
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
   })
   const [artVariant, setArtVariant] = useState<ArtVariant>(() => {
+    /* Jednorazowo: scena V2 (las + kaptury) jako domyślna zamiast Classic. */
+    if (!localStorage.getItem('fc-art-v2-default')) {
+      localStorage.setItem('fc-art-v2-default', '1')
+      localStorage.setItem('fc-art-variant', 'v2')
+      return 'v2'
+    }
     const saved = localStorage.getItem('fc-art-variant')?.toLowerCase()
     return saved && ART_VARIANTS.some((v) => v.id === saved)
       ? (saved as ArtVariant)
-      : 'v1'
+      : 'v2'
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
