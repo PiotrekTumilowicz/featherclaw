@@ -3,7 +3,315 @@ import './App.css'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
-type VisionRow = { name: string; appearsAs: string }
+type VisionRow = { id?: string; name: string; appearsAs: string }
+
+/** Opisy wizji Avalon — pod nickiem na awatarze. */
+const VISION_HINT: Record<string, string> = {
+  evil: 'cień / zły',
+  merlin_or_morgana: 'Puchacz lub Sroka',
+}
+
+/** Ptasi skin Avalon — nazwa w grze + kim jest w zasadach. */
+const ROLE_META: Record<
+  string,
+  { bird: string; avalon: string; team: 'good' | 'evil'; blurb: string }
+> = {
+  merlin: {
+    bird: 'Puchacz',
+    avalon: 'Merlin',
+    team: 'good',
+    blurb: 'Widzi cienie (evil), oprócz Kani (Mordred).',
+  },
+  percival: {
+    bird: 'Sokół',
+    avalon: 'Percival',
+    team: 'good',
+    blurb: 'Widzi Puchacza i Srokę — nie wie, kto jest kim.',
+  },
+  servant: {
+    bird: 'Wróbel',
+    avalon: 'Sługa',
+    team: 'good',
+    blurb: 'Brak wizji — ufaj stadu.',
+  },
+  dove: {
+    bird: 'Gołąb',
+    avalon: 'Sługa',
+    team: 'good',
+    blurb: 'Brak wizji — ufaj stadu (jak Wróbel).',
+  },
+  tit: {
+    bird: 'Sikorka',
+    avalon: 'Sługa',
+    team: 'good',
+    blurb: 'Brak wizji — ufaj stadu (jak Wróbel).',
+  },
+  swallow: {
+    bird: 'Jaskółka',
+    avalon: 'Sługa',
+    team: 'good',
+    blurb: 'Brak wizji — ufaj stadu (jak Wróbel).',
+  },
+  assassin: {
+    bird: 'Kruk',
+    avalon: 'Assassin',
+    team: 'evil',
+    blurb: 'Widzi złą zgraję (bez Dudka). Na końcu strzela do Puchacza.',
+  },
+  morgana: {
+    bird: 'Sroka',
+    avalon: 'Morgana',
+    team: 'evil',
+    blurb: 'Dla Sokoła wygląda jak Puchacz. Widzi złą zgraję (bez Dudka).',
+  },
+  mordred: {
+    bird: 'Kania',
+    avalon: 'Mordred',
+    team: 'evil',
+    blurb: 'Niewidoczna dla Puchacza. Widzi złą zgraję (bez Dudka).',
+  },
+  oberon: {
+    bird: 'Dudek',
+    avalon: 'Oberon',
+    team: 'evil',
+    blurb: 'Samotnik — nie widzi nikogo i zgraja go nie widzi.',
+  },
+  minion: {
+    bird: 'Kawka',
+    avalon: 'Sługus',
+    team: 'evil',
+    blurb: 'Widzi złą zgraję (bez Dudka).',
+  },
+}
+
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_META).map(([id, m]) => [id, m.bird]),
+)
+
+const ROLE_VISION_BLURB: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_META).map(([id, m]) => [id, m.blurb]),
+)
+
+const GOOD_ROLES = [
+  'merlin',
+  'percival',
+  'servant',
+  'dove',
+  'tit',
+  'swallow',
+] as const
+const EVIL_ROLES = [
+  'assassin',
+  'morgana',
+  'mordred',
+  'oberon',
+  'minion',
+] as const
+
+function roleLabel(role: string): string {
+  const m = ROLE_META[role]
+  return m ? m.bird : (ROLE_LABEL[role] ?? role)
+}
+
+function roleAvalon(role: string): string {
+  return ROLE_META[role]?.avalon ?? role
+}
+
+function visionHint(appearsAs: string): string {
+  return VISION_HINT[appearsAs] ?? appearsAs
+}
+
+/** Pixel-ptak roli (setup / panel roli) — good=jasny, evil=czerwony. */
+function BirdPixel({
+  role,
+  size = 16,
+}: {
+  role: string
+  size?: number
+}) {
+  const team = ROLE_META[role]?.team ?? 'good'
+  const paths: Record<string, string> = {
+    merlin:
+      'M2,12h3v1H2zm3-1h2v1H5zm2-1h4v1H7zm4,0h1v3h-1zm-7,3h7v1H6zm1,1h5v1H7z M7,3h1v1H7zm1,1h3v3H8zm3-1h1v1h-1z M9,5h1v1H9z',
+    percival:
+      'M3,11h8v2H3zm1-2h6v2H4zm2-3h3v3H6zm-1,1h1v1H5zm5,0h1v1h-1z M8,2h3v2H8zm2,2h1v1h-1z',
+    servant:
+      'M4,12h7v1H4zm1-2h5v2H5zm1-1h3v1H6zm1,4h2v1H7z M7,5h2v3H7zm0-1h2v1H7z',
+    dove: 'M3,12h8v1H3zm1-2h6v2H4zm1-1h4v1H5zm2-2h2v2H7z M6,4h3v2H6z',
+    tit: 'M4,12h7v1H4zm1-2h5v2H5zm1-2h3v2H6zm0,5h1v1H6zm4,0h1v1h-1z M8,3h3v2H8z',
+    swallow:
+      'M2,12h9v1H2zm2-2h6v2H4zm7-3h2v4h-2z M6,4h4v2H6zm1-2h2v2H7z',
+    assassin:
+      'M2,11h9v2H2zm1-2h7v2H3zm8-2h2v5h-2z M8,2h4v3H8zm3-1h1v1h-1z M10,4h1v1h-1z',
+    morgana:
+      'M3,11h8v2H3zm1-2h6v2H4zm1-2h4v2H5zm4-2h3v3h-3z M7,3h1v1H7zm5,0h1v1h-1z',
+    mordred:
+      'M3,12h8v1H3zm1-2h6v2H4zm0-2h6v2H4z M5,3h3v3H5zm4,0h3v2H9z',
+    oberon:
+      'M4,12h7v1H4zm1-2h5v2H5zm1-1h3v1H6zm3-3h3v4H10z M7,4h2v2H7z',
+    minion:
+      'M4,12h7v1H4zm1-2h5v2H5zm1-1h4v1H6z M7,4h2v3H7zm2,1h1v1H9z',
+  }
+  const d = paths[role] ?? paths.servant!
+  return (
+    <svg
+      className={`bird-pixel ${team}`}
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      aria-hidden
+    >
+      <rect width="16" height="16" className="bird-pixel-bg" />
+      <path d={d} className="bird-pixel-fg" />
+    </svg>
+  )
+}
+
+/** Avatar przy stole — kosmetyczny ptak z id/nicka (NIE ujawnia roli). */
+const SEAT_BIRD_PATHS = [
+  'M4,12h8v1H4zm1-2h6v2H5zm1-1h4v1H6z M7,5h2v3H7zm0-1h2v1H7z',
+  'M3,12h8v1H3zm1-2h6v2H4zm7-2h2v4H10z M7,4h3v2H7z',
+  'M4,12h7v1H4zm1-2h5v2H5zm0-2h5v2H5z M6,3h2v2H6zm3,0h2v1H9z',
+  'M3,11h8v2H3zm1-2h6v2H4zm2-3h3v3H6z M8,2h3v2H8z',
+  'M4,12h7v1H4zm1-2h5v2H5zm1-1h3v1H6zm2-3h3v3H9z M6,4h2v2H6z',
+  'M2,12h9v1H2zm2-2h6v2H4zm1-2h4v2H5z M7,3h2v2H7zm2,0h2v1H9z',
+]
+
+function seatBirdIndex(seed: string): number {
+  let h = 0
+  for (let i = 0; i < seed.length; i++) h = (h + seed.charCodeAt(i) * (i + 3)) % 997
+  return h % SEAT_BIRD_PATHS.length
+}
+
+function SeatAvatar({
+  seed,
+  tint,
+  size = 28,
+}: {
+  seed: string
+  /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
+  tint?: 'evil' | 'mystery' | 'you' | null
+  size?: number
+}) {
+  const d = SEAT_BIRD_PATHS[seatBirdIndex(seed)]!
+  return (
+    <svg
+      className={['seat-avatar', tint ? `tint-${tint}` : '']
+        .filter(Boolean)
+        .join(' ')}
+      viewBox="0 0 16 16"
+      width={size}
+      height={size}
+      aria-hidden
+    >
+      <rect width="16" height="16" className="seat-avatar-bg" />
+      <path d={d} className="seat-avatar-fg" />
+    </svg>
+  )
+}
+
+function RoleSetupRow({
+  role,
+  count,
+  onMinus,
+  onPlus,
+  minusDisabled,
+  plusDisabled,
+}: {
+  role: string
+  count: number
+  onMinus: () => void
+  onPlus: () => void
+  minusDisabled?: boolean
+  plusDisabled?: boolean
+}) {
+  const meta = ROLE_META[role]
+  return (
+    <li className={`role-setup-row team-${meta?.team ?? 'good'}`}>
+      <span className="role-setup-id">
+        <BirdPixel role={role} />
+        <span className="role-setup-text">
+          <strong>{roleLabel(role)}</strong>
+          <small>{roleAvalon(role)}</small>
+        </span>
+      </span>
+      <div className="role-setup-controls">
+        <button type="button" onClick={onMinus} disabled={minusDisabled}>
+          −
+        </button>
+        <strong>{count}</strong>
+        <button type="button" onClick={onPlus} disabled={plusDisabled}>
+          +
+        </button>
+      </div>
+    </li>
+  )
+}
+
+type RoleId =
+  | 'merlin'
+  | 'percival'
+  | 'servant'
+  | 'dove'
+  | 'tit'
+  | 'swallow'
+  | 'assassin'
+  | 'morgana'
+  | 'mordred'
+  | 'oberon'
+  | 'minion'
+
+function RoleSetupGrouped({
+  counts,
+  onMinus,
+  onPlus,
+  canMinus,
+  canPlus,
+}: {
+  counts: Record<string, number>
+  onMinus: (role: RoleId) => void
+  onPlus: (role: RoleId) => void
+  canMinus: (role: RoleId) => boolean
+  canPlus: (role: RoleId) => boolean
+}) {
+  return (
+    <div className="role-setup-groups">
+      <div className="role-team good">
+        <h4>Stado (good)</h4>
+        <ul className="role-setup">
+          {GOOD_ROLES.map((r) => (
+            <RoleSetupRow
+              key={r}
+              role={r}
+              count={counts[r] || 0}
+              onMinus={() => onMinus(r)}
+              onPlus={() => onPlus(r)}
+              minusDisabled={!canMinus(r)}
+              plusDisabled={!canPlus(r)}
+            />
+          ))}
+        </ul>
+      </div>
+      <div className="role-team evil">
+        <h4>Cienie (evil)</h4>
+        <ul className="role-setup">
+          {EVIL_ROLES.map((r) => (
+            <RoleSetupRow
+              key={r}
+              role={r}
+              count={counts[r] || 0}
+              onMinus={() => onMinus(r)}
+              onPlus={() => onPlus(r)}
+              minusDisabled={!canMinus(r)}
+              plusDisabled={!canPlus(r)}
+            />
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
 type You = {
   id: string
   name: string
@@ -11,7 +319,9 @@ type You = {
   team?: string
   vision?: VisionRow[]
   missionVote?: 'success' | 'fail'
+  isHost?: boolean
 }
+type GameLogEntry = { t: number; text: string }
 type Game = {
   phase?: string
   players?: Player[]
@@ -20,15 +330,30 @@ type Game = {
   missionNeed?: number
   proposedTeam?: string[]
   teamVotes?: Record<string, 'approve' | 'reject'>
+  missionResults?: Array<'success' | 'fail' | null>
+  rejectStreak?: number
   winner?: string | null
+  log?: GameLogEntry[]
 } | null
 
+const PHASE_LABEL: Record<string, string> = {
+  team_propose: 'Wybór składu wylotu',
+  team_vote: 'Głos: puszczać wylot?',
+  mission: 'Wylot w toku',
+  assassin: 'Assassin strzela',
+  ended: 'Koniec partii',
+}
+
 const PALETTES = [
+  { id: 'roost', label: 'Roost' },
+  { id: 'gris', label: 'Gris' },
   { id: 'gameboy', label: 'Game Boy' },
+  { id: 'c64', label: 'C64' },
+  { id: 'pwc-light', label: 'PWC Light' },
+  { id: 'pwc-dark', label: 'PWC Dark' },
   { id: 'starboard', label: 'Starboard' },
   { id: 'goop', label: 'Goop' },
   { id: 'urine', label: 'Urine' },
-  { id: 'gris', label: 'Gris' },
   { id: 'grape', label: 'Grape' },
   { id: 'coffee', label: 'Coffee' },
   { id: 'chewed', label: 'Chewed Gum' },
@@ -36,22 +361,306 @@ const PALETTES = [
 ] as const
 
 type PaletteId = (typeof PALETTES)[number]['id']
+type LobbyRoom = {
+  id: string
+  players: number
+  maxPlayers?: number
+  hostName: string
+  open: boolean
+  seatNames?: string[]
+  roles?: RoleId[]
+}
+
+const ALL_ROLE_IDS: RoleId[] = [
+  'merlin',
+  'percival',
+  'servant',
+  'dove',
+  'tit',
+  'swallow',
+  'assassin',
+  'morgana',
+  'mordred',
+  'oberon',
+  'minion',
+]
+
+const ROLE_PRESETS: Record<number, RoleId[]> = {
+  2: ['merlin', 'assassin'],
+  3: ['merlin', 'percival', 'assassin'],
+  4: ['merlin', 'percival', 'assassin', 'morgana'],
+  5: ['merlin', 'percival', 'servant', 'assassin', 'morgana'],
+  6: ['merlin', 'percival', 'servant', 'dove', 'assassin', 'morgana'],
+  7: [
+    'merlin',
+    'percival',
+    'servant',
+    'dove',
+    'assassin',
+    'morgana',
+    'oberon',
+  ],
+  8: [
+    'merlin',
+    'percival',
+    'servant',
+    'dove',
+    'tit',
+    'assassin',
+    'morgana',
+    'mordred',
+  ],
+  9: [
+    'merlin',
+    'percival',
+    'servant',
+    'dove',
+    'tit',
+    'swallow',
+    'assassin',
+    'morgana',
+    'mordred',
+  ],
+  10: [
+    'merlin',
+    'percival',
+    'servant',
+    'dove',
+    'tit',
+    'swallow',
+    'assassin',
+    'morgana',
+    'mordred',
+    'oberon',
+  ],
+}
+
+function emptyRoleCounts(): Record<RoleId, number> {
+  return Object.fromEntries(ALL_ROLE_IDS.map((r) => [r, 0])) as Record<
+    RoleId,
+    number
+  >
+}
+
+function countsFromRoles(roles: RoleId[]): Record<RoleId, number> {
+  const c = emptyRoleCounts()
+  for (const r of roles) c[r] += 1
+  return c
+}
+
+function rolesFromCounts(counts: Record<RoleId, number>): RoleId[] {
+  const deck: RoleId[] = []
+  for (const r of ALL_ROLE_IDS) {
+    for (let i = 0; i < (counts[r] || 0); i++) deck.push(r)
+  }
+  return deck
+}
+
+function presetFor(n: number): RoleId[] {
+  return [...(ROLE_PRESETS[n] ?? ROLE_PRESETS[5]!)]
+}
+type LocalStats = {
+  roomsCreated: number
+  roomsJoined: number
+  gamesPlayed: number
+  wins: number
+}
+
+const EMPTY_STATS: LocalStats = {
+  roomsCreated: 0,
+  roomsJoined: 0,
+  gamesPlayed: 0,
+  wins: 0,
+}
+
+function loadStats(): LocalStats {
+  try {
+    const raw = localStorage.getItem('fc-stats')
+    if (!raw) return { ...EMPTY_STATS }
+    const parsed = JSON.parse(raw) as Partial<LocalStats>
+    return {
+      roomsCreated: Number(parsed.roomsCreated) || 0,
+      roomsJoined: Number(parsed.roomsJoined) || 0,
+      gamesPlayed: Number(parsed.gamesPlayed) || 0,
+      wins: Number(parsed.wins) || 0,
+    }
+  } catch {
+    return { ...EMPTY_STATS }
+  }
+}
 
 function App() {
   const [status, setStatus] = useState<WsStatus>('connecting')
   const [name, setName] = useState('Ala')
   const [roomId, setRoomId] = useState('')
   const [players, setPlayers] = useState<Player[]>([])
-  const [phase, setPhase] = useState('—')
-  const [canStart, setCanStart] = useState(false)
+  const [inRoom, setInRoom] = useState(false)
   const [you, setYou] = useState<You | null>(null)
   const [game, setGame] = useState<Game>(null)
   const [picked, setPicked] = useState<string[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const [gameLog, setGameLog] = useState<GameLogEntry[]>([])
+  const [logOpen, setLogOpen] = useState(false)
+  const [lobbyRooms, setLobbyRooms] = useState<LobbyRoom[]>([])
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [token, setToken] = useState<string | null>(() =>
+    localStorage.getItem('fc-token'),
+  )
+  const [account, setAccount] = useState<string | null>(null)
+  const [authName, setAuthName] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
+  const [crtOn, setCrtOn] = useState(() => {
+    const saved = localStorage.getItem('fc-crt')
+    return saved !== 'off'
+  })
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
-    return saved && PALETTES.some((p) => p.id === saved) ? saved : 'gameboy'
+    return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
   })
+  const [stats, setStats] = useState<LocalStats>(() => loadStats())
+  const [statsOpen, setStatsOpen] = useState(false)
+  const [confirmCreate, setConfirmCreate] = useState(false)
+  const [createMax, setCreateMax] = useState(5)
+  const [createCounts, setCreateCounts] = useState<Record<RoleId, number>>(
+    () => countsFromRoles(presetFor(5)),
+  )
+  const [roomMax, setRoomMax] = useState<number | null>(null)
+  const [roomRoles, setRoomRoles] = useState<RoleId[]>([])
+  const [deckEditOpen, setDeckEditOpen] = useState(false)
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string
+    body: string
+    okLabel?: string
+    onOk: () => void
+  } | null>(null)
+  const [manualJoinOpen, setManualJoinOpen] = useState(false)
+  const [lastRoomId, setLastRoomId] = useState('')
+  const [hostId, setHostId] = useState<string | null>(null)
+  const [roleOpen, setRoleOpen] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const joinIntentRef = useRef<'create' | 'join' | null>(null)
+  const countedEndRef = useRef<string | null>(null)
+  const prevPhaseRef = useRef<string | null>(null)
+  const prevResultsRef = useRef<Array<'success' | 'fail' | null> | null>(
+    null,
+  )
+  const tokenRef = useRef<string | null>(token)
+  tokenRef.current = token
+
+  function persistToken(next: string | null) {
+    tokenRef.current = next
+    setToken(next)
+    if (next) localStorage.setItem('fc-token', next)
+    else localStorage.removeItem('fc-token')
+  }
+
+  async function api(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+    const headers = new Headers(init.headers)
+    if (!headers.has('Content-Type') && init.body) {
+      headers.set('Content-Type', 'application/json')
+    }
+    const t = tokenRef.current
+    if (t) headers.set('Authorization', `Bearer ${t}`)
+    const res = await fetch(path, { ...init, headers })
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
+    return { ok: res.ok, status: res.status, data }
+  }
+
+  function applyUserPayload(user: {
+    name: string
+    isAdmin?: boolean
+    stats?: LocalStats
+  }) {
+    setAccount(user.name)
+    setName(user.name)
+    setIsAdmin(!!user.isAdmin || user.name.toLowerCase() === 'admin')
+    if (user.stats) {
+      setStats(user.stats)
+      localStorage.setItem('fc-stats', JSON.stringify(user.stats))
+    }
+  }
+
+  function bumpStats(patch: Partial<LocalStats>) {
+    setStats((prev) => {
+      const next = {
+        roomsCreated: prev.roomsCreated + (patch.roomsCreated ?? 0),
+        roomsJoined: prev.roomsJoined + (patch.roomsJoined ?? 0),
+        gamesPlayed: prev.gamesPlayed + (patch.gamesPlayed ?? 0),
+        wins: prev.wins + (patch.wins ?? 0),
+      }
+      localStorage.setItem('fc-stats', JSON.stringify(next))
+      return next
+    })
+    if (tokenRef.current) {
+      void api('/api/stats/bump', {
+        method: 'POST',
+        body: JSON.stringify(patch),
+      }).then((res) => {
+        const user = res.data.user as
+          | { name: string; stats?: LocalStats }
+          | undefined
+        if (res.ok && user?.stats) {
+          setStats(user.stats)
+          localStorage.setItem('fc-stats', JSON.stringify(user.stats))
+        }
+      })
+    }
+  }
+
+  function resetStats() {
+    countedEndRef.current = null
+    if (tokenRef.current) {
+      void api('/api/stats/reset', { method: 'POST' }).then((res) => {
+        const user = res.data.user as
+          | { name: string; stats?: LocalStats }
+          | undefined
+        if (res.ok && user?.stats) {
+          setStats(user.stats)
+          localStorage.setItem('fc-stats', JSON.stringify(user.stats))
+        }
+      })
+      return
+    }
+    localStorage.setItem('fc-stats', JSON.stringify(EMPTY_STATS))
+    setStats({ ...EMPTY_STATS })
+  }
+
+  useEffect(() => {
+    if (!token) {
+      setAccount(null)
+      setIsAdmin(false)
+      return
+    }
+    let cancelled = false
+    void api('/api/me').then((res) => {
+      if (cancelled) return
+      if (!res.ok) {
+        persistToken(null)
+        setAccount(null)
+        setIsAdmin(false)
+        return
+      }
+      const user = res.data.user as
+        | { name: string; isAdmin?: boolean; stats?: LocalStats }
+        | undefined
+      if (user) applyUserPayload(user)
+    })
+    // podepnij token do już otwartego WS (login po connect)
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'auth', token }))
+    }
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tylko przy starcie / zmianie tokenu
+  }, [token])
 
   useEffect(() => {
     document.documentElement.dataset.palette = palette
@@ -59,54 +668,251 @@ function App() {
   }, [palette])
 
   useEffect(() => {
-    const ws = new WebSocket('ws://localhost:3000')
-    wsRef.current = ws
+    document.documentElement.dataset.crt = crtOn ? 'on' : 'off'
+    localStorage.setItem('fc-crt', crtOn ? 'on' : 'off')
+  }, [crtOn])
 
-    ws.onopen = () => setStatus('connected')
-    ws.onclose = () => {
-      // Strict Mode: stary socket nie może wyzerować nowego refa
-      if (wsRef.current !== ws) return
-      setStatus('closed')
-      wsRef.current = null
+  useEffect(() => {
+    if (!menuOpen) return
+    function onDocClick(e: MouseEvent) {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false)
     }
-    ws.onerror = () => setStatus('error')
+    document.addEventListener('mousedown', onDocClick)
+    return () => document.removeEventListener('mousedown', onDocClick)
+  }, [menuOpen])
 
-    ws.onmessage = (e) => {
-      const msg = JSON.parse(e.data as string) as {
-        type: string
-        roomId?: string
-        players?: Player[]
-        game?: Game
-        you?: You
-        message?: string
+  useEffect(() => {
+    let cancelled = false
+    let retryTimer: number | undefined
+    let startTimer: number | undefined
+    let socket: WebSocket | null = null
+    let attempt = 0
+
+    function detach(ws: WebSocket | null) {
+      if (!ws) return
+      if (wsRef.current === ws) wsRef.current = null
+      ws.onmessage = null
+      ws.onerror = null
+      ws.onclose = null
+      // close() w stanie CONNECTING = błąd w konsoli (Strict Mode / HMR).
+      // Jak jeszcze łączy — zamknij dopiero po open.
+      if (ws.readyState === WebSocket.CONNECTING) {
+        ws.onopen = () => {
+          try {
+            ws.close()
+          } catch {
+            /* ignore */
+          }
+        }
+        return
       }
-
-      if (msg.type === 'joined' && msg.roomId) {
-        setRoomId(msg.roomId)
-        setCanStart(true)
-      }
-
-      if (msg.type === 'state' || msg.type === 'joined') {
-        const g = msg.game ?? null
-        setGame(g)
-        if (msg.you) setYou(msg.you)
-
-        const list = msg.players ?? g?.players ?? []
-        setPlayers(list)
-        setPhase(g?.phase ? `faza: ${g.phase}` : 'lobby (czekamy na start)')
-        if (msg.type === 'state') setCanStart(true)
-
-        if (g?.phase !== 'team_propose') setPicked([])
-      }
-
-      if (msg.type === 'error') {
-        console.warn('server error', msg.message ?? msg)
+      ws.onopen = null
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.close()
+        } catch {
+          /* ignore */
+        }
       }
     }
+
+    function scheduleReconnect() {
+      if (cancelled) return
+      attempt += 1
+      setStatus('connecting')
+      // wolniej gdy serwer leży — mniej spamu w konsoli
+      const delay = Math.min(15000, 1000 * 2 ** Math.min(attempt, 4))
+      retryTimer = window.setTimeout(connect, delay)
+    }
+
+    function connect() {
+      if (cancelled) return
+      detach(socket)
+      socket = null
+      setStatus('connecting')
+
+      const ws = new WebSocket('ws://localhost:3000')
+      socket = ws
+      wsRef.current = ws
+
+      ws.onopen = () => {
+        if (cancelled || wsRef.current !== ws) return
+        attempt = 0
+        setStatus('connected')
+        const t = tokenRef.current
+        if (t) {
+          ws.send(JSON.stringify({ type: 'auth', token: t }))
+        }
+      }
+
+      ws.onclose = () => {
+        if (wsRef.current === ws) wsRef.current = null
+        socket = null
+        if (cancelled) {
+          setStatus('closed')
+          return
+        }
+        scheduleReconnect()
+      }
+
+      ws.onerror = () => {
+        // przeglądarka i tak loguje failed WS; nie dokładamy setState
+      }
+
+      ws.onmessage = (e) => {
+        if (cancelled || wsRef.current !== ws) return
+        const msg = JSON.parse(e.data as string) as {
+          type: string
+          roomId?: string
+          hostId?: string
+          players?: Player[]
+          game?: Game
+          you?: You
+          log?: GameLogEntry[]
+          maxPlayers?: number
+          roles?: RoleId[]
+          message?: string
+          rooms?: LobbyRoom[]
+          reason?: string
+          ok?: boolean
+          isAdmin?: boolean
+          name?: string
+        }
+
+        if (msg.type === 'auth_ok') {
+          if (msg.ok === false) {
+            /* token nieważny dla WS — UI konta i tak z /api/me */
+          } else if (typeof msg.isAdmin === 'boolean') {
+            setIsAdmin(msg.isAdmin)
+          }
+        }
+
+        if (msg.type === 'rooms' && msg.rooms) {
+          setLobbyRooms(msg.rooms)
+        }
+
+        if (msg.type === 'left') {
+          setInRoom(false)
+          setGame(null)
+          setYou(null)
+          setPlayers([])
+          setPicked([])
+          setHostId(null)
+          if (msg.roomId) {
+            setLastRoomId(msg.roomId)
+            setRoomId(msg.roomId)
+          }
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({ type: 'list_rooms' }))
+          }
+        }
+
+        if (msg.type === 'joined' && msg.roomId) {
+          setRoomId(msg.roomId)
+          setLastRoomId(msg.roomId)
+          setInRoom(true)
+          setConfirmCreate(false)
+          if (msg.hostId) setHostId(msg.hostId)
+          if (joinIntentRef.current === 'create') bumpStats({ roomsCreated: 1 })
+          if (joinIntentRef.current === 'join') bumpStats({ roomsJoined: 1 })
+          joinIntentRef.current = null
+        }
+
+        if (msg.type === 'state' || msg.type === 'joined') {
+          const g = msg.game ?? null
+          setGame(g)
+          if (msg.you) setYou(msg.you)
+          if (msg.hostId) setHostId(msg.hostId)
+          const log =
+            (msg.log as GameLogEntry[] | undefined) ??
+            (g?.log as GameLogEntry[] | undefined) ??
+            []
+          setGameLog(log)
+          if (typeof msg.maxPlayers === 'number') setRoomMax(msg.maxPlayers)
+          if (Array.isArray(msg.roles)) setRoomRoles(msg.roles as RoleId[])
+
+          const list = msg.players ?? g?.players ?? []
+          setPlayers(list)
+          if (msg.type === 'state') setInRoom(true)
+
+          if (g?.phase !== 'team_propose') setPicked([])
+
+          const results = (g?.missionResults ?? [
+            null,
+            null,
+            null,
+            null,
+            null,
+          ]) as Array<'success' | 'fail' | null>
+          const prevResults = prevResultsRef.current
+          if (prevResults) {
+            for (let i = 0; i < 5; i++) {
+              if (!prevResults[i] && results[i]) {
+                const n = i + 1
+                setNotice(
+                  results[i] === 'success'
+                    ? `Wylot ${n}: UDANY — ptaki wróciły całe`
+                    : `Wylot ${n}: SPALONY — sabotaż w locie`,
+                )
+              }
+            }
+          }
+          prevResultsRef.current = results
+
+          const prevPhase = prevPhaseRef.current
+          const phase = g?.phase ?? null
+          if (phase === 'team_vote' && prevPhase !== 'team_vote') {
+            setNotice('Wylot zaproponowany — stado: puszczać czy nie?')
+          } else if (phase === 'mission' && prevPhase === 'team_vote') {
+            setNotice(
+              'Stado puściło wylot — lecący oddają karty (sukces / sabotaż)',
+            )
+          } else if (
+            phase === 'team_propose' &&
+            prevPhase === 'team_vote'
+          ) {
+            setNotice('Wylot odrzucony — ktoś inny układa skład')
+          } else if (phase === 'assassin' && prevPhase !== 'assassin') {
+            setNotice('3 udane wyloty — Assassin szuka Merlina')
+          } else if (phase === 'ended' && prevPhase !== 'ended') {
+            setNotice(
+              g?.winner === 'good'
+                ? 'Koniec: GOOD wygrywa'
+                : 'Koniec: EVIL wygrywa',
+            )
+          }
+          prevPhaseRef.current = phase
+
+          if (g?.phase === 'ended') {
+            const rid = msg.roomId ?? 'local'
+            const endKey = `${rid}:${g.winner ?? '?'}`
+            if (countedEndRef.current !== endKey) {
+              countedEndRef.current = endKey
+              const myTeam = msg.you?.team
+              const won = !!myTeam && !!g.winner && myTeam === g.winner
+              bumpStats({ gamesPlayed: 1, wins: won ? 1 : 0 })
+            }
+          }
+        }
+
+        if (msg.type === 'error') {
+          const text = String(msg.message ?? 'błąd serwera')
+          console.warn('server error', text)
+          setNotice(`Błąd: ${text}`)
+          joinIntentRef.current = null
+        }
+      }
+    }
+
+    // Strict Mode: 1. mount → cleanup zanim timer odpali → brak fałszywego WS
+    startTimer = window.setTimeout(connect, 80)
 
     return () => {
-      if (wsRef.current === ws) wsRef.current = null
-      ws.close()
+      cancelled = true
+      if (startTimer !== undefined) window.clearTimeout(startTimer)
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer)
+      detach(socket)
+      socket = null
     }
   }, [])
 
@@ -122,14 +928,21 @@ function App() {
     )
   }
 
+  function shiftPalette(dir: -1 | 1) {
+    const i = PALETTES.findIndex((p) => p.id === palette)
+    const next = (i + dir + PALETTES.length) % PALETTES.length
+    setPalette(PALETTES[next]!.id)
+  }
+
+  const paletteLabel =
+    PALETTES.find((p) => p.id === palette)?.label ?? palette
+
   const wsLabel =
-    status === 'connecting'
-      ? 'łączenie…'
-      : status === 'connected'
-        ? 'połączono'
-        : status === 'error'
-          ? 'błąd WS'
-          : 'rozłączono'
+    status === 'connected'
+      ? 'połączono'
+      : status === 'connecting'
+        ? 'łączenie…'
+        : 'rozłączono'
 
   const amLeader =
     !!game &&
@@ -162,243 +975,1247 @@ function App() {
 
   const leaderId = game?.players?.[game.leaderIndex ?? -1]?.id
   const proposed = new Set(game?.proposedTeam ?? [])
+  const gameStarted = !!game && game.phase !== undefined
+  const isHost = you?.isHost === true || (!!you && !!hostId && you.id === hostId)
+  const canStart =
+    !gameStarted &&
+    isHost &&
+    !!roomMax &&
+    players.length === roomMax &&
+    players.length === roomRoles.length &&
+    roomRoles.length > 0
 
-  return (
-    <div className="tablelink">
-      <header className="topbar">
-        <h1>featherclaw // tablelink</h1>
-        <div className="meta">
-          <span className="ws">WS: {wsLabel}</span>
-          <label>
-            Paleta{' '}
-            <select
-              value={palette}
-              onChange={(e) => setPalette(e.target.value as PaletteId)}
-            >
-              {PALETTES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
+  function doStart() {
+    if (!canStart) return
+    send({ type: 'start' })
+  }
+
+  function resetToLobbyLocal() {
+    setInRoom(false)
+    setGame(null)
+    setYou(null)
+    setPlayers([])
+    setPicked([])
+    setHostId(null)
+    setNotice(null)
+    setGameLog([])
+    setRoomMax(null)
+    setRoomRoles([])
+    setDeckEditOpen(false)
+    setLogOpen(false)
+    prevPhaseRef.current = null
+    prevResultsRef.current = null
+  }
+
+  const createRoleTotal = ALL_ROLE_IDS.reduce(
+    (sum, r) => sum + (createCounts[r] || 0),
+    0,
+  )
+  const createSetupOk =
+    createRoleTotal === createMax &&
+    (createCounts.merlin || 0) >= 1 &&
+    (createCounts.assassin || 0) >= 1
+
+  function setCreateMaxAndPreset(n: number) {
+    const max = Math.min(10, Math.max(2, n))
+    setCreateMax(max)
+    setCreateCounts(countsFromRoles(presetFor(max)))
+  }
+
+  function bumpCreateRole(role: RoleId, delta: number) {
+    setCreateCounts((prev) => {
+      const next = { ...prev, [role]: Math.max(0, (prev[role] || 0) + delta) }
+      return next
+    })
+  }
+
+  function leaveRoom() {
+    send({ type: 'leave' })
+    // optymistycznie wróć do lobby — serwer potwierdzi `left`
+    if (roomId) setLastRoomId(roomId)
+    resetToLobbyLocal()
+  }
+
+  function askConfirm(
+    title: string,
+    body: string,
+    onOk: () => void,
+    okLabel = 'OK',
+  ) {
+    setConfirmDialog({ title, body, okLabel, onOk })
+  }
+
+  function deleteRoom() {
+    askConfirm('Usunąć pokój?', 'Wszyscy wylecą do lobby.', () => {
+      send({ type: 'delete_room' })
+      if (roomId) setLastRoomId(roomId)
+      resetToLobbyLocal()
+    }, 'Usuń')
+  }
+
+  function requireAccount(): boolean {
+    if (account) return true
+    setMenuOpen(true)
+    return false
+  }
+
+  function requestCreate() {
+    if (!requireAccount()) return
+    setCreateMaxAndPreset(5)
+    setConfirmCreate(true)
+  }
+
+  function confirmCreateRoom() {
+    if (!requireAccount()) return
+    if (!createSetupOk) {
+      setNotice(
+        `Ustaw talię = ${createMax} (Merlin + Assassin wymagane). Teraz: ${createRoleTotal}`,
+      )
+      return
+    }
+    joinIntentRef.current = 'create'
+    send({
+      type: 'create',
+      name: account || name || 'Gracz',
+      maxPlayers: createMax,
+      roles: rolesFromCounts(createCounts),
+    })
+    setConfirmCreate(false)
+  }
+
+  function rejoinLast() {
+    if (!requireAccount()) return
+    const id = (lastRoomId || roomId).trim()
+    if (!id) return
+    joinIntentRef.current = 'join'
+    setRoomId(id)
+    send({ type: 'join', roomId: id, name: account || name || 'Gracz' })
+  }
+
+  async function submitAuth(mode: 'login' | 'register') {
+    setAuthBusy(true)
+    setAuthError(null)
+    const res = await api(mode === 'login' ? '/api/login' : '/api/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: authName || name,
+        password: authPassword,
+      }),
+    })
+    setAuthBusy(false)
+    if (!res.ok) {
+      setAuthError(String(res.data.error ?? 'błąd auth'))
+      return
+    }
+    const nextToken = String(res.data.token ?? '')
+    const user = res.data.user as
+      | { name: string; stats?: LocalStats }
+      | undefined
+    if (!nextToken || !user) {
+      setAuthError('brak tokenu')
+      return
+    }
+    persistToken(nextToken)
+    applyUserPayload(user)
+    setAuthPassword('')
+    setAuthError(null)
+  }
+
+  async function logout() {
+    if (inRoom) {
+      send({ type: 'leave' })
+      resetToLobbyLocal()
+    }
+    await api('/api/logout', { method: 'POST' })
+    persistToken(null)
+    setAccount(null)
+    setIsAdmin(false)
+    setAuthError(null)
+  }
+
+  function adminDeleteRoom(id: string) {
+    askConfirm(
+      'Usunąć pokój?',
+      `Admin kasuje ${id} dla wszystkich.`,
+      () => send({ type: 'admin_delete_room', roomId: id }),
+      'Usuń',
+    )
+  }
+
+  function kickPlayer(playerId: string, playerName: string) {
+    askConfirm(
+      'Wyrzucić?',
+      `${playerName} wyleci z gniazda.`,
+      () => send({ type: 'kick', playerId }),
+      'Wyrzuć',
+    )
+  }
+
+  const confirmModal = confirmDialog ? (
+    <div className="fc-modal-backdrop" role="presentation">
+      <div className="fc-modal" role="dialog" aria-modal="true">
+        <h3>{confirmDialog.title}</h3>
+        <p>{confirmDialog.body}</p>
+        <div className="fc-modal-actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              const fn = confirmDialog.onOk
+              setConfirmDialog(null)
+              fn()
+            }}
+          >
+            {confirmDialog.okLabel ?? 'OK'}
+          </button>
+          <button type="button" onClick={() => setConfirmDialog(null)}>
+            Anuluj
+          </button>
         </div>
-      </header>
-
-      <div className="lobby">
-        <label>
-          Nick{' '}
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <br />
-        <button
-          type="button"
-          onClick={() => send({ type: 'create', name: name || 'Gracz' })}
-        >
-          Stwórz pokój
-        </button>
-        <br />
-        <label>
-          Kod pokoju{' '}
-          <input
-            value={roomId}
-            placeholder="abc123"
-            onChange={(e) => setRoomId(e.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          onClick={() =>
-            send({
-              type: 'join',
-              roomId: roomId.trim(),
-              name: name || 'Gracz',
-            })
-          }
-        >
-          Dołącz
-        </button>
-        <button
-          type="button"
-          disabled={!canStart}
-          onClick={() => send({ type: 'start' })}
-        >
-          Start gry
-        </button>
       </div>
+    </div>
+  ) : null
 
-      <div className="ring">
-        {players.map((p) => (
+  const accountMenu = (
+    <div className="account-menu" ref={menuRef}>
+      <button
+        type="button"
+        className="account-burger"
+        aria-label="Menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((o) => !o)}
+      >
+        <span className="burger-lines" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+      </button>
+      {menuOpen && (
+        <div className="account-panel" role="menu">
+          <p className="account-status">
+            {account ? `Zalogowany: ${account}` : 'Gość'}
+          </p>
+          {account ? (
+            <button type="button" role="menuitem" onClick={() => void logout()}>
+              Wyloguj
+            </button>
+          ) : (
+            <div className="auth-form">
+              <label>
+                Nick
+                <input
+                  value={authName}
+                  autoComplete="username"
+                  onChange={(e) => setAuthName(e.target.value)}
+                />
+              </label>
+              <label>
+                Hasło
+                <input
+                  type="password"
+                  value={authPassword}
+                  autoComplete="current-password"
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                />
+              </label>
+              {authError ? <p className="auth-error">{authError}</p> : null}
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void submitAuth('login')}
+              >
+                Zaloguj
+              </button>
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void submitAuth('register')}
+              >
+                Załóż konto
+              </button>
+            </div>
+          )}
+          <div className="account-row" role="group" aria-label="Paleta">
+            <span className="account-row-label">Kolor</span>
+            <div className="palette-picker">
+              <button
+                type="button"
+                onClick={() => shiftPalette(-1)}
+                aria-label="Poprzednia paleta"
+              >
+                ◀
+              </button>
+              <span className="palette-name">{paletteLabel}</span>
+              <button
+                type="button"
+                onClick={() => shiftPalette(1)}
+                aria-label="Nastepna paleta"
+              >
+                ▶
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => setCrtOn((v) => !v)}
+          >
+            CRT: {crtOn ? 'wł.' : 'wył.'}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => setStatsOpen((o) => !o)}
+          >
+            Statystyki {statsOpen ? '▲' : '▼'}
+          </button>
+          {statsOpen && (
+            <div className="account-stats">
+              <p>
+                Stworzone pokoje: <strong>{stats.roomsCreated}</strong>
+              </p>
+              <p>
+                Dołączenia: <strong>{stats.roomsJoined}</strong>
+              </p>
+              <p>
+                Gry dokończone: <strong>{stats.gamesPlayed}</strong>
+              </p>
+              <p>
+                Wygrane: <strong>{stats.wins}</strong>
+              </p>
+              <button type="button" onClick={resetStats}>
+                Reset statystyk
+              </button>
+            </div>
+          )}
+          <p className="account-hint">
+            WS: {wsLabel} ·{' '}
+            {account
+              ? isAdmin
+                ? 'admin'
+                : 'konto SQLite'
+              : 'gość lokalnie'}
+          </p>
+        </div>
+      )}
+    </div>
+  )
+
+  // Hybrid 3: ekran A = lobby fullscreen; po join → Tablelink stół
+  if (!inRoom) {
+    return (
+      <>
+        {accountMenu}
+        {confirmModal}
+        <div className="lobby-screen">
+          <header className="lobby-hero">
+            <h1>FEATHERCLAW</h1>
+          </header>
+
           <div
-            key={p.id}
             className={[
-              'seat',
-              p.id === leaderId ? 'leader' : '',
-              proposed.has(p.id) ? 'on-team' : '',
+              'lobby-panel',
+              lobbyRooms.length > 0 ? 'has-rooms' : 'no-rooms',
+              confirmCreate ? 'confirming-create' : '',
+              !account ? 'needs-login' : '',
             ]
               .filter(Boolean)
               .join(' ')}
           >
-            {p.name}
-          </div>
-        ))}
-      </div>
+            {account ? (
+              <p className="logged-as">
+                Grasz jako <strong>{account}</strong>
+              </p>
+            ) : null}
 
-      <div className="stage">
-        {you?.role && (
-          <section>
-            <h2>Twoja rola</h2>
-            <p>
-              {you.role} ({you.team})
-            </p>
-            <h3>Vision</h3>
-            <ul>
-              {(you.vision ?? []).length > 0 ? (
-                you.vision!.map((v) => (
-                  <li key={v.name}>
-                    {v.name}: {v.appearsAs}
-                  </li>
-                ))
+            {/* gdy są pokoje — najpierw lista (focus UX); create schodzi niżej */}
+            <div className="room-list">
+              <div className="room-list-head">
+                <span>Aktywne pokoje</span>
+                <button
+                  type="button"
+                  onClick={() => send({ type: 'list_rooms' })}
+                >
+                  Odśwież
+                </button>
+              </div>
+              {lobbyRooms.length === 0 ? (
+                <p className="room-empty">Brak pokoi — stwórz pierwszy.</p>
               ) : (
-                <li>(pusto — np. servant)</li>
+                <ul>
+                  {lobbyRooms.map((r) => (
+                    <li key={r.id} className="room-row">
+                      <button
+                        type="button"
+                        className="room-item"
+                        disabled={!r.open || !account}
+                        onClick={() => {
+                          if (!requireAccount()) return
+                          joinIntentRef.current = 'join'
+                          send({
+                            type: 'join',
+                            roomId: r.id,
+                            name: account || name || 'Gracz',
+                          })
+                        }}
+                      >
+                        <span className="room-id">{r.id}</span>
+                        <span>
+                          {r.hostName} · {r.players}
+                          {r.maxPlayers ? `/${r.maxPlayers}` : ''} gr.
+                          {r.open ? '' : ' · GRA'}
+                        </span>
+                      </button>
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          className="room-admin-del"
+                          onClick={() => adminDeleteRoom(r.id)}
+                        >
+                          Usuń
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               )}
-            </ul>
-          </section>
-        )}
+            </div>
 
-        {showPropose && (
-          <section>
-            <h2>Propozycja drużyny</h2>
-            <p>
-              Lider — wybierz dokładnie {need} osób (misja{' '}
-              {(game?.missionIndex ?? 0) + 1})
-            </p>
-            {(game?.players ?? []).map((p) => (
-              <label key={p.id} style={{ display: 'block' }}>
-                <input
-                  type="checkbox"
-                  checked={picked.includes(p.id)}
-                  onChange={() => togglePick(p.id)}
-                />{' '}
-                {p.name}
-              </label>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                if (picked.length !== need) {
-                  console.warn(
-                    `Wybierz dokładnie ${need} (masz ${picked.length})`,
-                  )
-                  return
-                }
-                send({ type: 'propose', team: picked })
-              }}
-            >
-              Zaproponuj
-            </button>
-          </section>
-        )}
-
-        {game?.phase === 'team_propose' && !amLeader && (
-          <p>Czekasz — lider wybiera drużynę…</p>
-        )}
-
-        {inTeamVote && (
-          <section>
-            <h2>Głos na drużynę</h2>
-            <p>
-              Propozycja: {proposedNames.join(', ') || '?'}
-              {alreadyVoted ? ` — Twój głos: ${myTeamVote}` : ''}
-            </p>
-            <button
-              type="button"
-              disabled={alreadyVoted}
-              onClick={() => send({ type: 'team_vote', vote: 'approve' })}
-            >
-              Approve
-            </button>
-            <button
-              type="button"
-              disabled={alreadyVoted}
-              onClick={() => send({ type: 'team_vote', vote: 'reject' })}
-            >
-              Reject
-            </button>
-          </section>
-        )}
-
-        {inMission && (
-          <section>
-            <h2>Misja</h2>
-            {!onMission ? (
-              <p>{missionRoster} — czekasz (głosują tylko oni)</p>
+            {!account ? (
+              <button
+                type="button"
+                className="primary create-btn"
+                onClick={() => setMenuOpen(true)}
+              >
+                Zaloguj
+              </button>
+            ) : !confirmCreate ? (
+              <button
+                type="button"
+                className="primary create-btn"
+                onClick={requestCreate}
+              >
+                Stwórz pokój
+              </button>
             ) : (
-              <>
-                <p>
-                  {missionVoted
-                    ? `${missionRoster} — Twój głos: ${you!.missionVote}`
-                    : `${missionRoster} — Success lub Fail (good nie może Fail)`}
+              <div className="confirm-box" role="dialog" aria-modal="true">
+                <p>Nowy stół — {account}</p>
+                <label className="setup-max">
+                  Max graczy
+                  <select
+                    value={createMax}
+                    onChange={(e) =>
+                      setCreateMaxAndPreset(Number(e.target.value))
+                    }
+                  >
+                    {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p
+                  className={[
+                    'setup-sum',
+                    createSetupOk ? 'ready' : 'need',
+                  ].join(' ')}
+                >
+                  Role w talii:{' '}
+                  <strong>
+                    {createRoleTotal}/{createMax}
+                  </strong>
+                  {createSetupOk
+                    ? ' — gotowe, utwórz stół ↓'
+                    : ' — dopasuj sumę (+ Puchacz i Kruk)'}
                 </p>
+                <RoleSetupGrouped
+                  counts={createCounts}
+                  onMinus={(r) => bumpCreateRole(r, -1)}
+                  onPlus={(r) => bumpCreateRole(r, 1)}
+                  canMinus={(r) => (createCounts[r] || 0) > 0}
+                  canPlus={() => createRoleTotal < createMax}
+                />
                 <button
                   type="button"
-                  disabled={missionVoted}
-                  onClick={() =>
-                    send({ type: 'mission_vote', vote: 'success' })
-                  }
+                  className="quiet"
+                  onClick={() => setCreateMaxAndPreset(createMax)}
                 >
-                  Success
+                  Preset Avalon ({createMax})
                 </button>
-                <button
-                  type="button"
-                  disabled={missionVoted || you?.team === 'good'}
-                  onClick={() => send({ type: 'mission_vote', vote: 'fail' })}
-                >
-                  Fail
-                </button>
-              </>
+                <div className="confirm-actions">
+                  <button
+                    type="button"
+                    className={[
+                      'primary',
+                      'create-submit',
+                      createSetupOk ? 'guide-pulse' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    disabled={!createSetupOk}
+                    onClick={confirmCreateRoom}
+                  >
+                    Utwórz stół
+                  </button>
+                  <button type="button" onClick={() => setConfirmCreate(false)}>
+                    Anuluj
+                  </button>
+                </div>
+              </div>
             )}
-          </section>
-        )}
 
-        {inAssassin && (
-          <section>
-            <h2>Assassin</h2>
-            <p>
-              {amAssassin
-                ? 'Wskaż Merlina (pudło = good wygrywa)'
-                : 'Assassin wybiera cel — czekamy…'}
-            </p>
-            {amAssassin &&
-              (game?.players ?? [])
-                .filter((p) => p.id !== you?.id)
-                .map((p) => (
+            {lastRoomId ? (
+              <button
+                type="button"
+                className="rejoin"
+                disabled={!account}
+                onClick={rejoinLast}
+              >
+                Dołącz ponownie ({lastRoomId})
+              </button>
+            ) : null}
+
+            <div className="manual-join">
+              <button
+                type="button"
+                className="quiet manual-toggle"
+                aria-expanded={manualJoinOpen}
+                onClick={() => setManualJoinOpen((o) => !o)}
+              >
+                <span aria-hidden>{manualJoinOpen ? '▼' : '▶'}</span>
+                Kod ręcznie
+              </button>
+              {manualJoinOpen && (
+                <div className="join-row">
+                  <label>
+                    Kod pokoju
+                    <input
+                      value={roomId}
+                      placeholder="abc123"
+                      onChange={(e) => setRoomId(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={!account}
+                    onClick={() => {
+                      if (!requireAccount()) return
+                      joinIntentRef.current = 'join'
+                      send({
+                        type: 'join',
+                        roomId: roomId.trim(),
+                        name: account || name || 'Gracz',
+                      })
+                    }}
+                  >
+                    Dołącz
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  const missionResults = game?.missionResults ?? [null, null, null, null, null]
+  const rejectStreak = game?.rejectStreak ?? 0
+  const phaseTitle = game?.phase
+    ? (PHASE_LABEL[game.phase] ?? game.phase)
+    : 'Gniazdo — zbieranie stada'
+  const voteEntries = Object.entries(game?.teamVotes ?? {})
+  const roostPlayers = players
+
+  const visionById = new Map<string, VisionRow>()
+  const visionByName = new Map<string, VisionRow>()
+  for (const v of you?.vision ?? []) {
+    if (v.id) visionById.set(v.id, v)
+    visionByName.set(v.name.toLowerCase(), v)
+  }
+  function seenOf(p: Player): VisionRow | undefined {
+    return visionById.get(p.id) ?? visionByName.get(p.name.toLowerCase())
+  }
+
+  return (
+    <>
+      {accountMenu}
+      {confirmModal}
+      <div className="tablelink">
+        <header className="topbar">
+          <div className="topbar-titles">
+            <h1>FEATHERCLAW</h1>
+            <p className="room-chip">pokój {roomId}</p>
+          </div>
+          <div className="meta">
+            <button type="button" className="quiet" onClick={leaveRoom}>
+              ◀ Cofnij
+            </button>
+            {isHost && (
+              <button type="button" className="quiet" onClick={deleteRoom}>
+                Usuń
+              </button>
+            )}
+          </div>
+        </header>
+
+        <div
+          className={['scoreboard', gameStarted ? '' : 'dimmed'].join(' ')}
+          aria-label="Trasa wylotów"
+          aria-hidden={!gameStarted}
+        >
+          <div className="missions" aria-label="5 wylotów">
+            {missionResults.map((r, i) => (
+              <div
+                key={i}
+                className={[
+                  'mission-pip',
+                  r === 'success' ? 'ok' : '',
+                  r === 'fail' ? 'fail' : '',
+                  gameStarted && i === (game?.missionIndex ?? 0) && !r
+                    ? 'current'
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                title={`Wylot ${i + 1}${r ? `: ${r}` : ''}`}
+              >
+                {i + 1}
+              </div>
+            ))}
+          </div>
+          <div className="reject-meter" title="Odrzucenia pod rząd (5 = evil)">
+            <span>Odrzucenia</span>
+            <strong>
+              {rejectStreak}
+              <span className="dim">/5</span>
+            </strong>
+          </div>
+        </div>
+
+        {(() => {
+          const done = missionResults
+            .map((r, i) => (r ? { i: i + 1, r } : null))
+            .filter(Boolean) as Array<{ i: number; r: 'success' | 'fail' }>
+          const last = done[done.length - 1]
+          if (!last) return null
+          return (
+            <div
+              className={[
+                'sortie-result',
+                last.r === 'success' ? 'ok' : 'fail',
+              ].join(' ')}
+            >
+              Ostatni wylot {last.i}:{' '}
+              {last.r === 'success' ? 'UDANY' : 'SPALONY'}
+              <span className="dim">
+                {' '}
+                · {done.filter((d) => d.r === 'success').length}✓{' '}
+                {done.filter((d) => d.r === 'fail').length}✗
+              </span>
+            </div>
+          )
+        })()}
+
+        {notice ? (
+          <div className="game-notice" role="status">
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => setNotice(null)}
+              aria-label="Zamknij"
+            >
+              ×
+            </button>
+          </div>
+        ) : null}
+
+        {/* Okrągłe gniazdo — duże avatary, jedna akcja w środku */}
+        <div
+          className={[
+            'roost-arena',
+            showPropose ? 'mode-pick' : '',
+            inTeamVote ? 'mode-vote' : '',
+            inMission ? 'mode-mission' : '',
+            gameStarted ? 'live' : 'lobby',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          aria-label="Gniazdo"
+        >
+          <div className="roost-glow" aria-hidden />
+          <div className="roost-ring">
+            {roostPlayers.map((p, i) => {
+              const n = Math.max(roostPlayers.length, 1)
+              const angle = (360 / n) * i - 90
+              const canKick =
+                (isHost || isAdmin) && p.id !== you?.id && !gameStarted
+              const pickedOn = showPropose && picked.includes(p.id)
+              const inSortie = proposed.has(p.id) || pickedOn
+              const arranging =
+                game?.phase === 'team_propose' && p.id === leaderId
+              const seen = seenOf(p)
+              const isYou = p.id === you?.id
+              const tint =
+                seen?.appearsAs === 'evil'
+                  ? 'evil'
+                  : seen?.appearsAs === 'merlin_or_morgana'
+                    ? 'mystery'
+                    : isYou
+                      ? 'you'
+                      : null
+              const cls = [
+                'roost-seat',
+                isYou ? 'you' : '',
+                arranging ? 'arranging' : '',
+                inSortie ? 'on-sortie' : '',
+                pickedOn ? 'picked' : '',
+                showPropose ? 'selectable' : '',
+                seen?.appearsAs === 'evil' ? 'seen-evil' : '',
+                seen?.appearsAs === 'merlin_or_morgana' ? 'seen-mystery' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              const body = (
+                <>
+                  <span className="roost-seat-frame">
+                    <SeatAvatar
+                      seed={p.id + p.name}
+                      tint={tint}
+                      size={64}
+                    />
+                  </span>
+                  <span className="roost-seat-name">{p.name}</span>
+                  {isYou && you?.role ? (
+                    <span className="roost-seat-tag self">
+                      Ty · {roleLabel(you.role)}
+                    </span>
+                  ) : null}
+                  {seen ? (
+                    <span
+                      className={[
+                        'roost-seat-tag',
+                        seen.appearsAs === 'evil' ? 'evil' : 'mystery',
+                      ].join(' ')}
+                    >
+                      {visionHint(seen.appearsAs)}
+                    </span>
+                  ) : null}
+                  {arranging ? (
+                    <span className="roost-seat-tag lead">układa</span>
+                  ) : null}
+                  {inSortie ? (
+                    <span className="roost-seat-tag fly">wylot</span>
+                  ) : null}
+                  {canKick ? (
+                    <button
+                      type="button"
+                      className="quiet seat-kick"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        kickPlayer(p.id, p.name)
+                      }}
+                    >
+                      kick
+                    </button>
+                  ) : null}
+                </>
+              )
+              const style = {
+                ['--a' as string]: `${angle}deg`,
+                ['--i' as string]: String(i),
+              }
+              if (showPropose) {
+                return (
                   <button
                     key={p.id}
                     type="button"
+                    className={cls}
+                    style={style}
+                    onClick={() => togglePick(p.id)}
+                  >
+                    {body}
+                  </button>
+                )
+              }
+              return (
+                <div key={p.id} className={cls} style={style}>
+                  {body}
+                </div>
+              )
+            })}
+
+            <div className="roost-core">
+              <span className="roost-core-kicker">
+                {gameStarted
+                  ? `Wylot ${(game?.missionIndex ?? 0) + 1}/5`
+                  : 'Gniazdo'}
+              </span>
+              <strong className="roost-core-title">{phaseTitle}</strong>
+              {gameStarted && need ? (
+                <span className="roost-core-meta">
+                  {showPropose
+                    ? `${picked.length}/${need}`
+                    : proposed.size > 0
+                      ? `${proposed.size}/${need}`
+                      : `skład ${need}`}
+                </span>
+              ) : (
+                <span className="roost-core-meta">
+                  {players.length}
+                  {roomMax ? `/${roomMax}` : ''} ptaków
+                </span>
+              )}
+              {showPropose ? (
+                <span className="roost-core-hint">Klikaj ptaki →</span>
+              ) : null}
+              {game?.phase === 'team_propose' && !amLeader && leaderId ? (
+                <span className="roost-core-hint">
+                  {game.players?.find((x) => x.id === leaderId)?.name ?? '…'}{' '}
+                  układa
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        {you?.role ? (
+          <div className="role-panel">
+            <button
+              type="button"
+              className="quiet role-toggle"
+              aria-expanded={roleOpen}
+              onClick={() => setRoleOpen((o) => !o)}
+            >
+              <span aria-hidden>{roleOpen ? '▼' : '▶'}</span>
+              Twoja rola
+              {!roleOpen ? (
+                <span className="role-peek">
+                  <BirdPixel role={you.role} /> {roleLabel(you.role)} ·{' '}
+                  {you.team}
+                </span>
+              ) : null}
+            </button>
+            {roleOpen && (
+              <div className="role-body">
+                <p className="role-main">
+                  <BirdPixel role={you.role} />{' '}
+                  {roleLabel(you.role)}{' '}
+                  <span className="dim">
+                    ({roleAvalon(you.role)} · {you.team})
+                  </span>
+                </p>
+                <p className="role-blurb">
+                  {ROLE_VISION_BLURB[you.role] ??
+                    'Brak specjalnej wizji.'}
+                </p>
+                <h3>Widzisz</h3>
+                <ul>
+                  {(you.vision ?? []).length > 0 ? (
+                    you.vision!.map((v) => (
+                      <li key={v.id ?? v.name}>
+                        <strong>{v.name}</strong> — {visionHint(v.appearsAs)}
+                      </li>
+                    ))
+                  ) : (
+                    <li className="dim">Nikogo szczególnego.</li>
+                  )}
+                </ul>
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        <div className="stage">
+          {!gameStarted && (
+            <section className="wait-block focus-block roost-stage">
+              <p className="wait-hint">
+                {canStart
+                  ? 'Stado kompletne — odpal wyloty.'
+                  : isHost
+                    ? `Zbierz ${roomMax ?? '?'} graczy, potem Start.`
+                    : 'Czekaj na hosta — gniazdo żyje wyżej.'}
+              </p>
+
+              {isHost ? (
+                <button
+                  type="button"
+                  className={[
+                    'primary',
+                    'start-submit',
+                    canStart ? 'guide-pulse' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  disabled={!canStart}
+                  onClick={doStart}
+                >
+                  {canStart
+                    ? 'Start'
+                    : `Start (${players.length}/${roomMax ?? '?'})`}
+                </button>
+              ) : null}
+
+              {roomRoles.length > 0 ? (
+                <div className="deck-summary">
+                  <button
+                    type="button"
+                    className="quiet deck-toggle"
+                    aria-expanded={deckEditOpen}
+                    onClick={() => {
+                      if (!isHost) return
+                      setDeckEditOpen((o) => !o)
+                    }}
+                    disabled={!isHost}
+                  >
+                    <span aria-hidden>
+                      {isHost ? (deckEditOpen ? '▼' : '▶') : '·'}
+                    </span>
+                    Talía ({roomRoles.length})
+                  </button>
+                  {!deckEditOpen ? (
+                    <p className="deck-line">
+                      {roomRoles.map((r) => roleLabel(r)).join(', ')}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {isHost && deckEditOpen ? (
+                <div className="host-setup-inline">
+                  <label className="setup-max">
+                    Max graczy / talia
+                    <select
+                      value={roomMax ?? 5}
+                      onChange={(e) => {
+                        const n = Number(e.target.value)
+                        send({
+                          type: 'setup',
+                          maxPlayers: n,
+                          roles: presetFor(n),
+                        })
+                      }}
+                    >
+                      {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <RoleSetupGrouped
+                    counts={countsFromRoles(roomRoles)}
+                    onMinus={(r) => {
+                      const counts = countsFromRoles(roomRoles)
+                      const max = roomMax ?? roomRoles.length
+                      const lockedMin =
+                        (r === 'merlin' || r === 'assassin') &&
+                        (counts[r] || 0) <= 1
+                      if ((counts[r] || 0) <= 0 || lockedMin) return
+                      const next = { ...counts }
+                      next[r] -= 1
+                      const filler =
+                        (
+                          ['servant', 'dove', 'tit', 'swallow'] as RoleId[]
+                        ).find((x) => x !== r) ?? 'servant'
+                      next[filler] = (next[filler] || 0) + 1
+                      send({
+                        type: 'setup',
+                        maxPlayers: max,
+                        roles: rolesFromCounts(next),
+                      })
+                    }}
+                    onPlus={(r) => {
+                      const counts = countsFromRoles(roomRoles)
+                      const max = roomMax ?? roomRoles.length
+                      const next = { ...counts }
+                      const donor =
+                        ALL_ROLE_IDS.find(
+                          (x) =>
+                            x !== r &&
+                            x !== 'merlin' &&
+                            x !== 'assassin' &&
+                            (next[x] || 0) > 0,
+                        ) ??
+                        ALL_ROLE_IDS.find(
+                          (x) => x !== r && (next[x] || 0) > 0,
+                        )
+                      if (!donor) return
+                      next[donor] -= 1
+                      next[r] = (next[r] || 0) + 1
+                      send({
+                        type: 'setup',
+                        maxPlayers: max,
+                        roles: rolesFromCounts(next),
+                      })
+                    }}
+                    canMinus={(r) => {
+                      const counts = countsFromRoles(roomRoles)
+                      if ((counts[r] || 0) <= 0) return false
+                      if (
+                        (r === 'merlin' || r === 'assassin') &&
+                        (counts[r] || 0) <= 1
+                      ) {
+                        return false
+                      }
+                      return true
+                    }}
+                    canPlus={() => true}
+                  />
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => {
+                      const n = roomMax ?? 5
+                      send({
+                        type: 'setup',
+                        maxPlayers: n,
+                        roles: presetFor(n),
+                      })
+                    }}
+                  >
+                    Preset Avalon
+                  </button>
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => setDeckEditOpen(false)}
+                  >
+                    Schowaj talię
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          )}
+
+          {showPropose && (
+            <section className="focus-block action-block">
+              <h2>Wyślij wylot</h2>
+              <p>
+                Wybrane: <strong>{picked.length}</strong> / {need}
+                {picked.length !== need
+                  ? ' — klikaj ptaki w Gnieździe'
+                  : ' — gotowe do potwierdzenia'}
+              </p>
+              <button
+                type="button"
+                className="primary send-sortie"
+                disabled={picked.length !== need || need < 1}
+                onClick={() => {
+                  const names = players
+                    .filter((p) => picked.includes(p.id))
+                    .map((p) => p.name)
+                  askConfirm(
+                    'Wysłać wylot?',
+                    `${names.join(', ')}\n\nStado będzie głosować.`,
+                    () => {
+                      setNotice('Wysyłam wylot…')
+                      send({ type: 'propose', team: picked })
+                    },
+                    'Lecą',
+                  )
+                }}
+              >
+                {picked.length === need && need > 0
+                  ? `Lecą (${need}) — potwierdź`
+                  : `Wybierz jeszcze ${Math.max(0, need - picked.length)}`}
+              </button>
+            </section>
+          )}
+
+          {game?.phase === 'team_propose' && !amLeader && (
+            <section className="wait-block">
+              <h2>Czekasz</h2>
+              <p>Ktoś układa skład wylotu…</p>
+            </section>
+          )}
+
+          {inTeamVote && (
+            <section>
+              <h2>Puszczać wylot?</h2>
+              <p className="team-line">
+                Skład: <strong>{proposedNames.join(', ') || '?'}</strong>
+              </p>
+              {alreadyVoted ? (
+                <p className="voted-note">Twój głos: {myTeamVote}</p>
+              ) : (
+                <div className="vote-row">
+                  <button
+                    type="button"
+                    className="vote yes"
                     onClick={() =>
-                      send({ type: 'assassin_guess', targetId: p.id })
+                      send({ type: 'team_vote', vote: 'approve' })
                     }
                   >
-                    {p.name}
+                    Puszczamy
                   </button>
-                ))}
-          </section>
-        )}
+                  <button
+                    type="button"
+                    className="vote no"
+                    onClick={() =>
+                      send({ type: 'team_vote', vote: 'reject' })
+                    }
+                  >
+                    Zostają
+                  </button>
+                </div>
+              )}
+              {voteEntries.length > 0 && (
+                <ul className="vote-tally">
+                  {voteEntries.map(([pid, v]) => {
+                    const pname =
+                      game?.players?.find((x) => x.id === pid)?.name ?? pid
+                    return (
+                      <li key={pid}>
+                        {pname}: {v === 'approve' ? 'OK' : 'NIE'}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
 
-        {inEnded && (
-          <section>
-            <h2>Koniec</h2>
-            <p>Wygrywa: {game?.winner}</p>
-          </section>
-        )}
-      </div>
+          {inMission && (
+            <section
+              className={[
+                'focus-block',
+                'action-block',
+                onMission && !missionVoted ? 'mission-hot' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <h2>
+                {missionVoted
+                  ? 'Karta oddana — czekamy na resztę'
+                  : onMission
+                    ? 'Twój lot — oddaj kartę'
+                    : 'Wylot w powietrzu'}
+              </h2>
+              <p>{missionRoster}</p>
+              {!onMission && (
+                <p className="dim">
+                  Patrzysz z gniazda — wynik pojawi się, gdy wszyscy lecący
+                  zagłosują.
+                </p>
+              )}
+              {onMission && !missionVoted && (
+                <div className="vote-row">
+                  <button
+                    type="button"
+                    className="vote yes"
+                    onClick={() =>
+                      send({ type: 'mission_vote', vote: 'success' })
+                    }
+                  >
+                    Sukces
+                  </button>
+                  <button
+                    type="button"
+                    className="vote no"
+                    disabled={you?.team === 'good'}
+                    title={
+                      you?.team === 'good'
+                        ? 'Good nie może sabotować'
+                        : undefined
+                    }
+                    onClick={() =>
+                      send({ type: 'mission_vote', vote: 'fail' })
+                    }
+                  >
+                    Sabotaż
+                  </button>
+                </div>
+              )}
+              {onMission && missionVoted && (
+                <p className="voted-note">
+                  Twoja karta:{' '}
+                  {you!.missionVote === 'fail' ? 'sabotaż' : 'sukces'}
+                </p>
+              )}
+            </section>
+          )}
 
-      <div className="mission-log">
-        <div className="label">MISSION LOG</div>
-        <div className="body">{phase}</div>
+          {inAssassin && (
+            <section>
+              <h2>Assassin</h2>
+              <p>
+                {amAssassin
+                  ? 'Wskaż Merlina — pudło = wygrana good'
+                  : 'Assassin wybiera cel…'}
+              </p>
+              {amAssassin && (
+                <div className="pick-grid">
+                  {(game?.players ?? [])
+                    .filter((p) => p.id !== you?.id)
+                    .map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="pick"
+                        onClick={() =>
+                          send({ type: 'assassin_guess', targetId: p.id })
+                        }
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {inEnded && (
+            <section className="ended-block">
+              <h2>Koniec</h2>
+              <p className="winner-line">
+                Wygrywa: <strong>{game?.winner}</strong>
+              </p>
+            </section>
+          )}
+        </div>
+
+        <section className="game-log" aria-label="Historia gry">
+          <button
+            type="button"
+            className="quiet log-toggle"
+            aria-expanded={logOpen}
+            onClick={() => setLogOpen((o) => !o)}
+          >
+            <span aria-hidden>{logOpen ? '▼' : '▶'}</span>
+            Historia ({gameLog.length})
+          </button>
+          {logOpen ? (
+            <ol className="log-list">
+              {gameLog.length === 0 ? (
+                <li className="dim">Jeszcze pusto — startuje z wydarzeniami.</li>
+              ) : (
+                gameLog.map((e, i) => {
+                  const time = new Date(e.t).toLocaleTimeString('pl-PL', {
+                    timeZone: 'Europe/Warsaw',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })
+                  return (
+                    <li key={`${e.t}-${i}`}>
+                      <time dateTime={new Date(e.t).toISOString()}>
+                        {time}
+                      </time>
+                      <span>{e.text}</span>
+                    </li>
+                  )
+                })
+              )}
+            </ol>
+          ) : null}
+        </section>
       </div>
-    </div>
+    </>
   )
 }
 
