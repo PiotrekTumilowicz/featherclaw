@@ -1,11 +1,13 @@
 /* —— Scena rady: POV przy stole, zakapturzone sylwetki —— */
 .tablelink.table-shell.council {
-  --fc-cream: #e8e2d6;
   --fc-walnut: #3a2a1c;
   --fc-teal: #3d6b6e;
-  --fc-amber: #d4a04a;
-  --fc-ink: #0c0e12;
+  /* paleta gracza → UI; stół/assety zostają fantasy */
+  --fc-cream: var(--border, #e8e2d6);
+  --fc-ink: var(--bg, #0c0e12);
+  --fc-amber: color-mix(in srgb, var(--border, #e8e2d6) 55%, #d4a04a);
   background: var(--fc-ink);
+  padding-bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
 }
 
 .council-stage {
@@ -24,12 +26,13 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: 61%;
+  /* centrum sceny — cały zespół (łuk + Ty) jedzie razem */
+  top: 45%;
   width: min(112cqw, 100%);
-  height: min(72cqh, 84%);
-  transform: translate(-50%, -36%);
+  height: min(78cqh, 90%);
+  transform: translate(-50%, -50%);
   object-fit: contain;
-  object-position: center 52%;
+  object-position: center 44%;
   pointer-events: none;
   user-select: none;
   image-rendering: auto;
@@ -41,7 +44,7 @@
   z-index: 30;
   isolation: isolate;
   left: 50%;
-  top: 44%;
+  top: 22%;
   width: min(86cqw, 100%);
   aspect-ratio: 2.9 / 1;
   max-height: 34%;
@@ -279,16 +282,16 @@ button.council-seat::after {
   position: absolute;
   left: 50%;
   top: auto !important;
-  bottom: 11%;
-  /* nadpisuje ellipse left/top z .council-seat */
+  /* nad rantem bliższym — kotwica pod ramką, nie w grubości drewna */
+  bottom: 31%;
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
-  --seat: clamp(3.6rem, 20cqw, 5.4rem);
+  --seat: clamp(3.4rem, 18cqw, 5rem);
   --rx: 0cqw;
   --ry: 0cqh;
   --a: 0deg;
-  --seat-tf: translate(-50%, 0) scale(1.05);
+  --seat-tf: translate(-50%, -18%) scale(1.02);
   transform: var(--seat-tf);
   pointer-events: auto;
 }
@@ -311,7 +314,7 @@ button.council-seat::after {
   position: absolute;
   z-index: 16;
   left: 50%;
-  top: 58%;
+  top: 44%;
   transform: translate(-50%, -40%);
   width: min(12.5rem, 38cqw);
   padding: 0.45rem 0.65rem;
@@ -490,6 +493,8 @@ button.role-rail-peek::after {
   border-top-color: color-mix(in srgb, var(--fc-cream) 25%, transparent);
   background: color-mix(in srgb, var(--fc-ink) 88%, var(--fc-walnut));
   z-index: 10;
+  margin-bottom: 0.55rem;
+  padding-bottom: max(1.15rem, calc(env(safe-area-inset-bottom, 0px) + 0.55rem));
 }
 
 .table-shell.council .table-dock .primary,
@@ -587,14 +592,15 @@ button.role-rail-peek::after {
 
 @media (max-width: 520px) {
   .council-stage .layer-table {
-    top: 52%;
+    top: 44%;
     width: min(112cqw, 100%);
-    height: min(68cqh, 84%);
-    object-position: center 46%;
+    height: min(72cqh, 88%);
+    object-position: center 42%;
+    transform: translate(-50%, -46%);
   }
 
   .council-seats {
-    top: 36%;
+    top: 18%;
     width: min(88cqw, 100%);
     aspect-ratio: 2.7 / 1;
     max-height: 32%;
@@ -630,17 +636,22 @@ button.role-rail-peek::after {
 
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
-    bottom: 12%;
+    bottom: 28%;
     --seat: clamp(3rem, 18cqw, 4.4rem);
-    --seat-tf: translate(-50%, 0) scale(1.04);
+    --seat-tf: translate(-50%, -6%) scale(1.04);
     transform: var(--seat-tf);
   }
 
   .council-core {
-    top: 56%;
+    top: 42%;
     width: min(11rem, 54cqw);
     padding: 0.4rem 0.5rem;
     z-index: 16;
+  }
+
+  .table-shell.council .table-dock {
+    padding-bottom: max(1.25rem, calc(env(safe-area-inset-bottom, 0px) + 0.65rem));
+    margin-bottom: 0.4rem;
   }
 
   .council-stage .layer-wing-one {

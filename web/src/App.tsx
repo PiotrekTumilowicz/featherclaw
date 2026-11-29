@@ -1492,7 +1492,7 @@ function App() {
             </div>
           )}
           <div className="account-row" role="group" aria-label="Paleta">
-            <span className="account-row-label">Kolor</span>
+            <span className="account-row-label">Kolor · {paletteLabel}</span>
             <div className="palette-picker">
               <button
                 type="button"
@@ -1509,6 +1509,27 @@ function App() {
               >
                 ▶
               </button>
+            </div>
+            <div className="palette-swatches" role="listbox" aria-label="Wybór palety">
+              {PALETTES.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="option"
+                  aria-selected={palette === p.id}
+                  className={[
+                    'palette-swatch',
+                    palette === p.id ? 'is-active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  data-palette={p.id}
+                  title={p.label}
+                  onClick={() => setPalette(p.id)}
+                >
+                  {p.label.split(' ')[0]}
+                </button>
+              ))}
             </div>
           </div>
           <button
