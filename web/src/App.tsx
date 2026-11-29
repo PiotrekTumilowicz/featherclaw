@@ -2643,6 +2643,7 @@ function App() {
                 </span>
               </p>
               <p className="role-blurb">{roleKnowledgeLine(you)}</p>
+              <h3>Co robi ta postać</h3>
               <p className="role-blurb dim">
                 {ROLE_VISION_BLURB[you.role] ?? ''}
               </p>
@@ -2737,6 +2738,13 @@ function App() {
                     you.team === 'evil' ? 'evil' : 'good',
                   ].join(' ')}
                 >
+                  {roleCardArt(you.role) ? (
+                    <img
+                      className="deal-card-role-art"
+                      src={roleCardArt(you.role)!}
+                      alt={roleLabel(you.role)}
+                    />
+                  ) : null}
                   <BirdPixel role={you.role} />
                   <strong>{roleLabel(you.role)}</strong>
                   <span>{you.team === 'evil' ? 'CIEŃ' : 'STADO'}</span>
