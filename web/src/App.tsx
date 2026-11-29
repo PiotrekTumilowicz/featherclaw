@@ -473,9 +473,66 @@ const PALETTES = [
 
 type PaletteId = (typeof PALETTES)[number]['id']
 const TABLE_VARIANTS = [
-  { id: 'a', label: 'A' },
-  { id: 'b', label: 'B' },
-  { id: 'c', label: 'C' },
+  {
+    id: 'a',
+    label: 'A',
+    stage: {
+      tableTop: '45%',
+      tableHeight: 'min(78cqh, 90%)',
+      tableObjectPos: 'center 44%',
+      seatsTop: '22%',
+      selfBottom: '11%',
+      selfTf: 'translate(-50%, -96%) scale(1.02)',
+      coreTop: '44%',
+      mobileTableTop: '44%',
+      mobileTableHeight: 'min(72cqh, 88%)',
+      mobileTableObjectPos: 'center 42%',
+      mobileSeatsTop: '18%',
+      mobileSelfBottom: '13%',
+      mobileSelfTf: 'translate(-50%, -100%) scale(1.04)',
+      mobileCoreTop: '42%',
+    },
+  },
+  {
+    id: 'd',
+    label: 'D',
+    stage: {
+      tableTop: '46%',
+      tableHeight: 'min(79cqh, 92%)',
+      tableObjectPos: 'center 45%',
+      seatsTop: '23%',
+      selfBottom: '12%',
+      selfTf: 'translate(-50%, -94%) scale(1.01)',
+      coreTop: '44%',
+      mobileTableTop: '45%',
+      mobileTableHeight: 'min(73cqh, 90%)',
+      mobileTableObjectPos: 'center 43%',
+      mobileSeatsTop: '19%',
+      mobileSelfBottom: '14%',
+      mobileSelfTf: 'translate(-50%, -98%) scale(1.03)',
+      mobileCoreTop: '42%',
+    },
+  },
+  {
+    id: 'nest',
+    label: 'Gniazdo',
+    stage: {
+      tableTop: '47%',
+      tableHeight: 'min(82cqh, 94%)',
+      tableObjectPos: 'center 46%',
+      seatsTop: '20%',
+      selfBottom: '14%',
+      selfTf: 'translate(-50%, -92%) scale(1.01)',
+      coreTop: '43%',
+      mobileTableTop: '46%',
+      mobileTableHeight: 'min(76cqh, 92%)',
+      mobileTableObjectPos: 'center 44%',
+      mobileSeatsTop: '16%',
+      mobileSelfBottom: '16%',
+      mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
+      mobileCoreTop: '40%',
+    },
+  },
 ] as const
 type TableVariant = (typeof TABLE_VARIANTS)[number]['id']
 type LobbyRoom = {
@@ -638,8 +695,9 @@ function App() {
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
-    return saved && TABLE_VARIANTS.some((t) => t.id === saved)
-      ? (saved as TableVariant)
+    const migrated = saved === 'b' || saved === 'c' ? 'd' : saved
+    return migrated && TABLE_VARIANTS.some((t) => t.id === migrated)
+      ? (migrated as TableVariant)
       : 'a'
   })
   const [stats, setStats] = useState<LocalStats>(() => loadStats())
@@ -1157,6 +1215,8 @@ function App() {
 
   const paletteLabel =
     PALETTES.find((p) => p.id === palette)?.label ?? palette
+  const tableVariantCfg =
+    TABLE_VARIANTS.find((t) => t.id === tableVariant) ?? TABLE_VARIANTS[0]
 
   const wsLabel =
     status === 'connected'
@@ -2022,6 +2082,28 @@ function App() {
             ].join(' ')}
             style={{
               ['--n' as string]: String(Math.max(roostPlayers.length, 2)),
+              ['--table-top' as string]: tableVariantCfg.stage.tableTop,
+              ['--table-height' as string]: tableVariantCfg.stage.tableHeight,
+              ['--table-object-pos' as string]:
+                tableVariantCfg.stage.tableObjectPos,
+              ['--seats-top' as string]: tableVariantCfg.stage.seatsTop,
+              ['--self-bottom' as string]: tableVariantCfg.stage.selfBottom,
+              ['--self-tf' as string]: tableVariantCfg.stage.selfTf,
+              ['--core-top' as string]: tableVariantCfg.stage.coreTop,
+              ['--table-top-mobile' as string]:
+                tableVariantCfg.stage.mobileTableTop,
+              ['--table-height-mobile' as string]:
+                tableVariantCfg.stage.mobileTableHeight,
+              ['--table-object-pos-mobile' as string]:
+                tableVariantCfg.stage.mobileTableObjectPos,
+              ['--seats-top-mobile' as string]:
+                tableVariantCfg.stage.mobileSeatsTop,
+              ['--self-bottom-mobile' as string]:
+                tableVariantCfg.stage.mobileSelfBottom,
+              ['--self-tf-mobile' as string]:
+                tableVariantCfg.stage.mobileSelfTf,
+              ['--core-top-mobile' as string]:
+                tableVariantCfg.stage.mobileCoreTop,
             }}
             aria-label="Stół rady"
           >

@@ -81,12 +81,12 @@
   z-index: 1;
   left: 50%;
   /* centrum sceny — cały zespół (łuk + Ty) jedzie razem */
-  top: 45%;
+  top: var(--table-top, 45%);
   width: min(112cqw, 100%);
-  height: min(78cqh, 90%);
+  height: var(--table-height, min(78cqh, 90%));
   transform: translate(-50%, -50%);
   object-fit: contain;
-  object-position: center 44%;
+  object-position: var(--table-object-pos, center 44%);
   pointer-events: none;
   user-select: none;
   image-rendering: pixelated;
@@ -100,12 +100,12 @@
   --table-variant-tone: none;
 }
 
-.council-stage .layer-table.table-variant-b {
-  --table-variant-tone: var(--table-variant-b-filter, none);
+.council-stage .layer-table.table-variant-d {
+  --table-variant-tone: var(--table-variant-d-filter, none);
 }
 
-.council-stage .layer-table.table-variant-c {
-  --table-variant-tone: var(--table-variant-c-filter, none);
+.council-stage .layer-table.table-variant-nest {
+  --table-variant-tone: var(--table-variant-nest-filter, none);
 }
 
 /* łuk przy dalszej krawędzi — postacie „siedzą” na rancie, nicki nad nimi */
@@ -114,7 +114,7 @@
   z-index: 30;
   isolation: isolate;
   left: 50%;
-  top: 22%;
+  top: var(--seats-top, 22%);
   width: min(86cqw, 100%);
   aspect-ratio: 2.9 / 1;
   max-height: 34%;
@@ -353,7 +353,7 @@ button.council-seat::after {
   left: 50%;
   top: auto !important;
   /* kotwica na bliższym teal rancie (nie na przednim słupku drewna) */
-  bottom: 27%;
+  bottom: var(--self-bottom, 27%);
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
@@ -361,7 +361,7 @@ button.council-seat::after {
   --rx: 0cqw;
   --ry: 0cqh;
   --a: 0deg;
-  --seat-tf: translate(-50%, -96%) scale(1.02);
+  --seat-tf: var(--self-tf, translate(-50%, -96%) scale(1.02));
   transform: var(--seat-tf);
   pointer-events: auto;
 }
@@ -384,7 +384,7 @@ button.council-seat::after {
   position: absolute;
   z-index: 16;
   left: 50%;
-  top: 44%;
+  top: var(--core-top, 44%);
   transform: translate(-50%, -40%);
   width: min(12.5rem, 38cqw);
   padding: 0.45rem 0.65rem;
@@ -669,15 +669,15 @@ button.role-rail-peek::after {
   }
 
   .council-stage .layer-table {
-    top: 44%;
+    top: var(--table-top-mobile, var(--table-top, 44%));
     width: min(112cqw, 100%);
-    height: min(72cqh, 88%);
-    object-position: center 42%;
+    height: var(--table-height-mobile, min(72cqh, 88%));
+    object-position: var(--table-object-pos-mobile, center 42%);
     transform: translate(-50%, -46%);
   }
 
   .council-seats {
-    top: 18%;
+    top: var(--seats-top-mobile, var(--seats-top, 18%));
     width: min(88cqw, 100%);
     aspect-ratio: 2.7 / 1;
     max-height: 32%;
@@ -713,14 +713,14 @@ button.role-rail-peek::after {
 
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
-    bottom: 26%;
+    bottom: var(--self-bottom-mobile, var(--self-bottom, 26%));
     --seat: clamp(3rem, 18cqw, 4.4rem);
-    --seat-tf: translate(-50%, -100%) scale(1.04);
+    --seat-tf: var(--self-tf-mobile, translate(-50%, -100%) scale(1.04));
     transform: var(--seat-tf);
   }
 
   .council-core {
-    top: 42%;
+    top: var(--core-top-mobile, var(--core-top, 42%));
     width: min(11rem, 54cqw);
     padding: 0.4rem 0.5rem;
     z-index: 16;
