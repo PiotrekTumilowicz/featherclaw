@@ -699,7 +699,9 @@
   --pad-box: 1rem 1.15rem;
   --pad-box-sm: 0.85rem 1rem;
 
-  max-width: 48rem;
+  /* pełna szerokość — vintage/CRT widać też poza kolumną UI */
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
   padding: var(--space-3) var(--space-3)
     max(1.6rem, calc(env(safe-area-inset-bottom, 0px) + 1.1rem));
@@ -707,10 +709,13 @@
   max-height: 100dvh;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
   gap: var(--space-2);
   overflow: hidden;
   box-sizing: border-box;
   position: relative;
+  background: transparent;
 }
 
 .table-chrome {

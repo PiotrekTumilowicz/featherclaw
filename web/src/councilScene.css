@@ -6,28 +6,8 @@
   --fc-cream: var(--border, #e8e2d6);
   --fc-ink: var(--bg, #0c0e12);
   --fc-amber: color-mix(in srgb, var(--border, #e8e2d6) 55%, #d4a04a);
-  background:
-    radial-gradient(
-      ellipse 70% 45% at 50% 18%,
-      color-mix(in srgb, var(--fc-teal) 18%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 55% 40% at 15% 80%,
-      color-mix(in srgb, var(--fc-walnut) 28%, transparent),
-      transparent 65%
-    ),
-    radial-gradient(
-      ellipse 50% 35% at 88% 70%,
-      color-mix(in srgb, #1a2430 55%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--fc-ink) 88%, #1a2228),
-      var(--fc-ink) 40%,
-      color-mix(in srgb, var(--fc-ink) 80%, #0a0806)
-    );
+  /* przezroczyste — atmosfera + CRT idą z body na cały ekran */
+  background: transparent;
   padding-bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
 }
 
@@ -358,8 +338,8 @@ button.council-seat::after {
   position: absolute;
   left: 50%;
   top: auto !important;
-  /* nad rantem bliższym — kotwica pod ramką, nie w grubości drewna */
-  bottom: 31%;
+  /* przy bliższym rancie: dół elementu nisko, lift tylko o wysokość sylwetki */
+  bottom: 19%;
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
@@ -367,7 +347,7 @@ button.council-seat::after {
   --rx: 0cqw;
   --ry: 0cqh;
   --a: 0deg;
-  --seat-tf: translate(-50%, -18%) scale(1.02);
+  --seat-tf: translate(-50%, -78%) scale(1.02);
   transform: var(--seat-tf);
   pointer-events: auto;
 }
@@ -719,9 +699,9 @@ button.role-rail-peek::after {
 
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
-    bottom: 28%;
+    bottom: 17%;
     --seat: clamp(3rem, 18cqw, 4.4rem);
-    --seat-tf: translate(-50%, -6%) scale(1.04);
+    --seat-tf: translate(-50%, -72%) scale(1.04);
     transform: var(--seat-tf);
   }
 

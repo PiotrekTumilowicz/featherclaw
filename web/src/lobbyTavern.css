@@ -1,37 +1,63 @@
-/* —— Lobby / menu: gospoda rady —— */
+/* —— Lobby / menu: gospoda rady (ten sam vintage klimat + CRT z body) —— */
 .lobby-screen.tavern {
-  --fc-cream: #e8e2d6;
   --fc-walnut: #3a2a1c;
   --fc-teal: #3d6b6e;
   --fc-amber: #d4a04a;
-  --fc-ink: #0c0e12;
-  --border: var(--fc-cream);
-  --bg: var(--fc-ink);
+  --fc-cream: var(--border, #e8e2d6);
+  --fc-ink: var(--bg, #0c0e12);
   min-height: 100dvh;
   height: 100dvh;
+  width: 100%;
   padding: max(2.75rem, env(safe-area-inset-top, 0px) + 1.4rem) 1rem 2.2rem;
   box-sizing: border-box;
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 1.25rem;
+  /* półprzezroczyste warstwy — body vignette/CRT widać na brzegach */
   background:
     radial-gradient(
       ellipse 80% 50% at 50% 0%,
-      color-mix(in srgb, var(--fc-teal) 22%, transparent),
+      color-mix(in srgb, var(--fc-teal) 20%, transparent),
       transparent 60%
     ),
     radial-gradient(
       ellipse 60% 40% at 80% 90%,
-      color-mix(in srgb, var(--fc-walnut) 35%, transparent),
+      color-mix(in srgb, var(--fc-walnut) 32%, transparent),
       transparent 55%
     ),
-    var(--fc-ink);
+    radial-gradient(
+      ellipse 50% 35% at 12% 70%,
+      color-mix(in srgb, #1a2830 28%, transparent),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--fc-ink) 78%, transparent);
   color: var(--fc-cream);
   animation: none;
   filter: none;
   text-align: center;
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
+}
+
+.lobby-screen.tavern::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 68% at 50% 42%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.28) 75%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+}
+
+.lobby-screen.tavern > * {
+  position: relative;
+  z-index: 1;
 }
 
 .lobby-screen.tavern .lobby-hero {
@@ -268,16 +294,17 @@
 
 .lobby-mascot {
   position: fixed;
-  right: max(0.75rem, env(safe-area-inset-right));
-  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
   width: 4.5rem;
   height: 4.5rem;
   border-radius: 50%;
   overflow: hidden;
   border: 2px solid color-mix(in srgb, var(--fc-cream) 40%, transparent);
-  opacity: 0.85;
+  opacity: 0.55;
   pointer-events: none;
   z-index: 2;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
 }
 
 .lobby-mascot img {
