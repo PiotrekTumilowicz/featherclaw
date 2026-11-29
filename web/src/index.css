@@ -120,9 +120,9 @@
     brightness(0.96) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #0f1f25 60%, transparent);
   --nest-core-border: color-mix(in srgb, #b8d5e6 46%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #2a3940 68%, #8aa0a8);
-  --scene-bg-opacity: 0.2;
-  --scene-bg-filter: saturate(0.85) brightness(0.9);
+  --nest-floor-fill: color-mix(in srgb, #2a3940 55%, #9aadb4);
+  --scene-bg-opacity: 0.72;
+  --scene-bg-filter: saturate(0.9) brightness(0.78) contrast(1.05);
 }
 
 [data-palette='roost'],
@@ -141,9 +141,9 @@
     hue-rotate(168deg) brightness(0.98) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #10242b 58%, transparent);
   --nest-core-border: color-mix(in srgb, #b0d6e8 42%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #24343b 65%, #7f96a0);
-  --scene-bg-opacity: 0.2;
-  --scene-bg-filter: saturate(0.82) brightness(0.88);
+  --nest-floor-fill: color-mix(in srgb, #24343b 55%, #8aa0a8);
+  --scene-bg-opacity: 0.7;
+  --scene-bg-filter: saturate(0.88) brightness(0.76) contrast(1.06);
 }
 
 [data-palette='pwc-light'] {
@@ -153,9 +153,9 @@
     hue-rotate(152deg) brightness(1.14) contrast(0.98);
   --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
   --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #e8e0d6 78%, #6f848c);
-  --scene-bg-opacity: 0.34;
-  --scene-bg-filter: saturate(0.86) brightness(1.04);
+  --nest-floor-fill: color-mix(in srgb, #e8e0d6 70%, #7a9098);
+  --scene-bg-opacity: 0.82;
+  --scene-bg-filter: saturate(0.92) brightness(1.02) contrast(1.02);
 }
 
 [data-palette='pwc-dark'] {
@@ -165,9 +165,9 @@
     brightness(0.94) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
   --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #2c3538 70%, #8a9aa0);
-  --scene-bg-opacity: 0.22;
-  --scene-bg-filter: saturate(0.88) brightness(0.86);
+  --nest-floor-fill: color-mix(in srgb, #2c3538 55%, #8a9aa0);
+  --scene-bg-opacity: 0.7;
+  --scene-bg-filter: saturate(0.9) brightness(0.74) contrast(1.06);
 }
 
 [data-palette='tamagato'] {
@@ -177,20 +177,24 @@
     hue-rotate(144deg) brightness(1.1) contrast(0.96);
   --nest-core-bg: color-mix(in srgb, #dbe7cf 62%, #214043 38%);
   --nest-core-border: color-mix(in srgb, #204e56 58%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #d5e2c8 74%, #5f7a72);
-  --scene-bg-opacity: 0.3;
-  --scene-bg-filter: saturate(0.85) brightness(1.02);
+  --nest-floor-fill: color-mix(in srgb, #d5e2c8 68%, #6a857c);
+  --scene-bg-opacity: 0.8;
+  --scene-bg-filter: saturate(0.9) brightness(1.0) contrast(1.02);
 }
 
 html[data-art-variant='v2'] {
-  --table-variant-nest-filter: grayscale(1) contrast(1.12) brightness(0.96);
-  --table-variant-nest-inner-filter: grayscale(1) contrast(1.05) brightness(1.02);
-  --scene-bg-filter: grayscale(0.5) saturate(0.6) brightness(0.92);
+  --table-variant-nest-filter: grayscale(0.35) contrast(1.1) brightness(0.95)
+    sepia(0.12) saturate(0.85);
+  --table-variant-nest-inner-filter: grayscale(0.2) contrast(1.04) brightness(1);
+  /* Las czytelny w ciemnych motywach — drzewa nadal rozpoznawalne */
+  --scene-bg-opacity: 0.88;
+  --scene-bg-filter: saturate(0.82) brightness(0.86) contrast(1.06);
 }
 
 html[data-art-variant='v2'][data-palette='pwc-light'],
 html[data-art-variant='v2'][data-palette='tamagato'] {
-  --scene-bg-filter: grayscale(0.35) saturate(0.58) brightness(1.02);
+  --scene-bg-opacity: 0.92;
+  --scene-bg-filter: saturate(0.9) brightness(1.02) contrast(1.03);
 }
 
 * {

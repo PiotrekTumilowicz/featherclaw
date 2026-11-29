@@ -9,7 +9,6 @@ import {
   V2_PLACEHOLDER_ROLES,
   type ArtVariantId,
   SCENE,
-  nestFloorForVariant,
   nestRimForVariant,
   publicAvatarForArt,
   roleCardArt,
@@ -325,9 +324,9 @@ function SeatAvatar({
 function councilOtherAngle(otherIndex: number, otherCount: number): number {
   if (otherCount <= 0) return 180
   if (otherCount === 1) return 180
-  /* Makieta: dalsza + boczna krawędź; dół zostaje pusty (POV). */
-  const start = otherCount >= 8 ? 78 : otherCount >= 4 ? 88 : 95
-  const end = otherCount >= 8 ? 282 : otherCount >= 4 ? 272 : 265
+  /* V2: dalsza + boczna krawędź; dół pusty (POV 1. os.). */
+  const start = otherCount >= 8 ? 70 : otherCount >= 5 ? 78 : 90
+  const end = otherCount >= 8 ? 290 : otherCount >= 5 ? 282 : 270
   return start + ((end - start) * otherIndex) / (otherCount - 1)
 }
 
@@ -492,20 +491,21 @@ const TABLE_VARIANTS = [
     id: 'nest',
     label: 'Gniazdo',
     stage: {
-      tableTop: '52%',
-      tableHeight: 'min(84cqh, 90%)',
-      tableObjectPos: 'center 46%',
-      seatsTop: '22%',
+      /* Zwarta kompozycja V2: gniazdo + stado w kadrze sceny */
+      tableTop: '48%',
+      tableHeight: 'min(90cqh, 96%)',
+      tableObjectPos: 'center 50%',
+      seatsTop: '14%',
       selfBottom: '10%',
       selfTf: 'translate(-50%, -92%) scale(1.01)',
-      coreTop: '46%',
-      mobileTableTop: '50%',
-      mobileTableHeight: 'min(86cqh, 92%)',
-      mobileTableObjectPos: 'center 44%',
-      mobileSeatsTop: '24%',
+      coreTop: '48%',
+      mobileTableTop: '46%',
+      mobileTableHeight: 'min(92cqh, 98%)',
+      mobileTableObjectPos: 'center 48%',
+      mobileSeatsTop: '16%',
       mobileSelfBottom: '10%',
       mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
-      mobileCoreTop: '46%',
+      mobileCoreTop: '47%',
     },
   },
 ] as const
@@ -2087,6 +2087,7 @@ function App() {
           className={[
             'council-scene',
             'roost-stage-slot',
+            artVariant === 'v2' ? 'art-v2' : 'art-v1',
             showPropose ? 'mode-pick' : '',
             inTeamVote ? 'mode-vote' : '',
             inMission ? 'mode-mission' : '',
@@ -2096,6 +2097,12 @@ function App() {
           ]
             .filter(Boolean)
             .join(' ')}
+          style={{
+            ['--scene-bg' as string]:
+              sceneBackgroundForArt(artVariant)
+                ? `url("${sceneBackgroundForArt(artVariant)}")`
+                : 'none',
+          }}
         >
           <div
             className={[
@@ -2130,20 +2137,11 @@ function App() {
                 tableVariantCfg.stage.mobileSelfTf,
               ['--core-top-mobile' as string]:
                 tableVariantCfg.stage.mobileCoreTop,
-              ['--scene-bg' as string]:
-                sceneBackgroundForArt(artVariant)
-                  ? `url("${sceneBackgroundForArt(artVariant)}")`
-                  : 'none',
             }}
             aria-label="Stół rady"
           >
             <div className="nest-stack">
-              <img
-                className={`layer-table-inner table-variant-${tableVariant}`}
-                src={nestFloorForVariant(tableVariant)}
-                alt=""
-                draggable={false}
-              />
+              {/* Dno: tylko owal CSS (::before) — bez PNG, bez drugiej elipsy */}
               <img
                 className={`layer-table table-variant-${tableVariant}`}
                 src={nestRimForVariant(tableVariant)}
@@ -2164,7 +2162,7 @@ function App() {
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
                   const seatSize =
-                    totalN <= 5 ? 128 : totalN <= 8 ? 108 : 88
+                    totalN <= 5 ? 176 : totalN <= 8 ? 152 : 124
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&
@@ -2194,13 +2192,6 @@ function App() {
                           pose="hidden"
                           publicSeat
                           size={seatSize}
-                        />
-                        <img
-                          className="council-seat-ring"
-                          src={SCENE.seatRing}
-                          alt=""
-                          draggable={false}
-                          aria-hidden
                         />
                       </span>
                       <span className="council-seat-name">{p.name}</span>
@@ -2280,7 +2271,7 @@ function App() {
             </div>
 
             {(() => {
-              /* Rail: dense tables (and always helpful on phone) keep seats readable. */
+              /* Rail: dense tables / phone — duże awatary + dostęp do wszystkich */
               if (roostPlayers.length <= 6) return null
               const others = roostPlayers.filter((p) => p.id !== you?.id)
               return (
@@ -2325,7 +2316,7 @@ function App() {
                             artVariant={artVariant}
                             pose="hidden"
                             publicSeat
-                            size={54}
+                            size={72}
                           />
                           <img
                             className="council-seat-ring"
@@ -2398,13 +2389,14 @@ function App() {
             ) : null}
 
             <div className="council-role-rail">
+              <p className="role-rail-kicker">Rola prywatna</p>
               <p className="role-rail-nick">
                 {you?.name ?? account ?? name ?? 'Gracz'}
                 <span className="role-rail-you"> · Ty</span>
               </p>
               {!gameStarted ? (
                 <p className="role-rail-wait">
-                  Rola zostanie przydzielona po rozpoczęciu gry
+                  Zostanie przydzielona po rozpoczęciu gry
                 </p>
               ) : you?.role ? (
                 <>
