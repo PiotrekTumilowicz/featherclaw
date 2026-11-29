@@ -16,12 +16,13 @@
   display: grid;
   place-items: center;
   container-type: size;
-  overflow: hidden;
+  /* visible: miejsca wystają ponad kontener łuku — hidden ucinało ramki */
+  overflow: visible;
 }
 
 .council-stage .layer-table {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   left: 50%;
   top: 58%;
   width: min(108cqw, 100%);
@@ -34,26 +35,29 @@
   image-rendering: auto;
 }
 
-/* łuk przy dalszej krawędzi blatu — nie w pustym niebie */
+/* łuk przy dalszej krawędzi blatu — oś elipsy wokół środka kontenera */
 .council-seats {
   position: absolute;
-  z-index: 5;
+  z-index: 20;
+  isolation: isolate;
   left: 50%;
-  top: 46%;
-  width: min(94cqw, 100%);
-  aspect-ratio: 2.45 / 1;
-  max-height: 34%;
-  transform: translate(-50%, -8%);
+  top: 36%;
+  width: min(90cqw, 100%);
+  aspect-ratio: 2.6 / 1;
+  max-height: 40%;
+  transform: translate(-50%, 0%);
   container-type: size;
   pointer-events: none;
+  overflow: visible;
 }
 
 .council-seat {
-  --rx: 46cqw;
-  --ry: 78cqh;
+  --rx: 44cqw;
+  --ry: 52cqh;
   --a: 180deg;
   --seat: clamp(3.4rem, calc(20cqw - var(--n) * 0.7cqw), 5.4rem);
-  --seat-tf: translate(-50%, -72%) scale(1);
+  /* kotwica przy dolnej krawędzi ramki — cała okrągła ramka nad blatem */
+  --seat-tf: translate(-50%, -78%) scale(1);
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
@@ -85,20 +89,20 @@
 
 .council-stage.n-few .council-seat {
   --seat: clamp(3.6rem, 22cqw, 5.6rem);
-  --rx: 44cqw;
-  --ry: 76cqh;
+  --rx: 42cqw;
+  --ry: 50cqh;
 }
 
 .council-stage.n-mid .council-seat {
   --seat: clamp(3rem, 17cqw, 4.6rem);
-  --rx: 46cqw;
-  --ry: 80cqh;
+  --rx: 44cqw;
+  --ry: 54cqh;
 }
 
 .council-stage.n-many .council-seat {
   --seat: clamp(1.7rem, 9cqw, 2.5rem);
-  --rx: 48cqw;
-  --ry: 82cqh;
+  --rx: 46cqw;
+  --ry: 58cqh;
   width: calc(var(--seat) + 0.35rem);
   padding: 0;
   gap: 0.08rem;
@@ -163,29 +167,41 @@ button.council-seat::after {
 }
 
 .council-seat-frame .seat-avatar {
-  width: 72% !important;
-  height: 72% !important;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center 42%;
-  background: #16181e;
+  width: 62% !important;
+  height: 62% !important;
+  border-radius: 0 !important;
+  object-fit: contain !important;
+  object-position: center 42% !important;
+  background: transparent !important;
+  overflow: visible !important;
   image-rendering: pixelated;
   z-index: 1;
-  overflow: hidden;
+  /* nadpisz globalne .seat-avatar { cover + radius } z App.css */
 }
 
 .council-seat-frame .seat-avatar.public-hood {
-  object-fit: cover;
-  object-position: center 36%;
+  width: 62% !important;
+  height: 62% !important;
   filter: brightness(1.55) contrast(1.2) saturate(1.05);
+}
+
+.council-seat-frame::before {
+  content: '';
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: #16181e;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .council-seat-ring {
   position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
   object-fit: contain;
+  object-position: center;
   pointer-events: none;
   z-index: 2;
   image-rendering: pixelated;
@@ -279,6 +295,11 @@ button.council-seat::after {
   border: 1px solid color-mix(in srgb, var(--fc-cream) 35%, transparent);
   box-shadow: inset 0 0 0 1px
     color-mix(in srgb, var(--fc-teal) 40%, transparent);
+}
+
+/* Lobby: bez drugiego „Zbieranie stada” na blacie — info jest w moment-strip */
+.council-scene.lobby .council-core {
+  display: none;
 }
 
 .council-core-kicker {
@@ -521,36 +542,37 @@ button.role-rail-peek::after {
   }
 
   .council-seats {
-    top: 40%;
+    top: 34%;
     width: min(92cqw, 100%);
     aspect-ratio: 2.5 / 1;
-    max-height: 28%;
-    transform: translate(-50%, -4%);
+    max-height: 36%;
+    transform: translate(-50%, 0%);
+    overflow: visible;
   }
 
   .council-seat {
-    --rx: 44cqw;
-    --ry: 62cqh;
+    --rx: 42cqw;
+    --ry: 48cqh;
     --seat: clamp(2.6rem, 16cqw, 3.8rem);
     --seat-tf: translate(-50%, -78%) scale(1);
   }
 
   .council-stage.n-few .council-seat {
     --seat: clamp(2.7rem, 17cqw, 3.9rem);
-    --rx: 42cqw;
-    --ry: 58cqh;
+    --rx: 40cqw;
+    --ry: 46cqh;
   }
 
   .council-stage.n-mid .council-seat {
     --seat: clamp(2.2rem, 13cqw, 3.2rem);
-    --rx: 44cqw;
-    --ry: 64cqh;
+    --rx: 42cqw;
+    --ry: 50cqh;
   }
 
   .council-stage.n-many .council-seat {
     --seat: clamp(1.5rem, 11vw, 2.05rem);
-    --rx: 46cqw;
-    --ry: 68cqh;
+    --rx: 44cqw;
+    --ry: 52cqh;
     width: calc(var(--seat) + 0.2rem);
   }
 

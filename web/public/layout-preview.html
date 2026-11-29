@@ -92,8 +92,10 @@
       }
 
       const core = document.getElementById('core')
+      document.getElementById('scene').classList.toggle('lobby', mode==='lobby')
+      document.getElementById('scene').classList.toggle('live', mode!=='lobby')
       if (mode === 'lobby') {
-        core.innerHTML = '<span class="council-core-kicker">Lobby</span><strong class="council-core-title">Zbieranie stada</strong><span class="council-core-meta">'+n+'/5</span>'
+        core.innerHTML = ''
         document.getElementById('strip').textContent = 'Zbieranie stada · '+n+'/5 ptaków'
         document.getElementById('dockbtn').textContent = n>=5 ? 'Start' : 'Start ('+n+'/5)'
       } else if (mode === 'live') {
@@ -124,7 +126,6 @@
 
       document.getElementById('meta').textContent =
         n+' graczy · '+mode+' · '+(others)+' przy stole (Ty w panelu)'
-      document.getElementById('scene').classList.toggle('live', mode!=='lobby')
       document.getElementById('scene').classList.toggle('mode-pick', mode==='pick')
     }
 

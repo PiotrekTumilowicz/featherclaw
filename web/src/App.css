@@ -486,6 +486,19 @@
   background: #12141a;
 }
 
+/* Scena rady: pełna sylwetka w ring-u (bez cover/radius z reguły wyżej) */
+.council-seat-frame .seat-avatar,
+.council-seat-frame .seat-avatar.public-hood {
+  width: 62% !important;
+  height: 62% !important;
+  object-fit: contain !important;
+  object-position: center 42% !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  image-rendering: pixelated;
+}
+
 .seat-avatar.pose-fly {
   object-position: center 28%;
 }
