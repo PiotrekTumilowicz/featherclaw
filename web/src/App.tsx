@@ -694,8 +694,8 @@ function App() {
   })
   const [artVariant, setArtVariant] = useState<ArtVariant>(() => {
     /* Jednorazowo: scena V2 (las + kaptury) jako domyślna zamiast Classic. */
-    if (!localStorage.getItem('fc-art-v2-default')) {
-      localStorage.setItem('fc-art-v2-default', '1')
+    if (localStorage.getItem('fc-art-v2-default') !== '2') {
+      localStorage.setItem('fc-art-v2-default', '2')
       localStorage.setItem('fc-art-variant', 'v2')
       return 'v2'
     }
@@ -2233,17 +2233,23 @@ function App() {
 
               <div className="council-seats">
               {(() => {
-                const others = roostPlayers.filter((p) => p.id !== you?.id)
-                const otherN = others.length
+                // Przed startem: wszyscy (w tym Ty) na gnieździe — inaczej 1/5 wygląda jak „puste stare UI”.
+                // W grze: Ty zostajesz w railu roli, na rancie tylko pozostali.
+                const seated = gameStarted
+                  ? roostPlayers.filter((p) => p.id !== you?.id)
+                  : roostPlayers
+                const otherN = seated.length
                 const totalN = Math.max(roostPlayers.length, 2)
                 const seatLayout = mobileOval ? 'oval' : 'arc'
-                return others.map((p, oi) => {
+                return seated.map((p, oi) => {
                   const seat = getNestSeatPosition(
                     oi,
                     otherN || 1,
                     seatLayout,
                   )
-                  const canKick = (isHost || isAdmin) && !gameStarted
+                  const isSelf = !!you && p.id === you.id
+                  const canKick =
+                    (isHost || isAdmin) && !gameStarted && !isSelf
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
                   const arranging =
@@ -2292,7 +2298,10 @@ function App() {
                         />
                         {/* V2: wybór = silhouette outline w CSS, bez badge „wybrany” */}
                       </span>
-                      <span className="council-seat-name">{p.name}</span>
+                      <span className="council-seat-name">
+                        {p.name}
+                        {isSelf ? ' · Ty' : ''}
+                      </span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
                       ) : null}

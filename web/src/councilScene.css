@@ -99,8 +99,8 @@
 }
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
-  opacity: 0.55;
-  filter: brightness(1.06) contrast(0.95) saturate(0.9);
+  opacity: 1;
+  filter: brightness(1.08) contrast(1.02) saturate(0.95);
 }
 
 /* Dno: lekko mniejsze niż otwór alpha — chowa się pod wewnętrzną krawędzią rantów. */
