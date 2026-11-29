@@ -238,7 +238,7 @@
 }
 
 .manual-join {
-  border-top: 2px solid var(--border);
+  border-top: var(--fc-divider-strong, 2px solid var(--border));
   padding-top: 0.7rem;
 }
 
@@ -573,7 +573,7 @@
   margin-top: 0.75rem;
   display: grid;
   gap: 0.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--border) 28%, transparent));
   padding-top: 0.65rem;
 }
 
@@ -641,7 +641,7 @@
 }
 
 .room-list {
-  border-top: 2px solid var(--border);
+  border-top: var(--fc-divider-strong, 2px solid var(--border));
   padding-top: 0.9rem;
 }
 
@@ -773,7 +773,7 @@
   gap: var(--space-2);
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-1) var(--space-1);
-  border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--border) 28%, transparent));
   min-height: 3rem;
 }
 
@@ -1623,7 +1623,7 @@ body:has(.sheet-overlay) .council-scene {
 }
 
 .wait-block.roost-stage {
-  border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--border) 28%, transparent));
   padding-top: 0.65rem;
   gap: 0.45rem;
 }
@@ -1662,7 +1662,7 @@ body:has(.sheet-overlay) .council-scene {
   display: grid;
   gap: 0.25rem;
   margin-top: 0.15rem;
-  border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--border) 28%, transparent));
   padding-top: 0.55rem;
 }
 
@@ -1759,7 +1759,7 @@ body:has(.sheet-overlay) .council-scene {
   gap: 0.35rem;
   max-height: 14rem;
   overflow: auto;
-  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--border) 28%, transparent));
   padding-top: 0.45rem;
 }
 
@@ -2075,6 +2075,25 @@ html[data-art-variant='v2'] .role-art,
   text-transform: uppercase;
   box-shadow: none;
   --btn-shift: 0;
+  overflow: hidden;
+}
+
+/* bez arcade-sweep — ten sam hover co primary (fill invert) */
+.palette-swatch::after {
+  content: none;
+  display: none;
+}
+
+.palette-swatch:hover:not(:disabled),
+.palette-swatch:focus-visible {
+  animation: none;
+  letter-spacing: 0.03em;
+  transform: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--border) 18%, var(--bg));
+  color: var(--text-h);
+  outline: 2px solid var(--border);
+  outline-offset: 1px;
 }
 
 .palette-swatch.is-active {
@@ -2278,7 +2297,7 @@ html[data-art-variant='v2'] .role-art,
 
 .role-body {
   padding: 0.35rem 0 0.25rem;
-  border-top: 1px solid var(--border);
+  border-top: var(--fc-divider-strong, 2px solid var(--border));
   margin-top: 0.35rem;
 }
 

@@ -365,39 +365,69 @@ function SeatAvatar({
 }
 
 /**
+ * Kolejność przy stole z „TY” jako pierwszym (dół wielokąta).
+ * Reszta idzie dalej według kolejności serwera — lider/faza nie rotują miejsc.
+ */
+function orderSeatsAroundSelf<T extends { id: string }>(
+  players: T[],
+  selfId: string | undefined | null,
+): T[] {
+  if (players.length <= 1 || !selfId) return players
+  const i = players.findIndex((p) => p.id === selfId)
+  if (i <= 0) return players
+  return [...players.slice(i), ...players.slice(0, i)]
+}
+
+/**
  * Pozycja miejsca względem kontenera gniazda (%).
- * - arc (desktop): łuk dalszej + bocznej krawędzi; dół pusty (POV).
- * - oval (mobile): owal wokół centrum z luką na dole pod panel prywatny.
+ * Wierzchołki foremnego wielokąta / elipsy; index 0 = dół (aktualny gracz).
+ * Bez rysowania krawędzi — tylko punkty.
+ * Promień mniejszy niż kiedyś: awatary V2 są większe, gniazdo = subtelne tło.
  */
 function getNestSeatPosition(
   index: number,
   count: number,
-  layout: 'arc' | 'oval' = 'arc',
+  layout: 'circle' | 'oval' = 'circle',
 ): { x: number; y: number } {
-  if (count <= 0) return { x: 50, y: 16 }
-  if (layout === 'oval') {
-    /* Mobile: łuk góra+boki; środek wyżej — awatary siedzą na górnym rancie. */
-    const start = Math.PI * 1.02
-    const end = Math.PI * 1.98
-    const t = count === 1 ? 0.5 : index / (count - 1)
-    const angle = start + (end - start) * t
-    const rx = count >= 8 ? 42 : count >= 5 ? 40 : 36
-    const ry = count >= 8 ? 36 : count >= 5 ? 34 : 32
-    return {
-      x: 50 + rx * Math.cos(angle),
-      y: 40 + ry * Math.sin(angle),
-    }
-  }
-  const start = Math.PI * 1.05
-  const end = Math.PI * 1.95
-  const t = count === 1 ? 0.5 : index / (count - 1)
-  const angle = start + (end - start) * t
-  /* Promienie względem pierścienia-tła — kotwica wyżej. */
-  const rx = count >= 8 ? 43 : count >= 5 ? 42 : 39
-  const ry = count >= 8 ? 34 : count >= 5 ? 32 : 30
+  if (count <= 0) return { x: 50, y: 50 }
+  if (count === 1) return { x: 50, y: 50 }
+
+  /*
+    Promień: dość duży, by zostawić środek na komunikat fazy,
+    ale mniejszy niż stary łuk „na całe gniazdo” (asset V2 jest duży).
+  */
+  const dense = count >= 9
+  const mid = count >= 6
+  const rx =
+    layout === 'oval'
+      ? dense
+        ? 36
+        : mid
+          ? 34
+          : 32
+      : dense
+        ? 34
+        : mid
+          ? 32
+          : 30
+  const ry =
+    layout === 'oval'
+      ? dense
+        ? 40
+        : mid
+          ? 38
+          : 36
+      : dense
+        ? 34
+        : mid
+          ? 32
+          : 30
+
+  /* kąt 0 = dół; rosnąco przeciwnie do wskazówek (kolejność przy stole). */
+  const angle = (2 * Math.PI * index) / count
   return {
-    x: 50 + rx * Math.cos(angle),
-    y: 42 + ry * Math.sin(angle),
+    x: 50 + rx * Math.sin(angle),
+    y: 50 + ry * Math.cos(angle),
   }
 }
 
@@ -750,7 +780,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-nest-subtelne-tint'
+  const BUILD_STAMP = 'v2-nest-polygon-seats'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -997,6 +1027,22 @@ function App() {
     document.addEventListener('mousedown', onDocClick)
     return () => document.removeEventListener('mousedown', onDocClick)
   }, [menuOpen])
+
+  /* Talia tylko przed startem — zamykaj sheet przy starcie / Escape */
+  useEffect(() => {
+    if (game?.phase) setDeckEditOpen(false)
+  }, [game?.phase])
+
+  useEffect(() => {
+    if (!deckEditOpen && !roleSheetOpen) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      setDeckEditOpen(false)
+      setRoleSheetOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [deckEditOpen, roleSheetOpen])
 
   useEffect(() => {
     let cancelled = false
@@ -2410,20 +2456,12 @@ function App() {
 
               <div className="council-seats">
               {(() => {
-                // Przed startem: wszyscy (w tym Ty) na gnieździe — inaczej 1/5 wygląda jak „puste stare UI”.
-                // W grze: Ty zostajesz w railu roli, na rancie tylko pozostali.
-                const seated = gameStarted
-                  ? roostPlayers.filter((p) => p.id !== you?.id)
-                  : roostPlayers
-                const otherN = seated.length
-                const totalN = Math.max(roostPlayers.length, 2)
-                const seatLayout = mobileOval ? 'oval' : 'arc'
+                /* Wszyscy na gnieździe (w tym TY na dole). Miejsca = foremny wielokąt. */
+                const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
+                const seatN = seated.length
+                const seatLayout = mobileOval ? 'oval' : 'circle'
                 return seated.map((p, oi) => {
-                  const seat = getNestSeatPosition(
-                    oi,
-                    otherN || 1,
-                    seatLayout,
-                  )
+                  const seat = getNestSeatPosition(oi, seatN || 1, seatLayout)
                   const isSelf = !!you && p.id === you.id
                   const canKick =
                     (isHost || isAdmin) && !gameStarted && !isSelf
@@ -2435,25 +2473,25 @@ function App() {
                   const seatSize =
                     artVariant === 'v2'
                       ? mobileOval
-                        ? totalN <= 5
-                          ? 320
-                          : totalN <= 8
-                            ? 280
-                            : 240
-                        : totalN <= 5
-                          ? 300
-                          : totalN <= 8
-                            ? 260
-                            : 220
+                        ? seatN <= 5
+                          ? 280
+                          : seatN <= 8
+                            ? 240
+                            : 200
+                        : seatN <= 5
+                          ? 260
+                          : seatN <= 8
+                            ? 220
+                            : 180
                       : mobileOval
-                        ? totalN <= 5
+                        ? seatN <= 5
                           ? 168
-                          : totalN <= 8
+                          : seatN <= 8
                             ? 152
                             : 128
-                        : totalN <= 5
+                        : seatN <= 5
                           ? 148
-                          : totalN <= 8
+                          : seatN <= 8
                             ? 128
                             : 104
                   const canAssassinPick =
@@ -2462,9 +2500,11 @@ function App() {
                     !assassinSentRef.current &&
                     assassinFinalePhase !== 'awaiting' &&
                     assassinFinalePhase !== 'strike' &&
-                    assassinFinalePhase !== 'result'
+                    assassinFinalePhase !== 'result' &&
+                    !isSelf
                   const cls = [
                     'council-seat',
+                    isSelf ? 'is-self' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
@@ -2487,21 +2527,33 @@ function App() {
                             publicSeat
                             size={seatSize}
                           />
-                          {/* V2: wybór = silhouette outline w CSS, bez badge „wybrany” */}
                         </span>
-                        <span className="council-seat-name">
-                          {p.name}
-                          {isSelf ? ' · Ty' : ''}
+                        <span
+                          className={[
+                            'council-seat-name',
+                            isSelf ? 'is-self-name' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        >
+                          {isSelf ? `TY · ${p.name}` : p.name}
                         </span>
                       </span>
                       {arranging ? (
-                        <span className="council-seat-tag lead">LIDER</span>
+                        <span className="council-seat-tag lead" aria-label="Lider">
+                          ★ LIDER
+                        </span>
                       ) : null}
                       {inSortie ? (
-                        <span className="council-seat-tag fly">WYBRANY</span>
+                        <span
+                          className="council-seat-tag fly"
+                          aria-label="Wybrany do wylotu"
+                        >
+                          ◆ WYBRANY
+                        </span>
                       ) : null}
                       {canAssassinPick && assassinPendingId === p.id ? (
-                        <span className="council-seat-tag fly">CEL</span>
+                        <span className="council-seat-tag fly">◎ CEL</span>
                       ) : null}
                       {seen ? (
                         <span
@@ -2513,8 +2565,8 @@ function App() {
                           title="Twoja prywatna wiedza"
                         >
                           {seen.appearsAs === 'evil'
-                            ? 'ciemna strona'
-                            : 'Puchacz lub Sroka'}
+                            ? '■ ciemna strona'
+                            : '◇ Puchacz lub Sroka'}
                         </span>
                       ) : null}
                       {canKick ? (
@@ -2556,8 +2608,8 @@ function App() {
                         aria-label={
                           showPropose
                             ? pickedOn
-                              ? `${p.name}, wybrany do wylotu. Kliknij, aby odznaczyć`
-                              : `Wybierz ${p.name}`
+                              ? `${p.name}${isSelf ? ' (TY)' : ''}, wybrany do wylotu. Kliknij, aby odznaczyć`
+                              : `Wybierz ${p.name}${isSelf ? ' (TY)' : ''}`
                             : p.name
                         }
                         aria-pressed={showPropose ? pickedOn : undefined}
@@ -2576,14 +2628,13 @@ function App() {
             </div>
 
             {(() => {
-              /* Rail: dense tables / phone — duże awatary + dostęp do wszystkich */
-              /* Owal mobilny: rail od 9+ (nie kurczyć ptaków poniżej tap size) */
-              if (mobileOval ? roostPlayers.length < 9 : roostPlayers.length <= 6)
-                return null
-              const others = roostPlayers.filter((p) => p.id !== you?.id)
+              /* Lista pomocnicza przy 9+ — nie kurczyć awatarów poniżej tap size */
+              if (roostPlayers.length < 9) return null
+              const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
               return (
                 <div className="council-seat-rail" role="list">
-                  {others.map((p) => {
+                  {seated.map((p) => {
+                    const isSelf = !!you && p.id === you.id
                     const pickedOn = showPropose && picked.includes(p.id)
                     const canAssassinPick =
                       inAssassin &&
@@ -2591,7 +2642,8 @@ function App() {
                       !assassinSentRef.current &&
                       assassinFinalePhase !== 'awaiting' &&
                       assassinFinalePhase !== 'strike' &&
-                      assassinFinalePhase !== 'result'
+                      assassinFinalePhase !== 'result' &&
+                      !isSelf
                     const interactive = showPropose || canAssassinPick
                     return (
                       <button
@@ -2601,6 +2653,7 @@ function App() {
                         className={[
                           'council-seat-rail-item',
                           pickedOn ? 'is-picked' : '',
+                          isSelf ? 'is-self' : '',
                         ]
                           .filter(Boolean)
                           .join(' ')}
@@ -2614,7 +2667,9 @@ function App() {
                         }}
                         disabled={!interactive}
                         aria-label={
-                          showPropose ? `Wybierz ${p.name}` : `Miejsce ${p.name}`
+                          showPropose
+                            ? `Wybierz ${p.name}${isSelf ? ' (TY)' : ''}`
+                            : `Miejsce ${p.name}`
                         }
                       >
                         <span className="council-seat-rail-avatar">
@@ -2633,7 +2688,10 @@ function App() {
                             aria-hidden
                           />
                         </span>
-                        <span className="council-seat-rail-name">{p.name}</span>
+                        <span className="council-seat-rail-name">
+                          {p.name}
+                          {isSelf ? ' · TY' : ''}
+                        </span>
                       </button>
                     )
                   })}
@@ -2737,17 +2795,6 @@ function App() {
                         Zobacz kartę
                       </button>
                     ) : null}
-                    {showPropose ? (
-                      <button
-                        type="button"
-                        className="role-rail-peek"
-                        onClick={() => togglePick(you.id)}
-                      >
-                        {picked.includes(you.id)
-                          ? 'Usuń mnie z wylotu'
-                          : 'Dodaj mnie do wylotu'}
-                      </button>
-                    ) : null}
                   </div>
                 </>
               ) : (
@@ -2784,7 +2831,8 @@ function App() {
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => setDeckEditOpen((o) => !o)}
+                  onClick={() => setDeckEditOpen(true)}
+                  title="Tylko przed startem — po rozpoczęciu talii nie zmienia się"
                 >
                   Talia
                 </button>

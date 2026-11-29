@@ -280,20 +280,21 @@ html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
   box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 18%, #000);
 }
 
+/* Hover jak globalny primary: fill invert + lekki shift (bez osobnego „tylko outline”) */
 .lobby-screen.tavern.v2-lobby .lobby-panel .create-btn:hover,
-.lobby-screen.tavern.v2-lobby .lobby-panel .create-btn:focus-visible {
-  background: color-mix(in srgb, var(--fc-cream) 92%, var(--accent, #7a9e8e));
+.lobby-screen.tavern.v2-lobby .lobby-panel .create-btn:focus-visible,
+.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:hover,
+.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:focus-visible {
+  background: var(--fc-cream);
   color: var(--fc-ink);
   outline: 2px solid var(--fc-cream);
   outline-offset: 3px;
-}
-
-.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:hover,
-.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:focus-visible {
-  background: color-mix(in srgb, var(--fc-cream) 12%, transparent);
-  color: var(--fc-cream);
-  outline: 2px solid var(--fc-frame);
-  outline-offset: 3px;
+  transform: translate(2px, 2px);
+  box-shadow:
+    0 0 0 2px var(--fc-ink),
+    2px 2px 0 0 var(--fc-cream);
+  animation: none;
+  letter-spacing: 0.08em;
 }
 
 .lobby-screen.tavern.v2-lobby .create-btn.guide-pulse:not(:disabled),
@@ -319,7 +320,7 @@ html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
   gap: 0.55rem;
   margin: 0.15rem 0 0;
   padding: 0.85rem 0 0.2rem;
-  border-top: 2px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--fc-cream) 28%, transparent));
   border-bottom: 0;
   animation: none;
 }

@@ -191,17 +191,17 @@
     .nest {
       position: relative;
       container-type: size;
-      width: min(72cqw, calc(100cqh * 0.62 * 1261 / 1247));
+      width: min(62cqw, calc(100cqh * 0.55 * 1261 / 1247));
       aspect-ratio: var(--nest-aspect, 1261 / 1247);
       max-width: 100%;
-      max-height: 72%;
+      max-height: 68%;
       z-index: 1;
-      align-self: start;
-      margin-top: 4%;
+      align-self: center;
+      margin-top: 2%;
     }
     html[data-layout='desktop'] .nest {
-      width: min(58cqw, calc(100cqh * 0.7 * 1261 / 1247));
-      max-height: 78%;
+      width: min(48cqw, calc(100cqh * 0.62 * 1261 / 1247));
+      max-height: 72%;
     }
     html[data-layout='desktop'] .scene {
       padding: 0.55rem 0.85rem 6.2rem;
@@ -263,11 +263,11 @@
     }
 
     .bird {
-      --x: 50%; --y: 40%;
+      --x: 50%; --y: 50%;
       position: absolute;
       left: var(--x); top: var(--y);
       width: calc(var(--seat) * var(--seat-scale));
-      transform: translate(-50%, -88%);
+      transform: translate(-50%, -50%);
       border: 0; background: transparent; padding: 0; margin: 0;
       pointer-events: auto; cursor: pointer;
       border-radius: 0;
@@ -315,8 +315,12 @@
 
     /* Wybór = obrys sylwetki avatara (bez kwadratu) */
     .bird.picked {
-      transform: translate(-50%, -92%) scale(1.04);
+      transform: translate(-50%, -58%) scale(1.04);
       z-index: 30 !important;
+    }
+    .bird .name.is-self {
+      border-width: 3px;
+      font-weight: 900;
     }
     .bird.picked img {
       filter:
@@ -373,16 +377,17 @@
 
     .status {
       position: absolute; z-index: 5;
-      left: 50%; top: 52%; transform: translate(-50%, -50%);
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
       text-align: center; font-weight: 900; letter-spacing: 0.1em;
       text-transform: uppercase;
-      font-size: clamp(0.72rem, 4cqw, 1rem);
+      font-size: clamp(0.58rem, 3.2cqw, 0.82rem);
       color: var(--fg);
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
       border: 2px solid color-mix(in srgb, var(--fg) 65%, transparent);
       box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fg) 20%, #000);
-      padding: 0.4rem 0.55rem 0.45rem;
-      min-width: 32cqw;
+      padding: 0.3rem 0.4rem 0.35rem;
+      min-width: 0;
+      width: min(34cqw, 9.5rem);
       border-radius: 0;
     }
     .status::after {
@@ -510,7 +515,6 @@
     let hoodSrc = HOOD_REF
     let nestStyle = 'subtelne'
     const NEED = 2
-    const GAP = 2.4 /* % — delikatny odstęp krawędź–krawędź w rzędzie */
 
     function syncNestArt() {
       const cfg = NESTS[nestStyle] || NESTS.subtelne
@@ -522,105 +526,47 @@
     }
     syncNestArt()
 
-    /* kolejność = góra L→P, lewo góra→dół, prawo góra→dół */
+    /* index 0 = TY na dole; dalej kolejność przy stole */
     const NAMES = [
-      'Sokół', 'Jaskółka', 'Kruk', 'Gąsior',
+      'Piter', 'Jaskółka', 'Kruk', 'Gąsior',
       'Sroka', 'Kawka',
       'Czapla', 'Wróbel',
       'Dudek', 'Bażant',
     ]
 
-    function lerpSpread(a, b, count) {
-      if (count <= 1) return [(a + b) / 2]
-      return Array.from({ length: count }, (_, i) => a + ((b - a) * i) / (count - 1))
-    }
-
-    /** Siatka podkowy — szerszy rząd góry, żeby seat + gap się zmieściły. */
-    function horseshoeGrid(n) {
-      const topY = 20
-      const midY = 44
-      const lowY = 70
-      const leftX = 15
-      const rightX = 85
-
-      if (n === 5) {
-        return [
-          { x: 26, y: topY }, { x: 50, y: 16 }, { x: 74, y: topY },
-          { x: leftX, y: 52 },
-          { x: rightX, y: 52 },
-        ]
-      }
-      if (n === 6) {
-        return [
-          { x: 34, y: topY }, { x: 66, y: topY },
-          { x: leftX, y: midY }, { x: leftX, y: lowY },
-          { x: rightX, y: midY }, { x: rightX, y: lowY },
-        ]
-      }
-      if (n === 7) {
-        return [
-          { x: 28, y: topY }, { x: 50, y: 16 }, { x: 72, y: topY },
-          { x: leftX, y: midY }, { x: leftX, y: lowY },
-          { x: rightX, y: midY }, { x: rightX, y: lowY },
-        ]
-      }
-      if (n === 8) {
-        // szeroki rząd 4 — spacing ≈ 21.3 → seat ~18.5 + gap
-        const xs = lerpSpread(18, 82, 4)
-        return [
-          { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
-          { x: leftX, y: midY }, { x: leftX, y: lowY },
-          { x: rightX, y: midY }, { x: rightX, y: lowY },
-        ]
-      }
-      if (n === 9) {
-        const xs = lerpSpread(16, 84, 5)
-        return [
-          ...xs.map((x) => ({ x, y: topY })),
-          { x: leftX, y: midY }, { x: leftX, y: lowY },
-          { x: rightX, y: midY }, { x: rightX, y: lowY },
-        ]
-      }
-      const xs = lerpSpread(18, 82, 4)
-      return [
-        { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
-        { x: leftX, y: 30 }, { x: leftX, y: 52 }, { x: leftX, y: 72 },
-        { x: rightX, y: 30 }, { x: rightX, y: 52 }, { x: rightX, y: 72 },
-      ]
-    }
-
-    /** Seat z najbliższych sąsiadów W TYM SAMYM rzędzie (dy małe). */
-    function seatFromSlots(slots, n) {
-      let minDx = Infinity
-      for (let i = 0; i < slots.length; i++) {
-        for (let j = i + 1; j < slots.length; j++) {
-          const dx = Math.abs(slots[i].x - slots[j].x)
-          const dy = Math.abs(slots[i].y - slots[j].y)
-          if (dy <= 8 && dx > 1) minDx = Math.min(minDx, dx)
+    /** Foremny wielokąt / elipsa; kąt 0 = dół. */
+    function polygonSlots(n, oval) {
+      if (n <= 1) return [{ x: 50, y: 50 }]
+      const dense = n >= 9
+      const mid = n >= 6
+      const rx = oval ? (dense ? 36 : mid ? 34 : 32) : (dense ? 34 : mid ? 32 : 30)
+      const ry = oval ? (dense ? 40 : mid ? 38 : 36) : (dense ? 34 : mid ? 32 : 30)
+      return Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n
+        return {
+          x: 50 + rx * Math.sin(angle),
+          y: 50 + ry * Math.cos(angle),
         }
-      }
-      if (!Number.isFinite(minDx)) minDx = 24
-      const fromGap = minDx - GAP
-      const floor = n <= 6 ? 24 : n <= 8 ? 20.5 : 17.5
-      const cap = n <= 6 ? 30 : n <= 8 ? 24 : 20
-      return Math.max(floor, Math.min(cap, fromGap))
+      })
     }
 
     function seatsFor(count) {
-      const n = Math.max(5, Math.min(10, count))
-      const slots = horseshoeGrid(n)
-      const seatCqw = Math.round(seatFromSlots(slots, n) * 10) / 10
+      const n = Math.max(1, Math.min(10, count))
+      const oval = document.documentElement.dataset.layout !== 'desktop'
+      const slots = polygonSlots(n, oval)
+      const seatCqw = n <= 5 ? 22 : n <= 8 ? 18 : 15
       return {
         seatCqw,
         seats: slots.map((s, i) => ({
           name: NAMES[i] || `P${i + 1}`,
           x: s.x,
           y: s.y,
+          self: i === 0,
         })),
       }
     }
 
-    let playerCount = 8
+    let playerCount = 5
     const picked = new Set()
 
     function render() {
@@ -640,17 +586,21 @@
         const on = picked.has(s.name)
         const b = document.createElement('button')
         b.type = 'button'
-        b.className = 'bird' + (on ? ' picked' : '')
+        b.className = 'bird' + (on ? ' picked' : '') + (s.self ? ' is-self' : '')
         b.style.setProperty('--x', s.x + '%')
         b.style.setProperty('--y', s.y + '%')
         b.style.zIndex = String(20 + Math.round(s.y))
         b.setAttribute('aria-pressed', on ? 'true' : 'false')
-        b.setAttribute('aria-label', s.name + (on ? ', wybrany' : ''))
+        b.setAttribute(
+          'aria-label',
+          s.name + (s.self ? ' (TY)' : '') + (on ? ', wybrany' : ''),
+        )
+        const label = s.self ? `TY · ${s.name}` : s.name
         b.innerHTML =
           `<span class="hood-wrap" style="--v2-tint-mask:url(&quot;${hoodSrc}&quot;)">` +
           `<img src="${hoodSrc}" alt="" draggable="false" />` +
           `<span class="v2-tinted-wash" aria-hidden="true"></span></span>` +
-          `<span class="name${on ? ' is-picked' : ''}">${s.name}</span>`
+          `<span class="name${on ? ' is-picked' : ''}${s.self ? ' is-self' : ''}">${label}</span>`
         b.onclick = () => {
           if (on) picked.delete(s.name)
           else if (picked.size < NEED) picked.add(s.name)
@@ -670,7 +620,7 @@
     }
 
     const counts = document.getElementById('counts')
-    for (let n = 5; n <= 10; n++) {
+    for (let n = 1; n <= 10; n++) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.dataset.n = String(n)
@@ -739,10 +689,12 @@
     const bootPal = boot.get('palette')
     const bootNest = boot.get('nest')
     const bootLay = boot.get('layout')
+    const bootN = Number(boot.get('n'))
     if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
     else setPalette('dark')
     if (bootNest && ['subtelne', 'tlo', 'referencja'].includes(bootNest)) setNest(bootNest)
     if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
+    if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
     render()
   </script>
 </body>

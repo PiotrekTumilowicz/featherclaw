@@ -86,10 +86,10 @@
 }
 
 .council-scene.art-v2 .council-stage .nest-stack {
-  /* subtelna obręcz jako tło — mniejsza niż awatary na rancie */
+  /* subtelna obręcz = tło pod foremnym układem awatarów (mniejszy pierścień) */
   aspect-ratio: var(--nest-aspect, 1261 / 1247);
-  width: min(72%, 32rem);
-  top: var(--table-top, 40%);
+  width: min(64%, 28rem);
+  top: var(--table-top, 42%);
   z-index: 0;
 }
 
@@ -195,18 +195,18 @@
   display: none;
 }
 
-/* Awatary ~2× większe + kotwica wyżej na rancie */
+/* Kotwica = środek jednostki awatar+nick (wierzchołek wielokąta) */
 .council-scene.art-v2 .council-seat {
-  --seat-tf: translate(-50%, -102%);
+  --seat-tf: translate(-50%, -50%);
 }
 .council-scene.art-v2 .council-stage.n-few .council-seat {
-  --seat: clamp(11.5rem, 30cqw, 17rem);
+  --seat: clamp(9.5rem, 24cqw, 13.5rem);
 }
 .council-scene.art-v2 .council-stage.n-mid .council-seat {
-  --seat: clamp(10rem, 26cqw, 14.5rem);
+  --seat: clamp(8.2rem, 20cqw, 11.5rem);
 }
 .council-scene.art-v2 .council-stage.n-many .council-seat {
-  --seat: clamp(8.2rem, 22cqw, 12rem);
+  --seat: clamp(7rem, 17cqw, 9.5rem);
 }
 
 .council-scene.art-v2 .council-seat-frame .seat-avatar-tint {
@@ -547,8 +547,20 @@ button.council-seat::after {
 
 .council-seat-tag.lead,
 .council-seat-tag.fly {
-  color: var(--fc-amber);
-  font-weight: 700;
+  color: var(--fc-cream);
+  font-weight: 800;
+  padding: 0.08rem 0.28rem;
+  border: 2px solid var(--fc-cream);
+  background: color-mix(in srgb, var(--fc-ink) 88%, transparent);
+  /* bez polegania na kolorze — ramka + symbol w tekście */
+}
+
+.council-seat-tag.lead {
+  border-style: double;
+}
+
+.council-seat-tag.fly {
+  border-style: dashed;
 }
 
 .council-seat-tag.you {
@@ -557,15 +569,28 @@ button.council-seat::after {
   letter-spacing: 0.1em;
 }
 
-/* Twój awatar — poza łukiem, przy bliższej krawędzi blatu (Avalon) */
+.council-seat.is-self .council-seat-name,
+.council-seat-name.is-self-name {
+  border-width: 3px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  max-width: calc(var(--seat) + 2.4rem);
+}
+
 .council-seat-tag.vision.evil {
-  color: color-mix(in srgb, #c45a4e 85%, var(--fc-cream));
+  color: var(--fc-cream);
   font-weight: 700;
+  border: 2px solid var(--evil, #d4453a);
+  padding: 0.06rem 0.22rem;
+  background: color-mix(in srgb, var(--fc-ink) 90%, transparent);
 }
 
 .council-seat-tag.vision.mystery {
-  color: color-mix(in srgb, var(--fc-teal) 70%, var(--fc-cream));
+  color: var(--fc-cream);
   font-weight: 700;
+  border: 2px dotted color-mix(in srgb, var(--fc-cream) 70%, transparent);
+  padding: 0.06rem 0.22rem;
+  background: color-mix(in srgb, var(--fc-ink) 90%, transparent);
 }
 
 .council-seat-rail {
@@ -638,29 +663,42 @@ button.council-seat::after {
 }
 
 .council-core {
+  /* środek pierścienia — awatary na mniejszym okręgu nie zasłaniają */
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   left: 50%;
-  top: 52%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  width: min(14rem, 55%);
-  max-width: 55%;
-  padding: 0.45rem 0.65rem;
+  width: min(11.5rem, 42%);
+  max-width: 42%;
+  padding: 0.4rem 0.55rem;
   text-align: center;
   display: grid;
-  gap: 0.15rem;
+  gap: 0.12rem;
   justify-items: center;
   pointer-events: none;
   color: var(--fc-cream);
-  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 82%, transparent));
+  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 88%, transparent));
   border: 2px solid
     var(--nest-core-border, color-mix(in srgb, var(--fc-cream) 55%, transparent));
   box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fc-cream) 14%, #000);
 }
 
+.council-scene.art-v2 .council-core {
+  width: min(9.5rem, 34%);
+  max-width: 34%;
+  z-index: 4;
+  padding: 0.35rem 0.45rem;
+}
+
 /* Lobby: bez drugiego „Zbieranie stada” na blacie — info jest w moment-strip */
 .council-scene.lobby .council-core {
   display: none;
+}
+
+/* W lobby też pokaż krótki komunikat na środku (licznik stada) */
+.council-scene.art-v2.lobby .council-core {
+  display: grid;
 }
 
 .council-core-kicker {
@@ -846,7 +884,7 @@ button.role-rail-peek::after {
 }
 
 .table-shell.council .table-dock {
-  border-top-color: color-mix(in srgb, var(--fc-cream) 25%, transparent);
+  border-top: var(--fc-divider, 2px solid color-mix(in srgb, var(--fc-cream) 28%, transparent));
   background: color-mix(in srgb, var(--fc-ink) 88%, var(--fc-walnut));
   z-index: 10;
   margin-bottom: 0.55rem;
@@ -997,8 +1035,8 @@ button.role-rail-peek::after {
 
   .council-scene.art-v2 .council-stage .nest-stack {
     aspect-ratio: var(--nest-aspect, 1261 / 1247);
-    width: min(78%, 22rem);
-    top: 36%;
+    width: min(68%, 19rem);
+    top: 40%;
     transform: translate(-50%, -50%);
   }
 
@@ -1045,16 +1083,16 @@ button.role-rail-peek::after {
   }
 
   .council-scene.art-v2 .council-seat {
-    --seat-tf: translate(-50%, -105%);
+    --seat-tf: translate(-50%, -50%);
   }
   .council-scene.art-v2 .council-stage.n-few .council-seat {
-    --seat: clamp(10rem, 44vw, 13rem);
+    --seat: clamp(8.5rem, 36vw, 11rem);
   }
   .council-scene.art-v2 .council-stage.n-mid .council-seat {
-    --seat: clamp(9rem, 40vw, 12rem);
+    --seat: clamp(7.5rem, 32vw, 10rem);
   }
   .council-scene.art-v2 .council-stage.n-many .council-seat {
-    --seat: clamp(7.8rem, 34vw, 10.5rem);
+    --seat: clamp(6.5rem, 28vw, 8.5rem);
   }
 
   .council-scene.art-v2 .council-seat-name {

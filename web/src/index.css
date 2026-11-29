@@ -135,6 +135,9 @@ html[data-asset-tint='rose'] {
   --evil: var(--gb-evil, #d4453a);
   --good: var(--gb-good, var(--gb-fg));
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* jedna linia sekcji w całej grze */
+  --fc-divider: 2px solid color-mix(in srgb, var(--border) 28%, transparent);
+  --fc-divider-strong: 2px solid var(--border);
   /* grayscale nest layers -> toned per theme while preserving texture */
   --table-variant-nest-filter: sepia(0.52) saturate(1.9) hue-rotate(160deg)
     brightness(0.88) contrast(1.16);
