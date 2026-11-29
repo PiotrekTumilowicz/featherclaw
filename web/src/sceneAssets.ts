@@ -36,6 +36,8 @@ import hitSokolImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/sokol.
 import hitWrobelImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/wrobel.png'
 import sceneBgV2Img from './assets/seats/featherclaw-v2/scene/tlo-lesnej-rady.png'
 import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/ukryty-gracz.png'
+import nestV2ReferencjaImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-referencja.png'
+import wybranyV2Img from './assets/seats/featherclaw-v2/ui/wybrany-crop.png'
 import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
 import hitSlashV2Img from './assets/seats/featherclaw-v2/scene/efekt-ciecia.png'
 import v2Puchacz from './assets/seats/featherclaw-v2/role/puchacz.png'
@@ -73,6 +75,9 @@ export const SCENE = {
   badgeBar: badgeBarImg,
   panelBar: panelBarImg,
   seatPanelCard: seatPanelCardImg,
+  /** V2: znacznik wybranego ptaka */
+  wybranyV2: wybranyV2Img,
+  nestV2: nestV2ReferencjaImg,
 } as const
 
 export type TableVariantId = 'nest'
@@ -86,6 +91,15 @@ export function tableForVariant(variant: TableVariantId): string {
 export function nestRimForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestRimImg
   return councilNestImg
+}
+
+/** Gniazdo: V2 referencja dla Mono V2; fantasy obręcz dla Classic. */
+export function nestRimForArt(
+  artVariant: ArtVariantId,
+  tableVariant: TableVariantId = 'nest',
+): string {
+  if (artVariant === 'v2') return nestV2ReferencjaImg
+  return nestRimForVariant(tableVariant)
 }
 
 export function nestFloorForVariant(variant: TableVariantId): string {

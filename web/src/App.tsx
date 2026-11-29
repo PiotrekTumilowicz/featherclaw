@@ -9,7 +9,7 @@ import {
   V2_PLACEHOLDER_ROLES,
   type ArtVariantId,
   SCENE,
-  nestRimForVariant,
+  nestRimForArt,
   publicAvatarForArt,
   roleCardArt,
   sceneBackgroundForArt,
@@ -319,13 +319,28 @@ function SeatAvatar({
 
 /**
  * Pozycja miejsca względem kontenera gniazda (%).
- * Łuk dalszej + bocznej krawędzi; dół pusty (POV 1. os.).
+ * - arc (desktop): łuk dalszej + bocznej krawędzi; dół pusty (POV).
+ * - oval (mobile): owal wokół centrum z luką na dole pod panel prywatny.
  */
 function getNestSeatPosition(
   index: number,
   count: number,
+  layout: 'arc' | 'oval' = 'arc',
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 16 }
+  if (layout === 'oval') {
+    const gap = Math.PI * 0.42
+    const start = Math.PI / 2 + gap / 2
+    const sweep = Math.PI * 2 - gap
+    const t = count === 1 ? 0.5 : index / (count - 1)
+    const angle = start + sweep * t
+    const rx = count >= 8 ? 42 : count >= 6 ? 40 : 36
+    const ry = count >= 8 ? 40 : count >= 6 ? 38 : 34
+    return {
+      x: 50 + rx * Math.cos(angle),
+      y: 48 + ry * Math.sin(angle),
+    }
+  }
   const start = Math.PI * 1.05
   const end = Math.PI * 1.95
   const t = count === 1 ? 0.5 : index / (count - 1)
@@ -696,6 +711,11 @@ function App() {
       ? (migrated as TableVariant)
       : 'nest'
   })
+  const [mobileOval, setMobileOval] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(max-width: 520px)').matches
+      : false,
+  )
   const [stats, setStats] = useState<LocalStats>(() => loadStats())
   const [statsOpen, setStatsOpen] = useState(false)
   const [confirmCreate, setConfirmCreate] = useState(false)
@@ -870,6 +890,14 @@ function App() {
     document.documentElement.dataset.tableVariant = tableVariant
     localStorage.setItem('fc-table-variant', tableVariant)
   }, [tableVariant])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 520px)')
+    const sync = () => setMobileOval(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.crt = crtOn ? 'on' : 'off'
@@ -2159,7 +2187,7 @@ function App() {
               <div className="nest-floor" aria-hidden="true" />
               <img
                 className={`layer-table nest-rim table-variant-${tableVariant}`}
-                src={nestRimForVariant(tableVariant)}
+                src={nestRimForArt(artVariant, tableVariant)}
                 alt=""
                 draggable={false}
                 aria-hidden
@@ -2170,8 +2198,13 @@ function App() {
                 const others = roostPlayers.filter((p) => p.id !== you?.id)
                 const otherN = others.length
                 const totalN = Math.max(roostPlayers.length, 2)
+                const seatLayout = mobileOval ? 'oval' : 'arc'
                 return others.map((p, oi) => {
-                  const seat = getNestSeatPosition(oi, otherN || 1)
+                  const seat = getNestSeatPosition(
+                    oi,
+                    otherN || 1,
+                    seatLayout,
+                  )
                   const canKick = (isHost || isAdmin) && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
@@ -2210,6 +2243,15 @@ function App() {
                           publicSeat
                           size={seatSize}
                         />
+                        {inSortie && artVariant === 'v2' ? (
+                          <img
+                            className="council-seat-pick"
+                            src={SCENE.wybranyV2}
+                            alt=""
+                            draggable={false}
+                            aria-hidden
+                          />
+                        ) : null}
                       </span>
                       <span className="council-seat-name">{p.name}</span>
                       {arranging ? (
@@ -2272,8 +2314,13 @@ function App() {
                         style={style}
                         onClick={onSeat}
                         aria-label={
-                          showPropose ? `Wybierz ${p.name}` : p.name
+                          showPropose
+                            ? pickedOn
+                              ? `${p.name}, wybrany do wylotu. Kliknij, aby odznaczyć`
+                              : `Wybierz ${p.name}`
+                            : p.name
                         }
+                        aria-pressed={showPropose ? pickedOn : undefined}
                       >
                         {body}
                       </button>
@@ -2290,7 +2337,9 @@ function App() {
 
             {(() => {
               /* Rail: dense tables / phone — duże awatary + dostęp do wszystkich */
-              if (roostPlayers.length <= 6) return null
+              /* Owal mobilny: rail od 9+ (nie kurczyć ptaków poniżej tap size) */
+              if (mobileOval ? roostPlayers.length < 9 : roostPlayers.length <= 6)
+                return null
               const others = roostPlayers.filter((p) => p.id !== you?.id)
               return (
                 <div className="council-seat-rail" role="list">
