@@ -963,7 +963,12 @@ function App() {
       socket = null
       setStatus('connecting')
 
-      const ws = new WebSocket('ws://localhost:3000')
+      // Prod (domena / Pi): ten sam host co strona. Dev Vite: API na :3000.
+      const wsUrl =
+        location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+          ? 'ws://localhost:3000'
+          : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}`
+      const ws = new WebSocket(wsUrl)
       socket = ws
       wsRef.current = ws
 
