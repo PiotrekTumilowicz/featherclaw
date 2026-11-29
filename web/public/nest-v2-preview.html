@@ -86,16 +86,15 @@
     }
 
     /*
-      KLUCZ: box nest = dokładny aspect grafiki (1.25), bez letterboxa.
-      Ptaki kotwiczone % tego boxu → siedzą NA wiklinie, nie w czerni.
-      Seat ~34cqw boxu gniazda.
+      Landscape nest w tall phone: skaluj POD WYSOKOŚĆ sceny (jak koncept),
+      lekki crop boków — gniazdo wypełnia środek, ptaki na wewnętrznym rancie.
     */
     .nest {
       position: relative;
       container-type: inline-size;
       aspect-ratio: 1402 / 1122;
-      width: min(100cqw, calc(100cqh * 1402 / 1122));
-      max-width: 100%;
+      height: min(96cqh, 100%);
+      width: calc(min(96cqh, 100%) * 1402 / 1122);
       max-height: 100%;
     }
 
@@ -116,7 +115,8 @@
 
     .bird {
       --x: 50%; --y: 40%;
-      --seat: 36cqw;
+      /* ~22% szerszego nest-boxu ≈ duże hood na telefonie */
+      --seat: 22cqw;
       position: absolute;
       left: var(--x); top: var(--y);
       width: var(--seat);
@@ -127,7 +127,7 @@
       border-radius: 0.4rem;
       transition: filter 0.12s ease, transform 0.12s ease;
     }
-    .bird.is-side { --seat: 34cqw; }
+    .bird.is-side { --seat: 20cqw; }
     .bird img {
       display: block; width: 100%; height: auto;
       image-rendering: pixelated; image-rendering: crisp-edges;
@@ -152,14 +152,14 @@
       position: absolute;
       left: var(--x); top: var(--y);
       transform: translate(-50%, 10%);
-      min-width: 10cqw;
-      max-width: 36cqw;
+      min-width: 8cqw;
+      max-width: 24cqw;
       padding: 0.26rem 0.45rem;
       border: 2px solid var(--line);
       border-radius: 0.2rem;
       background: color-mix(in srgb, var(--bg) 92%, var(--fg));
       color: var(--fg);
-      font-size: clamp(0.62rem, 3.8cqw, 0.85rem);
+      font-size: clamp(0.58rem, 2.4cqw, 0.78rem);
       font-weight: 800;
       letter-spacing: 0.03em;
       text-transform: uppercase;
