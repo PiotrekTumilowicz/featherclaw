@@ -1228,10 +1228,18 @@ function App() {
     }
   }, [])
 
-  function send(obj: object) {
+  function send(obj: object, silent = false): boolean {
     const ws = wsRef.current
-    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      if (!silent) {
+        setNotice(
+          'Brak połączenia z serwerem (WS). Odśwież stronę (Cmd+Shift+R) i spróbuj ponownie.',
+        )
+      }
+      return false
+    }
     ws.send(JSON.stringify(obj))
+    return true
   }
 
   function togglePick(id: string) {
@@ -1443,14 +1451,20 @@ function App() {
       )
       return
     }
+    if (status !== 'connected') {
+      setNotice(
+        'WebSocket jeszcze niepołączony — poczekaj na „połączono” w menu albo odśwież stronę.',
+      )
+      return
+    }
     joinIntentRef.current = 'create'
-    send({
+    const ok = send({
       type: 'create',
       name: account || name || 'Gracz',
       maxPlayers: createMax,
       roles: rolesFromCounts(createCounts),
     })
-    setConfirmCreate(false)
+    if (ok) setConfirmCreate(false)
   }
 
   function rejoinLast() {
@@ -1782,6 +1796,25 @@ function App() {
                 <span className="who-label">Przy stole</span>
                 <span className="who-name">{account}</span>
               </div>
+            </div>
+          ) : null}
+
+          {status !== 'connected' ? (
+            <p className="lobby-ws-banner" role="status">
+              Połączenie: {wsLabel}. Bez WS nie utworzysz pokoju — odśwież
+              stronę (Cmd+Shift+R).
+            </p>
+          ) : null}
+          {notice ? (
+            <div className="game-notice toast lobby-toast" role="status">
+              <span>{notice}</span>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => setNotice(null)}
+              >
+                OK
+              </button>
             </div>
           ) : null}
 

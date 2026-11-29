@@ -140,6 +140,23 @@ html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
   opacity: 0.65;
 }
 
+.lobby-ws-banner {
+  margin: 0;
+  max-width: min(28rem, 92vw);
+  padding: 0.65rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--fg, #e8e0d0) 35%, transparent);
+  background: color-mix(in srgb, #8b1a1a 55%, transparent);
+  color: var(--fg, #f4efe6);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-toast {
+  position: relative;
+  inset: auto;
+  max-width: min(28rem, 92vw);
+}
+
 .lobby-player-chip .who-name {
   font-weight: 700;
   letter-spacing: 0.04em;

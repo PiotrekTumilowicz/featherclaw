@@ -498,7 +498,18 @@ const server = http.createServer((req, res) => {
                         : ext === ".woff2"
                           ? "font/woff2"
                           : "application/octet-stream";
-        res.writeHead(200, { "Content-Type": type });
+        // HTML nigdy nie cache'uj — inaczej domena trzyma stary bundle (localhost WS).
+        // Hashowane assety z Vite wolno cache'ować długo.
+        const cacheControl =
+          ext === ".html"
+            ? "no-store, no-cache, must-revalidate"
+            : ext === ".js" || ext === ".css" || ext === ".woff2"
+              ? "public, max-age=31536000, immutable"
+              : "public, max-age=86400";
+        res.writeHead(200, {
+          "Content-Type": type,
+          "Cache-Control": cacheControl,
+        });
         res.end(data);
       });
     } catch (e) {
