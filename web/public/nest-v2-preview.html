@@ -21,7 +21,7 @@
       --asset-tint: none;
       --v2-tint-color: var(--fg);
       --v2-tint-opacity: 0.9;
-      --nest-aspect: 1261 / 1247;
+      --nest-aspect: 1312 / 1199;
     }
     html[data-palette='dark'] {
       --bg: #12141a; --bg-scene: #12141a; --fg: #e8e2d6; --line: #e8e2d6;
@@ -47,11 +47,6 @@
       --bg: #f7f3ef; --bg-scene: #f7f3ef; --fg: #d4895a; --line: #d4895a; --ink: #f7f3ef;
       --v2-tint-color: color-mix(in srgb, #d4895a 82%, #1a1a1a 18%); --v2-tint-opacity: 0.95;
     }
-    /* Extra tint nadpisuje kolor wash */
-    html[data-tint='amber'] { --v2-tint-color: #e8a060; --v2-tint-opacity: 0.94; --asset-tint: none; }
-    html[data-tint='teal'] { --v2-tint-color: #6eb8b0; --v2-tint-opacity: 0.94; --asset-tint: none; }
-    html[data-tint='rose'] { --v2-tint-color: #e090a0; --v2-tint-opacity: 0.94; --asset-tint: none; }
-
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #050505; color: var(--fg);
       font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
@@ -191,8 +186,8 @@
     .nest {
       position: relative;
       container-type: size;
-      width: min(88cqw, calc(100cqh * 0.7 * 1261 / 1247), 30rem);
-      aspect-ratio: var(--nest-aspect, 1261 / 1247);
+      width: min(88cqw, calc(100cqh * 0.7 * 1312 / 1199), 30rem);
+      aspect-ratio: var(--nest-aspect, 1312 / 1199);
       max-width: 100%;
       max-height: 70%;
       z-index: 1;
@@ -200,16 +195,8 @@
       margin: 0;
     }
     html[data-layout='desktop'] .nest {
-      width: min(72cqw, calc(100cqh * 0.72 * 1261 / 1247), 30rem);
+      width: min(72cqw, calc(100cqh * 0.72 * 1312 / 1199), 30rem);
       max-height: 72%;
-    }
-    html[data-nest-style='owal'] .nest {
-      width: min(96cqw, calc(100cqh * 0.55 * 1774 / 887), 36rem);
-      max-height: 55%;
-    }
-    html[data-layout='desktop'][data-nest-style='owal'] .nest {
-      width: min(88cqw, calc(100cqh * 0.58 * 1774 / 887), 36rem);
-      max-height: 58%;
     }
     html[data-nest-style='none'] .nest {
       width: min(90cqw, calc(100cqh * 0.68 * 1600 / 1200), 30rem);
@@ -491,18 +478,15 @@
 <body>
   <div class="dev">
     <strong>DEV</strong>
-    <span>gniazdo · paleta · tint</span>
+    <span>gniazdo · paleta</span>
     <span class="grp" id="layouts" aria-label="Layout">
       <button type="button" id="lay-mobile" class="on">Mobile</button>
       <button type="button" id="lay-desk">Desktop</button>
     </span>
     <span class="grp" id="counts" aria-label="Liczba graczy"></span>
     <span class="grp" id="nests" aria-label="Gniazdo">
-      <button type="button" id="nest-subtelne" class="on">Subtelne</button>
-      <button type="button" id="nest-tlo">Tło</button>
-      <button type="button" id="nest-referencja">Ref</button>
-      <button type="button" id="nest-owal">Owalne</button>
-      <button type="button" id="nest-none">Bez</button>
+      <button type="button" id="nest-tlo" class="on">Tło</button>
+      <button type="button" id="nest-none">Bez gniazda</button>
     </span>
     <span class="grp" id="palettes" aria-label="Paleta">
       <button type="button" id="pal-dark" class="on">Roost</button>
@@ -513,12 +497,6 @@
     <span class="grp" id="hoods" aria-label="Awatar">
       <button type="button" id="hood-ref" class="on">Awatar ref</button>
       <button type="button" id="hood-old">Ukryty stary</button>
-    </span>
-    <span class="grp" id="tints" aria-label="Kolor assetów">
-      <button type="button" id="tint-off" class="on">Paleta</button>
-      <button type="button" id="tint-amber">Bursztyn</button>
-      <button type="button" id="tint-teal">Teal</button>
-      <button type="button" id="tint-rose">Róż</button>
     </span>
   </div>
 
@@ -535,7 +513,7 @@
     <section class="scene">
       <div class="nest" id="nest">
         <span class="nest-art-wrap" id="nest-art-wrap">
-          <img id="nest-art" src="/nest-v2-preview-assets/gniazdo-subtelne.png" alt="" />
+          <img id="nest-art" src="/nest-v2-preview-assets/gniazdo-v2-tlo.png" alt="" />
           <span class="v2-tinted-wash" id="nest-wash" aria-hidden="true"></span>
         </span>
         <div class="players" id="players"></div>
@@ -560,18 +538,15 @@
     const HOOD_REF = '/nest-v2-preview-assets/awatar-referencja.png'
     const HOOD_OLD = '/nest-v2-preview-assets/ukryty-gracz.png'
     const NESTS = {
-      subtelne: { src: '/nest-v2-preview-assets/gniazdo-subtelne.png', aspect: '1261 / 1247' },
       tlo: { src: '/nest-v2-preview-assets/gniazdo-v2-tlo.png', aspect: '1312 / 1199' },
-      referencja: { src: '/nest-v2-preview-assets/gniazdo-v2-referencja.png', aspect: '1402 / 1122' },
-      owal: { src: '/nest-v2-preview-assets/gniazdo-owalne-spokojne.png', aspect: '1774 / 887' },
       none: { src: null, aspect: '1600 / 1200', cssOnly: true },
     }
     let hoodSrc = HOOD_REF
-    let nestStyle = 'subtelne'
+    let nestStyle = 'tlo'
     const NEED = 2
 
     function syncNestArt() {
-      const cfg = NESTS[nestStyle] || NESTS.subtelne
+      const cfg = NESTS[nestStyle] || NESTS.tlo
       const img = document.getElementById('nest-art')
       const wrap = document.getElementById('nest-art-wrap')
       document.documentElement.dataset.nestStyle = nestStyle
@@ -625,7 +600,7 @@
 
     function seatsFor(count) {
       const n = Math.max(1, Math.min(10, count))
-      const wide = nestStyle === 'owal' || nestStyle === 'none'
+      const wide = nestStyle === 'none'
       const oval = document.documentElement.dataset.layout !== 'desktop' || wide
       const slots = polygonSlots(n, oval, wide)
       const seatCqw = n <= 5 ? 28 : n <= 8 ? 18 : 14
@@ -732,17 +707,14 @@
     document.getElementById('pal-pwc-light').onclick = () => setPalette('pwc-light')
 
     function setNest(id) {
-      nestStyle = id
-      ;['subtelne', 'tlo', 'referencja', 'owal', 'none'].forEach((k) => {
-        document.getElementById('nest-' + k).classList.toggle('on', k === id)
+      nestStyle = id === 'none' ? 'none' : 'tlo'
+      ;['tlo', 'none'].forEach((k) => {
+        document.getElementById('nest-' + k).classList.toggle('on', k === nestStyle)
       })
       syncNestArt()
       render()
     }
-    document.getElementById('nest-subtelne').onclick = () => setNest('subtelne')
     document.getElementById('nest-tlo').onclick = () => setNest('tlo')
-    document.getElementById('nest-referencja').onclick = () => setNest('referencja')
-    document.getElementById('nest-owal').onclick = () => setNest('owal')
     document.getElementById('nest-none').onclick = () => setNest('none')
 
     function setHood(kind) {
@@ -754,18 +726,6 @@
     document.getElementById('hood-ref').onclick = () => setHood('ref')
     document.getElementById('hood-old').onclick = () => setHood('old')
 
-    function setTint(id) {
-      if (id === 'off') delete document.documentElement.dataset.tint
-      else document.documentElement.dataset.tint = id
-      ;['off', 'amber', 'teal', 'rose'].forEach((k) => {
-        document.getElementById('tint-' + k).classList.toggle('on', k === id)
-      })
-    }
-    document.getElementById('tint-off').onclick = () => setTint('off')
-    document.getElementById('tint-amber').onclick = () => setTint('amber')
-    document.getElementById('tint-teal').onclick = () => setTint('teal')
-    document.getElementById('tint-rose').onclick = () => setTint('rose')
-
     const boot = new URLSearchParams(location.search)
     const bootPal = boot.get('palette')
     const bootNest = boot.get('nest')
@@ -773,7 +733,7 @@
     const bootN = Number(boot.get('n'))
     if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
     else setPalette('dark')
-    if (bootNest && ['subtelne', 'tlo', 'referencja', 'owal', 'none'].includes(bootNest)) setNest(bootNest)
+    if (bootNest) setNest(bootNest === 'none' ? 'none' : 'tlo')
     if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
     if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
     if (boot.get('lobby') === '1') document.documentElement.dataset.lobby = '1'

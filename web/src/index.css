@@ -27,25 +27,10 @@
   --asset-tint: none;
 }
 
-/* Mono PNG: odcień z palety (--gb-fg). Extra tint nadpisuje kolor wash. */
+/* Mono PNG: odcień z palety (--gb-fg). */
 :root {
   --v2-tint-color: var(--gb-fg);
   --v2-tint-opacity: 0.9;
-}
-html[data-asset-tint='amber'] {
-  --asset-tint: sepia(0.55) hue-rotate(-18deg) saturate(1.55) brightness(1.05);
-  --v2-tint-color: #e8a060;
-  --v2-tint-opacity: 0.94;
-}
-html[data-asset-tint='teal'] {
-  --asset-tint: sepia(0.4) hue-rotate(140deg) saturate(1.35) brightness(1.02);
-  --v2-tint-color: #6eb8b0;
-  --v2-tint-opacity: 0.94;
-}
-html[data-asset-tint='rose'] {
-  --asset-tint: sepia(0.45) hue-rotate(-50deg) saturate(1.45) brightness(1.04);
-  --v2-tint-color: #e090a0;
-  --v2-tint-opacity: 0.94;
 }
 /* 2-kolor pastel (miększe tła / mniej „neon”) */
 [data-palette='gris'] {

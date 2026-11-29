@@ -87,7 +87,7 @@ export const SCENE = {
   seatPanelCard: seatPanelCardImg,
   /** V2: znacznik wybranego ptaka */
   wybranyV2: wybranyV2Img,
-  nestV2: nestV2SubtelneImg,
+  nestV2: nestV2TloImg,
   nestV2Tlo: nestV2TloImg,
   nestV2Legacy: nestV2ReferencjaImg,
   nestV2Subtelne: nestV2SubtelneImg,
@@ -96,8 +96,15 @@ export const SCENE = {
 
 export type TableVariantId = 'nest'
 export type ArtVariantId = 'v1' | 'v2'
-/** Warianty obręczy Mono V2 (bez usuwania starych). `none` = bez PNG, tylko CSS. */
-export type NestStyleId = 'subtelne' | 'tlo' | 'referencja' | 'owal' | 'none'
+/** Live picker: tylko tło (PNG) lub bez gniazda (CSS). Stare id mapowane w UI. */
+export type NestStyleId = 'tlo' | 'none'
+
+/** Stare localStorage / URL → aktualny styl. */
+export function migrateNestStyleId(raw: string | null | undefined): NestStyleId {
+  const id = raw?.toLowerCase()
+  if (id === 'none') return 'none'
+  return 'tlo'
+}
 
 export function tableForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestImg
@@ -109,18 +116,15 @@ export function nestRimForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
-/** Gniazdo: V2 wg wybranego stylu; `none` → null (CSS-only). Classic = fantasy obręcz. */
+/** Gniazdo: V2 tło PNG albo `none` → null (CSS-only). Classic = fantasy obręcz. */
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
-  nestStyle: NestStyleId = 'subtelne',
+  nestStyle: NestStyleId = 'tlo',
 ): string | null {
   if (artVariant === 'v2') {
     if (nestStyle === 'none') return null
-    if (nestStyle === 'owal') return nestV2OwalneImg
-    if (nestStyle === 'tlo') return nestV2TloImg
-    if (nestStyle === 'referencja') return nestV2ReferencjaImg
-    return nestV2SubtelneImg
+    return nestV2TloImg
   }
   return nestRimForVariant(tableVariant)
 }
@@ -129,12 +133,9 @@ export function nestAspectParts(nestStyle: NestStyleId): {
   w: number
   h: number
 } {
-  if (nestStyle === 'owal') return { w: 1774, h: 887 }
-  /* none: spokojny owal ~4:3 — koło miejsc bez bitmapy, duże awatary na mobile. */
+  /* none: spokojny ~4:3 — koło miejsc bez bitmapy, duże awatary na mobile. */
   if (nestStyle === 'none') return { w: 1600, h: 1200 }
-  if (nestStyle === 'tlo') return { w: 1312, h: 1199 }
-  if (nestStyle === 'referencja') return { w: 1402, h: 1122 }
-  return { w: 1261, h: 1247 }
+  return { w: 1312, h: 1199 }
 }
 
 export function nestAspectForStyle(nestStyle: NestStyleId): string {
