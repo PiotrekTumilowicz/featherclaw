@@ -2152,7 +2152,7 @@ function App() {
 
         {roleSheetOpen && you?.role ? (
           <div
-            className="sheet-overlay"
+            className="sheet-overlay sheet-overlay-hand"
             role="dialog"
             aria-label="Twoja rola"
           >
@@ -2162,9 +2162,9 @@ function App() {
               aria-label="Zamknij"
               onClick={() => setRoleSheetOpen(false)}
             />
-            <div className="sheet-panel role-sheet">
+            <div className="sheet-panel role-sheet role-hand-card">
               <header className="sheet-head">
-                <strong>Twoja rola</strong>
+                <strong>Twoja karta</strong>
                 <button
                   type="button"
                   className="quiet"

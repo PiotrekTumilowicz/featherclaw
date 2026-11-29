@@ -832,19 +832,22 @@
 }
 
 .roost-arena.mode-pick .roost-ring {
-  animation: roost-ring-flash 2.4s steps(2, end) infinite;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--border) 35%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--border) 22%, transparent);
 }
 
 .roost-seat {
-  /* 0.42 × szerokość pierścienia — % w translateY() liczy się od elementu, więc cqw */
+  /* orbit + rozmiar od gniazda (cqw) — mobile nie dostaje gigantów */
   --orbit: 42cqw;
+  --seat: clamp(2.75rem, calc(28cqw - var(--n) * 1.1cqw), 6.25rem);
   --a: 0deg;
   position: absolute;
   left: calc(50% + (var(--orbit) * sin(var(--a))));
   top: calc(50% - (var(--orbit) * cos(var(--a))));
-  width: clamp(5rem, calc(10rem - var(--n) * 0.4rem), 8.5rem);
+  width: calc(var(--seat) + 0.5rem);
   margin: 0;
-  padding: 0.25rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -860,7 +863,6 @@
   opacity: 1;
 }
 
-/* fallback gdy brak sin()/cos() w CSS — obrót wokół środka pierścienia */
 @supports not (left: calc(50% + 1px * sin(1deg))) {
   .roost-seat {
     left: 50%;
@@ -875,57 +877,40 @@
   cursor: pointer;
 }
 
+/* hover: tylko pierścień — BEZ scale/translate (to psuło obrazek) */
 .roost-seat.selectable:hover .roost-seat-frame,
 .roost-seat.selectable:focus-visible .roost-seat-frame,
 .roost-seat.tap-role:hover .roost-seat-frame,
 .roost-seat.tap-role:focus-visible .roost-seat-frame {
-  transform: scale(1.08);
-  outline: 2px solid var(--border);
-  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .roost-seat-frame {
   position: relative;
-  width: clamp(4.5rem, calc(9rem - var(--n) * 0.45rem), 7.5rem);
-  height: clamp(4.5rem, calc(9rem - var(--n) * 0.45rem), 7.5rem);
+  width: var(--seat);
+  height: var(--seat);
   border: 2px solid var(--border);
   border-radius: 50%;
   background: var(--bg);
   display: grid;
   place-items: center;
   overflow: hidden;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--border) 18%, transparent),
-    3px 3px 0 0 var(--border);
-  transition: transform 80ms steps(2, end);
+  /* czysty okrąg — bez kwadratowego offset-shadow */
+  box-shadow: none;
+  transition: box-shadow 120ms ease;
 }
 
 .roost-seat-frame .seat-avatar {
-  width: 88% !important;
-  height: 88% !important;
+  width: 100% !important;
+  height: 100% !important;
   border: 0;
-  border-radius: 0;
-}
-
-.roost-seat-frame::after {
-  content: '';
-  position: absolute;
-  inset: -35%;
-  background: conic-gradient(
-    from 40deg,
-    transparent 0 70%,
-    color-mix(in srgb, var(--border) 28%, transparent) 78%,
-    transparent 88% 100%
-  );
-  animation: seat-sweep 3.2s linear infinite;
-  animation-delay: calc(var(--i, 0) * 110ms);
-  pointer-events: none;
-  opacity: 0.55;
+  border-radius: 50%;
+  transform: none !important;
 }
 
 .roost-seat-name {
-  max-width: 5.2rem;
-  font-size: 0.68rem;
+  max-width: calc(var(--seat) + 1.2rem);
+  font-size: clamp(0.55rem, 3.2cqw, 0.72rem);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -935,7 +920,7 @@
 }
 
 .roost-seat-tag {
-  font-size: 0.52rem;
+  font-size: clamp(0.48rem, 2.6cqw, 0.58rem);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.15;
@@ -948,25 +933,19 @@
 }
 
 .roost-seat-tag.lead {
-  animation: leader-blink 1.2s steps(2, end) infinite;
+  opacity: 1;
 }
 
 .roost-seat-tag.fly {
   background: var(--border);
   color: var(--bg);
-  padding: 0.05rem 0.25rem;
-  animation: fly-tag-blink 900ms steps(2, end) infinite;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
 }
 
 .roost-seat.on-sortie .roost-seat-frame,
 .roost-seat.picked .roost-seat-frame {
-  background: var(--border);
-  color: var(--bg);
-  animation: sortie-orbit 1.4s steps(2, end) infinite;
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--border) 40%, transparent),
-    0 0 18px color-mix(in srgb, var(--border) 45%, transparent),
-    3px 3px 0 0 var(--border);
+  box-shadow: 0 0 0 3px var(--border);
 }
 
 .roost-seat.on-sortie .roost-seat-name,
@@ -974,94 +953,83 @@
   font-weight: 700;
 }
 
-.roost-seat.on-sortie .seat-avatar,
-.roost-seat.picked .seat-avatar {
-  filter: brightness(1.08) contrast(1.05);
-}
-
 .roost-seat.seen-evil .roost-seat-frame {
   border-color: var(--evil);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--evil) 35%, transparent),
-    3px 3px 0 0 var(--evil);
-  animation: evil-throb 1.6s steps(2, end) infinite;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--evil) 45%, transparent);
 }
 
 .roost-seat.arranging .roost-seat-frame {
-  animation: arrange-glitch 1.1s steps(2, end) infinite;
+  box-shadow: 0 0 0 3px var(--border);
 }
 
 .roost-seat.you .roost-seat-frame {
-  outline: 2px solid var(--border);
-  outline-offset: 4px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border) 70%, transparent);
 }
 
-.roost-arena.mode-mission .roost-seat.on-sortie .roost-seat-frame {
-  animation:
-    sortie-orbit 1.1s steps(2, end) infinite,
-    mission-quake 480ms steps(2, end) infinite;
-}
-
+/* —— Core: też okrąg, spójny ze stołem —— */
 .roost-core {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: 1;
   box-sizing: border-box;
-  width: min(9.5rem, 32%);
-  max-width: calc(100% - 2 * var(--space-4, 1.35rem));
+  width: clamp(5.5rem, 30cqw, 9rem);
+  aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border: 2px solid var(--border);
+  border-radius: 50%;
   background: color-mix(in srgb, var(--bg) 92%, var(--border));
-  padding: var(--pad-box, 1rem 1.15rem);
+  padding: clamp(0.65rem, 4cqw, 1.1rem);
   display: grid;
-  gap: 0.45rem;
+  align-content: center;
+  gap: 0.25rem;
   text-align: center;
   justify-items: center;
-  box-shadow: 5px 5px 0 0 var(--border);
-  animation: core-pulse 2.8s steps(2, end) infinite;
+  box-shadow: none;
+  animation: none;
   pointer-events: none;
 }
 
 .roost-core.lobby {
-  width: min(7.5rem, 28%);
-  padding: 0.85rem 1rem;
-  gap: 0.3rem;
+  width: clamp(4.8rem, 26cqw, 7.5rem);
+  padding: clamp(0.55rem, 3.5cqw, 0.9rem);
+  gap: 0.15rem;
 }
 
 .roost-core-kicker {
-  font-size: 0.62rem;
+  font-size: clamp(0.52rem, 2.8cqw, 0.62rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.7;
-  line-height: 1.3;
-  padding: 0 0.15rem;
+  line-height: 1.2;
+  padding: 0;
 }
 
 .roost-core-title {
-  font-size: 0.82rem;
-  line-height: 1.35;
+  font-size: clamp(0.62rem, 3.4cqw, 0.78rem);
+  line-height: 1.25;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  padding: 0 0.2rem;
+  padding: 0 0.15rem;
   max-width: 100%;
 }
 
 .roost-core-meta {
-  font-size: 0.95rem;
+  font-size: clamp(0.85rem, 5cqw, 1.15rem);
   font-weight: 700;
-  line-height: 1.3;
-  padding: 0.15rem 0;
+  line-height: 1.2;
+  padding: 0;
 }
 
 .roost-core-hint {
   margin: 0;
-  padding: 0.35rem 0.5rem 0.1rem;
-  font-size: 0.64rem;
+  padding: 0.1rem 0 0;
+  font-size: clamp(0.5rem, 2.6cqw, 0.6rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  line-height: 1.35;
-  animation: setup-hint-blink 2.2s steps(2, end) infinite;
+  line-height: 1.25;
+  animation: none;
+  opacity: 0.75;
 }
 
 @keyframes roost-boot {
@@ -1199,19 +1167,18 @@
     gap: var(--space-2);
   }
 
-  .roost-core {
-    width: min(9.5rem, 40%);
-    padding: var(--pad-box);
-    gap: 0.4rem;
+  .roost-seat {
+    --orbit: 40cqw;
   }
 
   .roost-core-title {
-    font-size: 0.72rem;
-    line-height: 1.35;
+    font-size: 0.68rem;
+    line-height: 1.3;
   }
 
   .roost-core-hint {
-    padding: 0.3rem 0.35rem 0.05rem;
+    padding: 0.15rem 0.2rem 0;
+    font-size: 0.55rem;
   }
 
   .topbar {
@@ -1233,13 +1200,11 @@
   .roost-glow,
   .roost-ring::before,
   .roost-seat,
-  .roost-seat-frame,
-  .roost-seat-frame::after,
-  .roost-core,
   .roost-arena.mode-vote::after,
   .roost-arena.mode-mission::after,
   .deal-card.back,
-  .deal-card.face {
+  .deal-card.face,
+  .role-hand-card {
     animation: none !important;
   }
 }
@@ -1256,10 +1221,20 @@
   pointer-events: auto;
 }
 
+.sheet-overlay:not(.sheet-overlay-hand) {
+  /* historia / talia — desktop wyżej */
+}
+
 @media (min-width: 720px) {
-  .sheet-overlay {
+  .sheet-overlay:not(.sheet-overlay-hand) {
     align-items: center;
   }
+}
+
+/* karta roli zawsze „w dłoni” — dół ekranu */
+.sheet-overlay-hand {
+  align-items: end;
+  padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
 .sheet-backdrop {
@@ -1328,10 +1303,65 @@
   padding-left: 1.1rem;
 }
 
+/* „karta w rękach” — proporcje karty, zaokrąglone, z dołu */
+.role-hand-card {
+  width: min(22rem, 100%);
+  max-height: min(58dvh, 28rem);
+  border-radius: 1.1rem 1.1rem 0.55rem 0.55rem;
+  padding: 1.25rem 1.35rem 1.4rem;
+  box-shadow:
+    0 -8px 28px color-mix(in srgb, #000 45%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--border) 35%, transparent);
+  animation: hand-card-up 320ms ease-out both;
+}
+
+.role-hand-card .sheet-head strong {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.role-hand-card .role-main {
+  font-size: 1.2rem;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+}
+
+.role-hand-card .role-blurb {
+  text-align: center;
+  margin: 0;
+  line-height: 1.4;
+  padding: 0 0.25rem;
+}
+
+.role-hand-card h3 {
+  text-align: center;
+  width: 100%;
+}
+
+.role-hand-card ul {
+  padding-left: 0;
+  list-style: none;
+  text-align: center;
+}
+
 @keyframes sheet-up {
   from {
     opacity: 0;
     transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hand-card-up {
+  from {
+    opacity: 0;
+    transform: translateY(110%);
   }
   to {
     opacity: 1;
