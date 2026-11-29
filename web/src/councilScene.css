@@ -74,7 +74,7 @@
 
 /*
   Kontener gniazda: obręcz + dno + gracze skalują się razem.
-  Classic: obrecz.png (1774×887). Mono V2: gniazdo-v2-referencja (1402×1122).
+  Classic: obrecz.png (1774×887). Mono V2: gniazdo-v2-tlo (1312×1199) lub CSS-only.
 */
 .council-stage .nest-stack {
   /* contain: szerokość I wysokość sceny (cq*), bez absolute top% */
@@ -98,10 +98,10 @@
 
 .council-scene.art-v2 .council-stage .nest-stack {
   /* ~kwadrat PNG: wysokość ≤ ~72% sceny → powietrze względem paska i roli */
-  aspect-ratio: var(--nest-aspect, 1261 / 1247);
+  aspect-ratio: var(--nest-aspect, 1312 / 1199);
   width: min(
     88%,
-    calc(100cqh * 0.72 * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+    calc(100cqh * 0.72 * var(--nest-aw, 1312) / var(--nest-ah, 1199)),
     30rem
   );
   max-height: 72%;
@@ -344,16 +344,7 @@ html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack::b
   opacity: 0.85;
 }
 
-/* Owalne PNG (~2:1): szerzej w scenie, niżej — powietrze względem paska i roli. */
-html[data-nest-style='owal'] .council-scene.art-v2 .council-stage .nest-stack {
-  width: min(
-    96%,
-    calc(100cqh * 0.58 * var(--nest-aw, 1774) / var(--nest-ah, 887)),
-    36rem
-  );
-  max-height: 58%;
-}
-
+/* Bez PNG: trochę szerszy kontener; awatary duże (cqw). */
 html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
   width: min(
     90%,
@@ -363,20 +354,15 @@ html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
   max-height: 68%;
 }
 
-/* Szerokie gniazda: awatary nadal duże (cqw od szerokości). */
-html[data-nest-style='owal'] .council-scene.art-v2 .council-seat,
 html[data-nest-style='none'] .council-scene.art-v2 .council-seat {
   --seat: clamp(3.6rem, 22cqw, 7.2rem);
 }
-html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-few .council-seat,
 html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
   --seat: clamp(4.2rem, 28cqw, 8.2rem);
 }
-html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-mid .council-seat,
 html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
   --seat: clamp(3.5rem, 20cqw, 6.6rem);
 }
-html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-many .council-seat,
 html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
   --seat: clamp(3.1rem, 16cqw, 5.6rem);
 }
@@ -1199,24 +1185,15 @@ button.role-rail-peek::after {
   }
 
   .council-scene.art-v2 .council-stage .nest-stack {
-    aspect-ratio: var(--nest-aspect, 1261 / 1247);
+    aspect-ratio: var(--nest-aspect, 1312 / 1199);
     width: min(
       92%,
-      calc(100cqh * 0.7 * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+      calc(100cqh * 0.7 * var(--nest-aw, 1312) / var(--nest-ah, 1199)),
       22rem
     );
     max-height: 70%;
     top: auto;
     transform: none;
-  }
-
-  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage .nest-stack {
-    width: min(
-      98%,
-      calc(100cqh * 0.55 * var(--nest-aw, 1774) / var(--nest-ah, 887)),
-      24rem
-    );
-    max-height: 55%;
   }
 
   html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
@@ -1228,19 +1205,15 @@ button.role-rail-peek::after {
     max-height: 66%;
   }
 
-  html[data-nest-style='owal'] .council-scene.art-v2 .council-seat,
   html[data-nest-style='none'] .council-scene.art-v2 .council-seat {
     --seat: clamp(3.8rem, 26cqw, 7rem);
   }
-  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-few .council-seat,
   html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
     --seat: clamp(4.4rem, 32cqw, 8rem);
   }
-  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-mid .council-seat,
   html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
     --seat: clamp(3.6rem, 22cqw, 6.4rem);
   }
-  html[data-nest-style='owal'] .council-scene.art-v2 .council-stage.n-many .council-seat,
   html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
     --seat: clamp(3.2rem, 17cqw, 5.4rem);
   }
@@ -1411,7 +1384,7 @@ button.role-rail-peek::after {
   .council-stage .nest-stack {
     width: min(
       88%,
-      calc(100cqh * var(--nest-aw, 1261) / var(--nest-ah, 1247)),
+      calc(100cqh * var(--nest-aw, 1312) / var(--nest-ah, 1199)),
       40rem
     );
   }

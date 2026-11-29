@@ -10,6 +10,7 @@ import {
   type ArtVariantId,
   type NestStyleId,
   SCENE,
+  migrateNestStyleId,
   nestAspectParts,
   nestRimForArt,
   publicAvatarForArt,
@@ -388,7 +389,7 @@ function getNestSeatPosition(
   index: number,
   count: number,
   layout: 'circle' | 'oval' = 'circle',
-  /** Szersze gniazdo (owal PNG / CSS): ciaśniejszy ry, szerszy rx — ptaki czytelne. */
+  /** Szersze gniazdo (bez PNG / CSS): ciaśniejszy ry, szerszy rx — ptaki czytelne. */
   wide = false,
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 78 }
@@ -600,10 +601,7 @@ const ART_VARIANTS = [
 ] as const
 type ArtVariant = (typeof ART_VARIANTS)[number]['id']
 const NEST_STYLES = [
-  { id: 'subtelne', label: 'Subtelne' },
   { id: 'tlo', label: 'Tło' },
-  { id: 'referencja', label: 'Referencja' },
-  { id: 'owal', label: 'Owalne' },
   { id: 'none', label: 'Bez gniazda' },
 ] as const satisfies ReadonlyArray<{ id: NestStyleId; label: string }>
 type NestStyle = (typeof NEST_STYLES)[number]['id']
@@ -612,7 +610,7 @@ const TABLE_VARIANTS = [
     id: 'nest',
     label: 'Gniazdo',
     stage: {
-      /* Subtelna obręcz jako tło pod dużymi awatarami */
+      /* Tło gniazda (PNG) lub CSS-only — awatary nad warstwą */
       tableTop: '40%',
       tableHeight: 'min(78cqh, 82%)',
       tableObjectPos: 'center 50%',
@@ -786,15 +784,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const [assetTint, setAssetTint] = useState<'off' | 'amber' | 'teal' | 'rose'>(
-    () => {
-      const saved = localStorage.getItem('fc-asset-tint')
-      return saved === 'amber' || saved === 'teal' || saved === 'rose'
-        ? saved
-        : 'off'
-    },
-  )
-  const BUILD_STAMP = 'v2-nest-oval-none'
+  const BUILD_STAMP = 'v2-nest-tlo-none'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -812,15 +802,15 @@ function App() {
       : 'v2'
   })
   const [nestStyle, setNestStyle] = useState<NestStyle>(() => {
-    if (localStorage.getItem('fc-nest-subtelne-default') !== '1') {
-      localStorage.setItem('fc-nest-subtelne-default', '1')
-      localStorage.setItem('fc-nest-style', 'subtelne')
-      return 'subtelne'
+    /* Jednorazowo: tylko tło + bez gniazda; stare style → tło (none zostaje). */
+    if (localStorage.getItem('fc-nest-tlo-none-default') !== '1') {
+      localStorage.setItem('fc-nest-tlo-none-default', '1')
+      const migrated = migrateNestStyleId(localStorage.getItem('fc-nest-style'))
+      localStorage.setItem('fc-nest-style', migrated)
+      localStorage.removeItem('fc-asset-tint')
+      return migrated
     }
-    const saved = localStorage.getItem('fc-nest-style')?.toLowerCase()
-    return saved && NEST_STYLES.some((n) => n.id === saved)
-      ? (saved as NestStyle)
-      : 'subtelne'
+    return migrateNestStyleId(localStorage.getItem('fc-nest-style'))
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
@@ -1027,12 +1017,6 @@ function App() {
     document.documentElement.dataset.crt = crtOn ? 'on' : 'off'
     localStorage.setItem('fc-crt', crtOn ? 'on' : 'off')
   }, [crtOn])
-
-  useEffect(() => {
-    if (assetTint === 'off') delete document.documentElement.dataset.assetTint
-    else document.documentElement.dataset.assetTint = assetTint
-    localStorage.setItem('fc-asset-tint', assetTint)
-  }, [assetTint])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -1874,45 +1858,7 @@ function App() {
                   ))}
                 </div>
                 <small className="account-hint">
-                  Owalne = niższe PNG; Bez gniazda = tylko CSS; tint z palety
-                </small>
-              </div>
-            ) : null}
-            {artVariant === 'v2' ? (
-              <div
-                className="account-row"
-                role="group"
-                aria-label="Dodatkowe zabarwienie assetów"
-              >
-                <span className="account-row-label">Tint extra</span>
-                <div className="palette-swatches table-swatches">
-                  {(
-                    [
-                      ['off', 'Paleta'],
-                      ['amber', 'Bursztyn'],
-                      ['teal', 'Teal'],
-                      ['rose', 'Róż'],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={[
-                        'palette-swatch',
-                        'table-swatch',
-                        assetTint === id ? 'is-active' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      aria-pressed={assetTint === id}
-                      onClick={() => setAssetTint(id)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <small className="account-hint">
-                  Domyślnie odcień z wybranej palety (--gb-fg)
+                  Tło = PNG gniazda; Bez gniazda = tylko CSS
                 </small>
               </div>
             ) : null}
@@ -2498,7 +2444,7 @@ function App() {
                 /* Wszyscy na gnieździe (w tym TY na dole). Miejsca = foremny wielokąt. */
                 const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
                 const seatN = seated.length
-                const wideNest = nestStyle === 'owal' || nestStyle === 'none'
+                const wideNest = nestStyle === 'none'
                 const seatLayout =
                   mobileOval || wideNest ? 'oval' : 'circle'
                 return seated.map((p, oi) => {
