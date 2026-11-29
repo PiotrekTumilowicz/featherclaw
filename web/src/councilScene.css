@@ -338,8 +338,8 @@ button.council-seat::after {
   position: absolute;
   left: 50%;
   top: auto !important;
-  /* przy bliższym rancie: dół elementu nisko, lift tylko o wysokość sylwetki */
-  bottom: 19%;
+  /* jak daleki łuk: kotwica = dół ramki na rancie (−96%) */
+  bottom: 21%;
   right: auto;
   z-index: 14;
   width: calc(var(--seat, 4.5rem) + 1.2rem);
@@ -347,7 +347,7 @@ button.council-seat::after {
   --rx: 0cqw;
   --ry: 0cqh;
   --a: 0deg;
-  --seat-tf: translate(-50%, -78%) scale(1.02);
+  --seat-tf: translate(-50%, -96%) scale(1.02);
   transform: var(--seat-tf);
   pointer-events: auto;
 }
@@ -699,9 +699,9 @@ button.role-rail-peek::after {
 
   .council-seat.council-seat-self,
   .council-stage > .council-seat.is-you {
-    bottom: 17%;
+    bottom: 20%;
     --seat: clamp(3rem, 18cqw, 4.4rem);
-    --seat-tf: translate(-50%, -72%) scale(1.04);
+    --seat-tf: translate(-50%, -100%) scale(1.04);
     transform: var(--seat-tf);
   }
 
