@@ -668,22 +668,116 @@
   opacity: 0.8;
 }
 
-/* —— Ekran B: stół gry —— */
-.tablelink {
-  max-width: 44rem;
+/* —— Ekran B: stół gry (viewport lock — BGA/ProAvalon: zero scroll na akcję) —— */
+.tablelink.table-shell {
+  max-width: 48rem;
   margin: 0 auto;
-  padding: 1rem 1rem 2.5rem;
+  padding: 0.55rem 0.65rem 0.55rem;
+  height: 100dvh;
+  max-height: 100dvh;
   display: grid;
-  gap: 0.75rem;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.table-chrome {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.table-chrome .scoreboard {
+  margin: 0;
+  padding: 0.2rem 0;
+  gap: 0.45rem;
+}
+
+.moment-strip {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-notice.toast {
+  position: absolute;
+  left: 50%;
+  top: 3.6rem;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(22rem, calc(100% - 1.2rem));
+  margin: 0;
+  box-shadow: 4px 4px 0 0 var(--border);
+}
+
+.roost-stage-slot {
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: visible;
+}
+
+.table-dock {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  min-height: 3rem;
+}
+
+.dock-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.dock-row .primary,
+.dock-row .start-submit,
+.dock-row .send-sortie {
+  flex: 1;
+  padding: 0.7rem 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.dock-col {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.dock-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.table-dock .vote-row {
+  margin: 0;
+}
+
+.table-dock .start-submit.guide-pulse:not(:disabled) {
+  animation: primary-pulse 2.6s steps(2, end) infinite;
 }
 
 /* —— Okrągłe gniazdo (spektakl) —— */
 .roost-arena {
+  --n: 5;
   position: relative;
   isolation: isolate;
-  margin: 0.15rem auto 0.35rem;
-  width: min(36rem, 100%);
-  animation: roost-boot 720ms steps(6, end) both;
+  margin: 0;
+  width: min(100%, calc(9.5rem + (var(--n) * 2.85rem)));
+  width: min(100cqw, 100cqh, calc(9.5rem + (var(--n) * 2.85rem)));
+  max-width: 100%;
+  aspect-ratio: 1;
+  animation: roost-boot 520ms ease-out both;
 }
 
 .roost-glow {
@@ -726,13 +820,13 @@
 }
 
 .roost-seat {
-  --r: 39%;
+  --r: 38%;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 6.2rem;
+  width: clamp(3.4rem, calc(7.2rem - var(--n) * 0.35rem), 6.2rem);
   margin: 0;
-  padding: 0.2rem;
+  padding: 0.15rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -740,29 +834,34 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: 0.12rem;
+  gap: 0.1rem;
+  /* pozycja TYLKO tu — nie w keyframes (Safari/WebKit gubi opacity=0) */
   transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r)))
     rotate(calc(-1 * var(--a)));
-  animation: seat-pop 560ms steps(4, end) both;
-  animation-delay: calc(var(--i) * 70ms);
+  animation: seat-fade 420ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 55ms);
   z-index: 2;
+  opacity: 1;
 }
 
-.roost-seat.selectable {
+.roost-seat.selectable,
+.roost-seat.tap-role {
   cursor: pointer;
 }
 
 .roost-seat.selectable:hover .roost-seat-frame,
-.roost-seat.selectable:focus-visible .roost-seat-frame {
-  transform: scale(1.1);
+.roost-seat.selectable:focus-visible .roost-seat-frame,
+.roost-seat.tap-role:hover .roost-seat-frame,
+.roost-seat.tap-role:focus-visible .roost-seat-frame {
+  transform: scale(1.08);
   outline: 2px solid var(--border);
   outline-offset: 3px;
 }
 
 .roost-seat-frame {
   position: relative;
-  width: 4.6rem;
-  height: 4.6rem;
+  width: clamp(2.8rem, calc(5.4rem - var(--n) * 0.28rem), 4.6rem);
+  height: clamp(2.8rem, calc(5.4rem - var(--n) * 0.28rem), 4.6rem);
   border: 2px solid var(--border);
   border-radius: 50%;
   background: var(--bg);
@@ -776,8 +875,8 @@
 }
 
 .roost-seat-frame .seat-avatar {
-  width: 64px;
-  height: 64px;
+  width: 85%;
+  height: 85%;
   border: 0;
   border-radius: 50%;
 }
@@ -785,17 +884,17 @@
 .roost-seat-frame::after {
   content: '';
   position: absolute;
-  inset: -30%;
+  inset: -35%;
   background: conic-gradient(
-    from calc(var(--a) + 40deg),
-    transparent 0 62%,
-    color-mix(in srgb, var(--border) 35%, transparent) 72%,
-    transparent 82% 100%
+    from 40deg,
+    transparent 0 70%,
+    color-mix(in srgb, var(--border) 28%, transparent) 78%,
+    transparent 88% 100%
   );
-  animation: seat-sweep 2.8s linear infinite;
-  animation-delay: calc(var(--i) * 120ms);
+  animation: seat-sweep 3.2s linear infinite;
+  animation-delay: calc(var(--i, 0) * 110ms);
   pointer-events: none;
-  mix-blend-mode: soft-light;
+  opacity: 0.55;
 }
 
 .roost-seat-name {
@@ -932,16 +1031,11 @@
 }
 
 @keyframes roost-boot {
-  0% {
-    opacity: 0;
-    filter: invert(1);
-    transform: scale(1.12);
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
   }
-  40% {
-    filter: none;
-    transform: scale(0.96);
-  }
-  100% {
+  to {
     opacity: 1;
     transform: none;
   }
@@ -978,16 +1072,12 @@
   }
 }
 
-@keyframes seat-pop {
+@keyframes seat-fade {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(var(--a)) translateY(0)
-      rotate(calc(-1 * var(--a))) scale(0.2);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--r)))
-      rotate(calc(-1 * var(--a))) scale(1);
   }
 }
 
@@ -1067,29 +1157,32 @@
   opacity: 0.7;
 }
 
+.roost-core-hint.dim-hint {
+  opacity: 0.55;
+  animation: none;
+}
+
 @media (max-width: 520px) {
-  .roost-seat {
-    --r: 37%;
-    width: 5.1rem;
-  }
-
-  .roost-seat-frame {
-    width: 3.6rem;
-    height: 3.6rem;
-  }
-
-  .roost-seat-frame .seat-avatar {
-    width: 48px;
-    height: 48px;
-  }
-
   .roost-core {
-    width: min(9.5rem, 46%);
-    padding: 0.5rem 0.4rem;
+    width: min(8.8rem, 48%);
+    padding: 0.45rem 0.35rem;
   }
 
   .roost-core-title {
-    font-size: 0.68rem;
+    font-size: 0.64rem;
+  }
+
+  .tablelink.table-shell {
+    padding: 0.4rem 0.45rem 0.45rem;
+  }
+
+  .topbar {
+    padding-right: 0;
+    padding-bottom: 0.35rem;
+  }
+
+  .topbar-titles h1 {
+    font-size: 0.92rem;
   }
 }
 
@@ -1102,8 +1195,213 @@
   .roost-seat-frame::after,
   .roost-core,
   .roost-arena.mode-vote::after,
-  .roost-arena.mode-mission::after {
+  .roost-arena.mode-mission::after,
+  .deal-card.back,
+  .deal-card.face {
     animation: none !important;
+  }
+}
+
+/* —— Overlay sheets (rola / historia / talia) —— */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 0.75rem;
+  pointer-events: auto;
+}
+
+@media (min-width: 720px) {
+  .sheet-overlay {
+    align-items: center;
+  }
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 55%, #000);
+  cursor: pointer;
+}
+
+.sheet-panel {
+  position: relative;
+  z-index: 1;
+  width: min(26rem, 100%);
+  max-height: min(70dvh, 32rem);
+  overflow: auto;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  padding: 0.85rem;
+  display: grid;
+  gap: 0.55rem;
+  box-shadow: 6px 6px 0 0 var(--border);
+  animation: sheet-up 280ms ease-out both;
+}
+
+.sheet-panel-tall {
+  max-height: min(82dvh, 40rem);
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.role-sheet .role-main {
+  margin: 0;
+  font-size: 1.05rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.role-sheet .team-evil {
+  color: var(--evil);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.role-sheet .team-good {
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.role-sheet h3 {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.role-sheet ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* —— Rytuał rozdania ról —— */
+.deal-ritual {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 88%, #000);
+  animation: roost-boot 360ms ease-out both;
+}
+
+.deal-shuffle,
+.deal-reveal {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: min(22rem, 100%);
+}
+
+.deal-stack {
+  position: relative;
+  width: 7.5rem;
+  height: 10.5rem;
+}
+
+.deal-card {
+  border: 2px solid var(--border);
+  background: var(--bg);
+  box-shadow: 4px 4px 0 0 var(--border);
+}
+
+.deal-card.back {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      var(--bg),
+      var(--bg) 6px,
+      color-mix(in srgb, var(--border) 35%, var(--bg)) 6px,
+      color-mix(in srgb, var(--border) 35%, var(--bg)) 12px
+    );
+  animation: deal-shuffle 0.55s steps(2, end) infinite;
+  animation-delay: calc(var(--c, 0) * 70ms);
+  transform: rotate(calc((var(--c, 0) - 2) * 6deg))
+    translateX(calc((var(--c, 0) - 2) * 4px));
+}
+
+.deal-card.face {
+  width: 9.5rem;
+  min-height: 12.5rem;
+  padding: 1rem 0.75rem;
+  display: grid;
+  place-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  animation: deal-flip 620ms steps(3, end) both;
+}
+
+.deal-card.face.evil {
+  border-color: var(--evil);
+  box-shadow: 5px 5px 0 0 var(--evil);
+  color: var(--evil);
+}
+
+.deal-card.face strong {
+  font-size: 1.15rem;
+}
+
+.deal-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.deal-reveal .primary {
+  width: 100%;
+  padding: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.deal-reveal .primary.guide-pulse {
+  animation: primary-pulse 2.2s steps(2, end) infinite;
+}
+
+@keyframes deal-shuffle {
+  50% {
+    transform: rotate(calc((var(--c, 0) - 2) * 10deg))
+      translate(6px, -4px);
+  }
+}
+
+@keyframes deal-flip {
+  0% {
+    transform: rotateY(90deg) scale(0.7);
+    filter: brightness(2);
+  }
+  100% {
+    transform: none;
+    filter: none;
   }
 }
 

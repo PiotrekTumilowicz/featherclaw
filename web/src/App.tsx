@@ -538,12 +538,16 @@ function App() {
   const [manualJoinOpen, setManualJoinOpen] = useState(false)
   const [lastRoomId, setLastRoomId] = useState('')
   const [hostId, setHostId] = useState<string | null>(null)
-  const [roleOpen, setRoleOpen] = useState(false)
+  const [roleSheetOpen, setRoleSheetOpen] = useState(false)
+  const [dealPhase, setDealPhase] = useState<'off' | 'shuffle' | 'reveal'>(
+    'off',
+  )
   const [isAdmin, setIsAdmin] = useState(false)
   const wsRef = useRef<WebSocket | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
   const joinIntentRef = useRef<'create' | 'join' | null>(null)
   const countedEndRef = useRef<string | null>(null)
+  const dealDoneRef = useRef(false)
   const prevPhaseRef = useRef<string | null>(null)
   const prevResultsRef = useRef<Array<'success' | 'fail' | null> | null>(
     null,
@@ -798,6 +802,9 @@ function App() {
           setPlayers([])
           setPicked([])
           setHostId(null)
+          setRoleSheetOpen(false)
+          setDealPhase('off')
+          dealDoneRef.current = false
           if (msg.roomId) {
             setLastRoomId(msg.roomId)
             setRoomId(msg.roomId)
@@ -831,7 +838,14 @@ function App() {
           if (typeof msg.maxPlayers === 'number') setRoomMax(msg.maxPlayers)
           if (Array.isArray(msg.roles)) setRoomRoles(msg.roles as RoleId[])
 
-          const list = msg.players ?? g?.players ?? []
+          const list =
+            (Array.isArray(msg.players) && msg.players.length > 0
+              ? msg.players
+              : null) ??
+            (Array.isArray(g?.players) && g!.players!.length > 0
+              ? g!.players!
+              : null) ??
+            []
           setPlayers(list)
           if (msg.type === 'state') setInRoom(true)
 
@@ -882,6 +896,19 @@ function App() {
             )
           }
           prevPhaseRef.current = phase
+
+          if (msg.you?.role && g?.phase && !dealDoneRef.current) {
+            const freshDeal =
+              g.phase === 'team_propose' &&
+              (g.missionIndex ?? 0) === 0 &&
+              (g.rejectStreak ?? 0) === 0 &&
+              !(g.missionResults ?? []).some(Boolean)
+            dealDoneRef.current = true
+            if (freshDeal) {
+              setDealPhase('shuffle')
+              window.setTimeout(() => setDealPhase('reveal'), 1700)
+            }
+          }
 
           if (g?.phase === 'ended') {
             const rid = msg.roomId ?? 'local'
@@ -1003,6 +1030,9 @@ function App() {
     setRoomRoles([])
     setDeckEditOpen(false)
     setLogOpen(false)
+    setRoleSheetOpen(false)
+    setDealPhase('off')
+    dealDoneRef.current = false
     prevPhaseRef.current = null
     prevResultsRef.current = null
   }
@@ -1526,8 +1556,9 @@ function App() {
   const phaseTitle = game?.phase
     ? (PHASE_LABEL[game.phase] ?? game.phase)
     : 'Gniazdo — zbieranie stada'
-  const voteEntries = Object.entries(game?.teamVotes ?? {})
-  const roostPlayers = players
+  const roostPlayers =
+    (game?.players && game.players.length > 0 ? game.players : null) ??
+    (players.length > 0 ? players : [])
 
   const visionById = new Map<string, VisionRow>()
   const visionByName = new Map<string, VisionRow>()
@@ -1543,7 +1574,7 @@ function App() {
     <>
       {accountMenu}
       {confirmModal}
-      <div className="tablelink">
+      <div className="tablelink table-shell">
         <header className="topbar">
           <div className="topbar-titles">
             <h1>FEATHERCLAW</h1>
@@ -1551,76 +1582,71 @@ function App() {
           </div>
           <div className="meta">
             <button type="button" className="quiet" onClick={leaveRoom}>
-              ◀ Cofnij
+              ◀
             </button>
             {isHost && (
               <button type="button" className="quiet" onClick={deleteRoom}>
                 Usuń
               </button>
             )}
+            <button
+              type="button"
+              className="quiet"
+              aria-expanded={logOpen}
+              onClick={() => setLogOpen((o) => !o)}
+              title="Historia"
+            >
+              Hist. {gameLog.length}
+            </button>
           </div>
         </header>
 
-        <div
-          className={['scoreboard', gameStarted ? '' : 'dimmed'].join(' ')}
-          aria-label="Trasa wylotów"
-          aria-hidden={!gameStarted}
-        >
-          <div className="missions" aria-label="5 wylotów">
-            {missionResults.map((r, i) => (
-              <div
-                key={i}
-                className={[
-                  'mission-pip',
-                  r === 'success' ? 'ok' : '',
-                  r === 'fail' ? 'fail' : '',
-                  gameStarted && i === (game?.missionIndex ?? 0) && !r
-                    ? 'current'
-                    : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                title={`Wylot ${i + 1}${r ? `: ${r}` : ''}`}
-              >
-                {i + 1}
-              </div>
-            ))}
+        <div className="table-chrome">
+          <div
+            className={['scoreboard', gameStarted ? '' : 'dimmed'].join(' ')}
+            aria-label="Trasa wylotów"
+          >
+            <div className="missions" aria-label="5 wylotów">
+              {missionResults.map((r, i) => (
+                <div
+                  key={i}
+                  className={[
+                    'mission-pip',
+                    r === 'success' ? 'ok' : '',
+                    r === 'fail' ? 'fail' : '',
+                    gameStarted && i === (game?.missionIndex ?? 0) && !r
+                      ? 'current'
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  title={`Wylot ${i + 1}${r ? `: ${r}` : ''}`}
+                >
+                  {i + 1}
+                </div>
+              ))}
+            </div>
+            <div
+              className="reject-meter"
+              title="Odrzucenia pod rząd (5 = evil)"
+            >
+              <span>Odrz.</span>
+              <strong>
+                {rejectStreak}
+                <span className="dim">/5</span>
+              </strong>
+            </div>
           </div>
-          <div className="reject-meter" title="Odrzucenia pod rząd (5 = evil)">
-            <span>Odrzucenia</span>
-            <strong>
-              {rejectStreak}
-              <span className="dim">/5</span>
-            </strong>
-          </div>
+          <p className="moment-strip" role="status">
+            {phaseTitle}
+            {gameStarted && need
+              ? ` · wylot ${(game?.missionIndex ?? 0) + 1}/5`
+              : ` · ${roostPlayers.length}${roomMax ? `/${roomMax}` : ''} ptaków`}
+          </p>
         </div>
 
-        {(() => {
-          const done = missionResults
-            .map((r, i) => (r ? { i: i + 1, r } : null))
-            .filter(Boolean) as Array<{ i: number; r: 'success' | 'fail' }>
-          const last = done[done.length - 1]
-          if (!last) return null
-          return (
-            <div
-              className={[
-                'sortie-result',
-                last.r === 'success' ? 'ok' : 'fail',
-              ].join(' ')}
-            >
-              Ostatni wylot {last.i}:{' '}
-              {last.r === 'success' ? 'UDANY' : 'SPALONY'}
-              <span className="dim">
-                {' '}
-                · {done.filter((d) => d.r === 'success').length}✓{' '}
-                {done.filter((d) => d.r === 'fail').length}✗
-              </span>
-            </div>
-          )
-        })()}
-
         {notice ? (
-          <div className="game-notice" role="status">
+          <div className="game-notice toast" role="status">
             <span>{notice}</span>
             <button
               type="button"
@@ -1633,213 +1659,192 @@ function App() {
           </div>
         ) : null}
 
-        {/* Okrągłe gniazdo — duże avatary, jedna akcja w środku */}
-        <div
-          className={[
-            'roost-arena',
-            showPropose ? 'mode-pick' : '',
-            inTeamVote ? 'mode-vote' : '',
-            inMission ? 'mode-mission' : '',
-            gameStarted ? 'live' : 'lobby',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          aria-label="Gniazdo"
-        >
-          <div className="roost-glow" aria-hidden />
-          <div className="roost-ring">
-            {roostPlayers.map((p, i) => {
-              const n = Math.max(roostPlayers.length, 1)
-              const angle = (360 / n) * i - 90
-              const canKick =
-                (isHost || isAdmin) && p.id !== you?.id && !gameStarted
-              const pickedOn = showPropose && picked.includes(p.id)
-              const inSortie = proposed.has(p.id) || pickedOn
-              const arranging =
-                game?.phase === 'team_propose' && p.id === leaderId
-              const seen = seenOf(p)
-              const isYou = p.id === you?.id
-              const tint =
-                seen?.appearsAs === 'evil'
-                  ? 'evil'
-                  : seen?.appearsAs === 'merlin_or_morgana'
-                    ? 'mystery'
-                    : isYou
-                      ? 'you'
-                      : null
-              const cls = [
-                'roost-seat',
-                isYou ? 'you' : '',
-                arranging ? 'arranging' : '',
-                inSortie ? 'on-sortie' : '',
-                pickedOn ? 'picked' : '',
-                showPropose ? 'selectable' : '',
-                seen?.appearsAs === 'evil' ? 'seen-evil' : '',
-                seen?.appearsAs === 'merlin_or_morgana' ? 'seen-mystery' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-              const body = (
-                <>
-                  <span className="roost-seat-frame">
-                    <SeatAvatar
-                      seed={p.id + p.name}
-                      tint={tint}
-                      size={64}
-                    />
-                  </span>
-                  <span className="roost-seat-name">{p.name}</span>
-                  {isYou && you?.role ? (
-                    <span className="roost-seat-tag self">
-                      Ty · {roleLabel(you.role)}
+        <div className="roost-stage-slot">
+          <div
+            className={[
+              'roost-arena',
+              showPropose ? 'mode-pick' : '',
+              inTeamVote ? 'mode-vote' : '',
+              inMission ? 'mode-mission' : '',
+              gameStarted ? 'live' : 'lobby',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{
+              ['--n' as string]: String(Math.max(roostPlayers.length, 2)),
+            }}
+            aria-label="Gniazdo"
+          >
+            <div className="roost-glow" aria-hidden />
+            <div className="roost-ring">
+              {roostPlayers.map((p, i) => {
+                const n = Math.max(roostPlayers.length, 1)
+                const angle = (360 / n) * i - 90
+                const canKick =
+                  (isHost || isAdmin) && p.id !== you?.id && !gameStarted
+                const pickedOn = showPropose && picked.includes(p.id)
+                const inSortie = proposed.has(p.id) || pickedOn
+                const arranging =
+                  game?.phase === 'team_propose' && p.id === leaderId
+                const seen = seenOf(p)
+                const isYou = p.id === you?.id
+                const tint =
+                  seen?.appearsAs === 'evil'
+                    ? 'evil'
+                    : seen?.appearsAs === 'merlin_or_morgana'
+                      ? 'mystery'
+                      : isYou
+                        ? 'you'
+                        : null
+                const seatSize =
+                  n <= 4 ? 64 : n <= 6 ? 56 : n <= 8 ? 48 : 42
+                const cls = [
+                  'roost-seat',
+                  isYou ? 'you' : '',
+                  arranging ? 'arranging' : '',
+                  inSortie ? 'on-sortie' : '',
+                  pickedOn ? 'picked' : '',
+                  showPropose && !isYou ? 'selectable' : '',
+                  isYou ? 'tap-role' : '',
+                  seen?.appearsAs === 'evil' ? 'seen-evil' : '',
+                  seen?.appearsAs === 'merlin_or_morgana'
+                    ? 'seen-mystery'
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                const body = (
+                  <>
+                    <span className="roost-seat-frame">
+                      <SeatAvatar
+                        seed={p.id + p.name}
+                        tint={tint}
+                        size={seatSize}
+                      />
                     </span>
-                  ) : null}
-                  {seen ? (
-                    <span
-                      className={[
-                        'roost-seat-tag',
-                        seen.appearsAs === 'evil' ? 'evil' : 'mystery',
-                      ].join(' ')}
-                    >
-                      {visionHint(seen.appearsAs)}
-                    </span>
-                  ) : null}
-                  {arranging ? (
-                    <span className="roost-seat-tag lead">układa</span>
-                  ) : null}
-                  {inSortie ? (
-                    <span className="roost-seat-tag fly">wylot</span>
-                  ) : null}
-                  {canKick ? (
-                    <button
-                      type="button"
-                      className="quiet seat-kick"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        kickPlayer(p.id, p.name)
-                      }}
-                    >
-                      kick
-                    </button>
-                  ) : null}
-                </>
-              )
-              const style = {
-                ['--a' as string]: `${angle}deg`,
-                ['--i' as string]: String(i),
-              }
-              if (showPropose) {
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={cls}
-                    style={style}
-                    onClick={() => togglePick(p.id)}
-                  >
-                    {body}
-                  </button>
+                    <span className="roost-seat-name">{p.name}</span>
+                    {isYou ? (
+                      <span className="roost-seat-tag self">Ty</span>
+                    ) : null}
+                    {seen ? (
+                      <span
+                        className={[
+                          'roost-seat-tag',
+                          seen.appearsAs === 'evil' ? 'evil' : 'mystery',
+                        ].join(' ')}
+                      >
+                        {visionHint(seen.appearsAs)}
+                      </span>
+                    ) : null}
+                    {arranging ? (
+                      <span className="roost-seat-tag lead">układa</span>
+                    ) : null}
+                    {inSortie ? (
+                      <span className="roost-seat-tag fly">wylot</span>
+                    ) : null}
+                    {canKick ? (
+                      <button
+                        type="button"
+                        className="quiet seat-kick"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          kickPlayer(p.id, p.name)
+                        }}
+                      >
+                        kick
+                      </button>
+                    ) : null}
+                  </>
                 )
-              }
-              return (
-                <div key={p.id} className={cls} style={style}>
-                  {body}
-                </div>
-              )
-            })}
+                const style = {
+                  ['--a' as string]: `${angle}deg`,
+                  ['--i' as string]: String(i),
+                  ['--r' as string]:
+                    n <= 3 ? '32%' : n <= 5 ? '36%' : n <= 7 ? '39%' : '41%',
+                }
+                const onSeat = () => {
+                  if (isYou) {
+                    setRoleSheetOpen(true)
+                    return
+                  }
+                  if (showPropose) togglePick(p.id)
+                  if (inAssassin && amAssassin) {
+                    send({ type: 'assassin_guess', targetId: p.id })
+                  }
+                }
+                const interactive =
+                  isYou || showPropose || (inAssassin && amAssassin)
+                if (interactive) {
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={cls}
+                      style={style}
+                      onClick={onSeat}
+                      aria-label={
+                        isYou
+                          ? 'Twoja rola'
+                          : showPropose
+                            ? `Wybierz ${p.name}`
+                            : p.name
+                      }
+                    >
+                      {body}
+                    </button>
+                  )
+                }
+                return (
+                  <div key={p.id} className={cls} style={style}>
+                    {body}
+                  </div>
+                )
+              })}
 
-            <div className="roost-core">
-              <span className="roost-core-kicker">
-                {gameStarted
-                  ? `Wylot ${(game?.missionIndex ?? 0) + 1}/5`
-                  : 'Gniazdo'}
-              </span>
-              <strong className="roost-core-title">{phaseTitle}</strong>
-              {gameStarted && need ? (
-                <span className="roost-core-meta">
-                  {showPropose
-                    ? `${picked.length}/${need}`
-                    : proposed.size > 0
-                      ? `${proposed.size}/${need}`
-                      : `skład ${need}`}
+              <div className="roost-core">
+                <span className="roost-core-kicker">
+                  {gameStarted
+                    ? `Wylot ${(game?.missionIndex ?? 0) + 1}/5`
+                    : 'Gniazdo'}
                 </span>
-              ) : (
-                <span className="roost-core-meta">
-                  {players.length}
-                  {roomMax ? `/${roomMax}` : ''} ptaków
-                </span>
-              )}
-              {showPropose ? (
-                <span className="roost-core-hint">Klikaj ptaki →</span>
-              ) : null}
-              {game?.phase === 'team_propose' && !amLeader && leaderId ? (
-                <span className="roost-core-hint">
-                  {game.players?.find((x) => x.id === leaderId)?.name ?? '…'}{' '}
-                  układa
-                </span>
-              ) : null}
+                <strong className="roost-core-title">{phaseTitle}</strong>
+                {gameStarted && need ? (
+                  <span className="roost-core-meta">
+                    {showPropose
+                      ? `${picked.length}/${need}`
+                      : proposed.size > 0
+                        ? `${proposed.size}/${need}`
+                        : `skład ${need}`}
+                  </span>
+                ) : (
+                  <span className="roost-core-meta">
+                    {roostPlayers.length}
+                    {roomMax ? `/${roomMax}` : ''} ptaków
+                  </span>
+                )}
+                {showPropose ? (
+                  <span className="roost-core-hint">Klikaj ptaki →</span>
+                ) : null}
+                {you?.role ? (
+                  <span className="roost-core-hint dim-hint">
+                    Twój awatar = rola
+                  </span>
+                ) : null}
+                {game?.phase === 'team_propose' && !amLeader && leaderId ? (
+                  <span className="roost-core-hint">
+                    {game.players?.find((x) => x.id === leaderId)?.name ??
+                      '…'}{' '}
+                    układa
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
         </div>
 
-        {you?.role ? (
-          <div className="role-panel">
-            <button
-              type="button"
-              className="quiet role-toggle"
-              aria-expanded={roleOpen}
-              onClick={() => setRoleOpen((o) => !o)}
-            >
-              <span aria-hidden>{roleOpen ? '▼' : '▶'}</span>
-              Twoja rola
-              {!roleOpen ? (
-                <span className="role-peek">
-                  <BirdPixel role={you.role} /> {roleLabel(you.role)} ·{' '}
-                  {you.team}
-                </span>
-              ) : null}
-            </button>
-            {roleOpen && (
-              <div className="role-body">
-                <p className="role-main">
-                  <BirdPixel role={you.role} />{' '}
-                  {roleLabel(you.role)}{' '}
-                  <span className="dim">
-                    ({roleAvalon(you.role)} · {you.team})
-                  </span>
-                </p>
-                <p className="role-blurb">
-                  {ROLE_VISION_BLURB[you.role] ??
-                    'Brak specjalnej wizji.'}
-                </p>
-                <h3>Widzisz</h3>
-                <ul>
-                  {(you.vision ?? []).length > 0 ? (
-                    you.vision!.map((v) => (
-                      <li key={v.id ?? v.name}>
-                        <strong>{v.name}</strong> — {visionHint(v.appearsAs)}
-                      </li>
-                    ))
-                  ) : (
-                    <li className="dim">Nikogo szczególnego.</li>
-                  )}
-                </ul>
-              </div>
-            )}
-          </div>
-        ) : null}
-
-        <div className="stage">
+        <div className="table-dock">
           {!gameStarted && (
-            <section className="wait-block focus-block roost-stage">
-              <p className="wait-hint">
-                {canStart
-                  ? 'Stado kompletne — odpal wyloty.'
-                  : isHost
-                    ? `Zbierz ${roomMax ?? '?'} graczy, potem Start.`
-                    : 'Czekaj na hosta — gniazdo żyje wyżej.'}
-              </p>
-
+            <div className="dock-row">
               {isHost ? (
                 <button
                   type="button"
@@ -1855,157 +1860,31 @@ function App() {
                 >
                   {canStart
                     ? 'Start'
-                    : `Start (${players.length}/${roomMax ?? '?'})`}
+                    : `Start (${roostPlayers.length}/${roomMax ?? '?'})`}
+                </button>
+              ) : (
+                <p className="dock-hint">Czekaj na hosta</p>
+              )}
+              {isHost ? (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setDeckEditOpen((o) => !o)}
+                >
+                  Talia
                 </button>
               ) : null}
-
-              {roomRoles.length > 0 ? (
-                <div className="deck-summary">
-                  <button
-                    type="button"
-                    className="quiet deck-toggle"
-                    aria-expanded={deckEditOpen}
-                    onClick={() => {
-                      if (!isHost) return
-                      setDeckEditOpen((o) => !o)
-                    }}
-                    disabled={!isHost}
-                  >
-                    <span aria-hidden>
-                      {isHost ? (deckEditOpen ? '▼' : '▶') : '·'}
-                    </span>
-                    Talía ({roomRoles.length})
-                  </button>
-                  {!deckEditOpen ? (
-                    <p className="deck-line">
-                      {roomRoles.map((r) => roleLabel(r)).join(', ')}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {isHost && deckEditOpen ? (
-                <div className="host-setup-inline">
-                  <label className="setup-max">
-                    Max graczy / talia
-                    <select
-                      value={roomMax ?? 5}
-                      onChange={(e) => {
-                        const n = Number(e.target.value)
-                        send({
-                          type: 'setup',
-                          maxPlayers: n,
-                          roles: presetFor(n),
-                        })
-                      }}
-                    >
-                      {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <RoleSetupGrouped
-                    counts={countsFromRoles(roomRoles)}
-                    onMinus={(r) => {
-                      const counts = countsFromRoles(roomRoles)
-                      const max = roomMax ?? roomRoles.length
-                      const lockedMin =
-                        (r === 'merlin' || r === 'assassin') &&
-                        (counts[r] || 0) <= 1
-                      if ((counts[r] || 0) <= 0 || lockedMin) return
-                      const next = { ...counts }
-                      next[r] -= 1
-                      const filler =
-                        (
-                          ['servant', 'dove', 'tit', 'swallow'] as RoleId[]
-                        ).find((x) => x !== r) ?? 'servant'
-                      next[filler] = (next[filler] || 0) + 1
-                      send({
-                        type: 'setup',
-                        maxPlayers: max,
-                        roles: rolesFromCounts(next),
-                      })
-                    }}
-                    onPlus={(r) => {
-                      const counts = countsFromRoles(roomRoles)
-                      const max = roomMax ?? roomRoles.length
-                      const next = { ...counts }
-                      const donor =
-                        ALL_ROLE_IDS.find(
-                          (x) =>
-                            x !== r &&
-                            x !== 'merlin' &&
-                            x !== 'assassin' &&
-                            (next[x] || 0) > 0,
-                        ) ??
-                        ALL_ROLE_IDS.find(
-                          (x) => x !== r && (next[x] || 0) > 0,
-                        )
-                      if (!donor) return
-                      next[donor] -= 1
-                      next[r] = (next[r] || 0) + 1
-                      send({
-                        type: 'setup',
-                        maxPlayers: max,
-                        roles: rolesFromCounts(next),
-                      })
-                    }}
-                    canMinus={(r) => {
-                      const counts = countsFromRoles(roomRoles)
-                      if ((counts[r] || 0) <= 0) return false
-                      if (
-                        (r === 'merlin' || r === 'assassin') &&
-                        (counts[r] || 0) <= 1
-                      ) {
-                        return false
-                      }
-                      return true
-                    }}
-                    canPlus={() => true}
-                  />
-                  <button
-                    type="button"
-                    className="quiet"
-                    onClick={() => {
-                      const n = roomMax ?? 5
-                      send({
-                        type: 'setup',
-                        maxPlayers: n,
-                        roles: presetFor(n),
-                      })
-                    }}
-                  >
-                    Preset Avalon
-                  </button>
-                  <button
-                    type="button"
-                    className="quiet"
-                    onClick={() => setDeckEditOpen(false)}
-                  >
-                    Schowaj talię
-                  </button>
-                </div>
-              ) : null}
-            </section>
+            </div>
           )}
 
           {showPropose && (
-            <section className="focus-block action-block">
-              <h2>Wyślij wylot</h2>
-              <p>
-                Wybrane: <strong>{picked.length}</strong> / {need}
-                {picked.length !== need
-                  ? ' — klikaj ptaki w Gnieździe'
-                  : ' — gotowe do potwierdzenia'}
-              </p>
+            <div className="dock-row">
               <button
                 type="button"
                 className="primary send-sortie"
                 disabled={picked.length !== need || need < 1}
                 onClick={() => {
-                  const names = players
+                  const names = roostPlayers
                     .filter((p) => picked.includes(p.id))
                     .map((p) => p.name)
                   askConfirm(
@@ -2020,23 +1899,15 @@ function App() {
                 }}
               >
                 {picked.length === need && need > 0
-                  ? `Lecą (${need}) — potwierdź`
-                  : `Wybierz jeszcze ${Math.max(0, need - picked.length)}`}
+                  ? `Wyślij wylot (${need})`
+                  : `Wybierz ${Math.max(0, need - picked.length)}`}
               </button>
-            </section>
-          )}
-
-          {game?.phase === 'team_propose' && !amLeader && (
-            <section className="wait-block">
-              <h2>Czekasz</h2>
-              <p>Ktoś układa skład wylotu…</p>
-            </section>
+            </div>
           )}
 
           {inTeamVote && (
-            <section>
-              <h2>Puszczać wylot?</h2>
-              <p className="team-line">
+            <div className="dock-col">
+              <p className="dock-hint">
                 Skład: <strong>{proposedNames.join(', ') || '?'}</strong>
               </p>
               {alreadyVoted ? (
@@ -2063,47 +1934,19 @@ function App() {
                   </button>
                 </div>
               )}
-              {voteEntries.length > 0 && (
-                <ul className="vote-tally">
-                  {voteEntries.map(([pid, v]) => {
-                    const pname =
-                      game?.players?.find((x) => x.id === pid)?.name ?? pid
-                    return (
-                      <li key={pid}>
-                        {pname}: {v === 'approve' ? 'OK' : 'NIE'}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
+            </div>
           )}
 
           {inMission && (
-            <section
+            <div
               className={[
-                'focus-block',
-                'action-block',
+                'dock-col',
                 onMission && !missionVoted ? 'mission-hot' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
             >
-              <h2>
-                {missionVoted
-                  ? 'Karta oddana — czekamy na resztę'
-                  : onMission
-                    ? 'Twój lot — oddaj kartę'
-                    : 'Wylot w powietrzu'}
-              </h2>
-              <p>{missionRoster}</p>
-              {!onMission && (
-                <p className="dim">
-                  Patrzysz z gniazda — wynik pojawi się, gdy wszyscy lecący
-                  zagłosują.
-                </p>
-              )}
-              {onMission && !missionVoted && (
+              {onMission && !missionVoted ? (
                 <div className="vote-row">
                   <button
                     type="button"
@@ -2118,11 +1961,6 @@ function App() {
                     type="button"
                     className="vote no"
                     disabled={you?.team === 'good'}
-                    title={
-                      you?.team === 'good'
-                        ? 'Good nie może sabotować'
-                        : undefined
-                    }
                     onClick={() =>
                       send({ type: 'mission_vote', vote: 'fail' })
                     }
@@ -2130,90 +1968,298 @@ function App() {
                     Sabotaż
                   </button>
                 </div>
-              )}
-              {onMission && missionVoted && (
-                <p className="voted-note">
-                  Twoja karta:{' '}
-                  {you!.missionVote === 'fail' ? 'sabotaż' : 'sukces'}
+              ) : (
+                <p className="dock-hint">
+                  {missionVoted
+                    ? 'Karta oddana — czekamy'
+                    : missionRoster}
                 </p>
               )}
-            </section>
+            </div>
           )}
 
-          {inAssassin && (
-            <section>
-              <h2>Assassin</h2>
-              <p>
-                {amAssassin
-                  ? 'Wskaż Merlina — pudło = wygrana good'
-                  : 'Assassin wybiera cel…'}
-              </p>
-              {amAssassin && (
-                <div className="pick-grid">
-                  {(game?.players ?? [])
-                    .filter((p) => p.id !== you?.id)
-                    .map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="pick"
-                        onClick={() =>
-                          send({ type: 'assassin_guess', targetId: p.id })
-                        }
-                      >
-                        {p.name}
-                      </button>
-                    ))}
-                </div>
-              )}
-            </section>
+          {inAssassin && amAssassin && (
+            <p className="dock-hint">Kliknij awatar Merlina na stole</p>
           )}
 
           {inEnded && (
-            <section className="ended-block">
-              <h2>Koniec</h2>
-              <p className="winner-line">
-                Wygrywa: <strong>{game?.winner}</strong>
-              </p>
-            </section>
+            <p className="winner-line">
+              Wygrywa: <strong>{game?.winner}</strong>
+            </p>
           )}
         </div>
 
-        <section className="game-log" aria-label="Historia gry">
-          <button
-            type="button"
-            className="quiet log-toggle"
-            aria-expanded={logOpen}
-            onClick={() => setLogOpen((o) => !o)}
+        {logOpen ? (
+          <div
+            className="sheet-overlay"
+            role="dialog"
+            aria-label="Historia"
           >
-            <span aria-hidden>{logOpen ? '▼' : '▶'}</span>
-            Historia ({gameLog.length})
-          </button>
-          {logOpen ? (
-            <ol className="log-list">
-              {gameLog.length === 0 ? (
-                <li className="dim">Jeszcze pusto — startuje z wydarzeniami.</li>
-              ) : (
-                gameLog.map((e, i) => {
-                  const time = new Date(e.t).toLocaleTimeString('pl-PL', {
-                    timeZone: 'Europe/Warsaw',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
+            <button
+              type="button"
+              className="sheet-backdrop"
+              aria-label="Zamknij"
+              onClick={() => setLogOpen(false)}
+            />
+            <div className="sheet-panel">
+              <header className="sheet-head">
+                <strong>Historia</strong>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setLogOpen(false)}
+                >
+                  ×
+                </button>
+              </header>
+              <ol className="log-list">
+                {gameLog.length === 0 ? (
+                  <li className="dim">Jeszcze pusto.</li>
+                ) : (
+                  gameLog.map((e, i) => {
+                    const time = new Date(e.t).toLocaleTimeString('pl-PL', {
+                      timeZone: 'Europe/Warsaw',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      second: '2-digit',
+                    })
+                    return (
+                      <li key={`${e.t}-${i}`}>
+                        <time dateTime={new Date(e.t).toISOString()}>
+                          {time}
+                        </time>
+                        <span>{e.text}</span>
+                      </li>
+                    )
                   })
-                  return (
-                    <li key={`${e.t}-${i}`}>
-                      <time dateTime={new Date(e.t).toISOString()}>
-                        {time}
-                      </time>
-                      <span>{e.text}</span>
+                )}
+              </ol>
+            </div>
+          </div>
+        ) : null}
+
+        {deckEditOpen && isHost && !gameStarted ? (
+          <div className="sheet-overlay" role="dialog" aria-label="Talia">
+            <button
+              type="button"
+              className="sheet-backdrop"
+              aria-label="Zamknij"
+              onClick={() => setDeckEditOpen(false)}
+            />
+            <div className="sheet-panel sheet-panel-tall">
+              <header className="sheet-head">
+                <strong>Talia / max</strong>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setDeckEditOpen(false)}
+                >
+                  ×
+                </button>
+              </header>
+              <label className="setup-max">
+                Max graczy
+                <select
+                  value={roomMax ?? 5}
+                  onChange={(e) => {
+                    const n = Number(e.target.value)
+                    send({
+                      type: 'setup',
+                      maxPlayers: n,
+                      roles: presetFor(n),
+                    })
+                  }}
+                >
+                  {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <RoleSetupGrouped
+                counts={countsFromRoles(roomRoles)}
+                onMinus={(r) => {
+                  const counts = countsFromRoles(roomRoles)
+                  const max = roomMax ?? roomRoles.length
+                  const lockedMin =
+                    (r === 'merlin' || r === 'assassin') &&
+                    (counts[r] || 0) <= 1
+                  if ((counts[r] || 0) <= 0 || lockedMin) return
+                  const next = { ...counts }
+                  next[r] -= 1
+                  const filler =
+                    (['servant', 'dove', 'tit', 'swallow'] as RoleId[]).find(
+                      (x) => x !== r,
+                    ) ?? 'servant'
+                  next[filler] = (next[filler] || 0) + 1
+                  send({
+                    type: 'setup',
+                    maxPlayers: max,
+                    roles: rolesFromCounts(next),
+                  })
+                }}
+                onPlus={(r) => {
+                  const counts = countsFromRoles(roomRoles)
+                  const max = roomMax ?? roomRoles.length
+                  const next = { ...counts }
+                  const donor =
+                    ALL_ROLE_IDS.find(
+                      (x) =>
+                        x !== r &&
+                        x !== 'merlin' &&
+                        x !== 'assassin' &&
+                        (next[x] || 0) > 0,
+                    ) ??
+                    ALL_ROLE_IDS.find((x) => x !== r && (next[x] || 0) > 0)
+                  if (!donor) return
+                  next[donor] -= 1
+                  next[r] = (next[r] || 0) + 1
+                  send({
+                    type: 'setup',
+                    maxPlayers: max,
+                    roles: rolesFromCounts(next),
+                  })
+                }}
+                canMinus={(r) => {
+                  const counts = countsFromRoles(roomRoles)
+                  if ((counts[r] || 0) <= 0) return false
+                  if (
+                    (r === 'merlin' || r === 'assassin') &&
+                    (counts[r] || 0) <= 1
+                  ) {
+                    return false
+                  }
+                  return true
+                }}
+                canPlus={() => true}
+              />
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  const n = roomMax ?? 5
+                  send({
+                    type: 'setup',
+                    maxPlayers: n,
+                    roles: presetFor(n),
+                  })
+                }}
+              >
+                Preset Avalon
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {roleSheetOpen && you?.role ? (
+          <div
+            className="sheet-overlay"
+            role="dialog"
+            aria-label="Twoja rola"
+          >
+            <button
+              type="button"
+              className="sheet-backdrop"
+              aria-label="Zamknij"
+              onClick={() => setRoleSheetOpen(false)}
+            />
+            <div className="sheet-panel role-sheet">
+              <header className="sheet-head">
+                <strong>Twoja rola</strong>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setRoleSheetOpen(false)}
+                >
+                  ×
+                </button>
+              </header>
+              <p className="role-main">
+                <BirdPixel role={you.role} /> {roleLabel(you.role)}{' '}
+                <span
+                  className={
+                    you.team === 'evil' ? 'team-evil' : 'team-good'
+                  }
+                >
+                  · {you.team}
+                </span>
+              </p>
+              <p className="role-blurb">
+                {ROLE_VISION_BLURB[you.role] ?? 'Brak specjalnej wizji.'}
+              </p>
+              <h3>Widzisz</h3>
+              <ul>
+                {(you.vision ?? []).length > 0 ? (
+                  you.vision!.map((v) => (
+                    <li key={v.id ?? v.name}>
+                      <strong>{v.name}</strong> — {visionHint(v.appearsAs)}
                     </li>
-                  )
-                })
-              )}
-            </ol>
-          ) : null}
-        </section>
+                  ))
+                ) : (
+                  <li className="dim">Nikogo szczególnego.</li>
+                )}
+              </ul>
+              {showPropose ? (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    togglePick(you.id)
+                    setRoleSheetOpen(false)
+                  }}
+                >
+                  {picked.includes(you.id)
+                    ? 'Usuń mnie z wylotu'
+                    : 'Dodaj mnie do wylotu'}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {dealPhase !== 'off' && you?.role ? (
+          <div className="deal-ritual" role="dialog" aria-label="Rozdanie ról">
+            {dealPhase === 'shuffle' ? (
+              <div className="deal-shuffle">
+                <div className="deal-stack" aria-hidden>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <span
+                      key={i}
+                      className="deal-card back"
+                      style={{ ['--c' as string]: String(i) }}
+                    />
+                  ))}
+                </div>
+                <p className="deal-caption">Tasowanie talii…</p>
+              </div>
+            ) : (
+              <div className="deal-reveal">
+                <div
+                  className={[
+                    'deal-card',
+                    'face',
+                    you.team === 'evil' ? 'evil' : 'good',
+                  ].join(' ')}
+                >
+                  <BirdPixel role={you.role} />
+                  <strong>{roleLabel(you.role)}</strong>
+                  <span>{you.team === 'evil' ? 'CIEŃ' : 'STADO'}</span>
+                </div>
+                <p className="deal-caption">
+                  {ROLE_VISION_BLURB[you.role] ?? 'Twoja tajemnica.'}
+                </p>
+                <button
+                  type="button"
+                  className="primary guide-pulse"
+                  onClick={() => setDealPhase('off')}
+                >
+                  Rozumiem — do gniazda
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
     </>
   )
