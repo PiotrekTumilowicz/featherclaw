@@ -58,11 +58,11 @@
     }
     /* Desktop: szersza scena, większe gniazdo i avatary */
     html[data-layout='desktop'] .stage {
-      width: min(820px, 96vw);
+      width: min(900px, 96vw);
       border-inline-width: 3px;
     }
     html[data-layout='desktop'] {
-      --seat-scale: 1.22;
+      --seat-scale: 1.35;
     }
 
     .top {
@@ -155,11 +155,11 @@
       z-index: 1;
     }
     html[data-layout='desktop'] .nest {
-      width: min(92cqw, calc(100cqh * 0.9 * 1402 / 1122));
-      max-height: 92%;
+      width: min(94cqw, calc(100cqh * 0.94 * 1402 / 1122));
+      max-height: 94%;
     }
     html[data-layout='desktop'] .scene {
-      padding: 0.7rem 1rem 0.45rem;
+      padding: 0.55rem 0.85rem 0.35rem;
     }
 
     .nest-art {
@@ -203,23 +203,23 @@
       content: '';
       position: absolute;
       left: 50%;
-      bottom: -2%;
-      width: 72%;
-      height: 18%;
+      bottom: -4%;
+      width: 78%;
+      height: 22%;
       transform: translateX(-50%);
       background: radial-gradient(ellipse at center,
-        rgba(0, 0, 0, 0.55) 0%,
-        rgba(0, 0, 0, 0.22) 45%,
-        transparent 72%);
-      filter: blur(1.5px);
+        rgba(0, 0, 0, 0.62) 0%,
+        rgba(0, 0, 0, 0.28) 42%,
+        transparent 74%);
+      filter: blur(2px);
       z-index: 0;
       pointer-events: none;
     }
     html[data-palette='light'] .bird::after {
       background: radial-gradient(ellipse at center,
-        rgba(0, 0, 0, 0.28) 0%,
-        rgba(0, 0, 0, 0.1) 45%,
-        transparent 72%);
+        rgba(0, 0, 0, 0.32) 0%,
+        rgba(0, 0, 0, 0.12) 45%,
+        transparent 74%);
     }
 
     .bird.picked {
