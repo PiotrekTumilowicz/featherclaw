@@ -695,8 +695,8 @@ function App() {
   })
   const [artVariant, setArtVariant] = useState<ArtVariant>(() => {
     /* Jednorazowo: scena V2 (las + kaptury) jako domyślna zamiast Classic. */
-    if (localStorage.getItem('fc-art-v2-default') !== '2') {
-      localStorage.setItem('fc-art-v2-default', '2')
+    if (localStorage.getItem('fc-art-v2-default') !== '3') {
+      localStorage.setItem('fc-art-v2-default', '3')
       localStorage.setItem('fc-art-variant', 'v2')
       return 'v2'
     }
@@ -2259,17 +2259,30 @@ function App() {
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
                   const seen = seenOf(p)
-                  const seatSize = mobileOval
-                    ? totalN <= 5
-                      ? 168
-                      : totalN <= 8
-                        ? 152
-                        : 128
-                    : totalN <= 5
-                      ? 148
-                      : totalN <= 8
-                        ? 128
-                        : 104
+                  const seatSize =
+                    artVariant === 'v2'
+                      ? mobileOval
+                        ? totalN <= 5
+                          ? 196
+                          : totalN <= 8
+                            ? 176
+                            : 148
+                        : totalN <= 5
+                          ? 188
+                          : totalN <= 8
+                            ? 164
+                            : 136
+                      : mobileOval
+                        ? totalN <= 5
+                          ? 168
+                          : totalN <= 8
+                            ? 152
+                            : 128
+                        : totalN <= 5
+                          ? 148
+                          : totalN <= 8
+                            ? 128
+                            : 104
                   const canAssassinPick =
                     inAssassin &&
                     amAssassin &&

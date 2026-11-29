@@ -87,7 +87,7 @@
 
 .council-scene.art-v2 .council-stage .nest-stack {
   aspect-ratio: 1402 / 1122;
-  width: min(100%, 42rem);
+  width: min(100%, 46rem);
 }
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-floor {
@@ -95,12 +95,39 @@
   right: 18%;
   top: 20%;
   bottom: 22%;
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
   opacity: 1;
-  filter: brightness(1.08) contrast(1.02) saturate(0.95);
+  /* lekko jaśniejsze gniazdo vs surowy asset */
+  filter: brightness(1.22) contrast(1.04) saturate(0.85);
+}
+
+/* Live V2: zero lasu na każdej szerokości (nie tylko mobile) */
+.council-scene.art-v2.roost-stage-slot {
+  --scene-bg-opacity: 0;
+  background: var(--bg, #0c0c0c);
+}
+.council-scene.art-v2.roost-stage-slot::after {
+  display: none;
+}
+
+/* Większe awatary na gnieździe (desktop + tablet) */
+.council-scene.art-v2 .council-stage.n-few .council-seat {
+  --seat: clamp(6.2rem, 16cqw, 9.2rem);
+}
+.council-scene.art-v2 .council-stage.n-mid .council-seat {
+  --seat: clamp(5.6rem, 14cqw, 8rem);
+}
+.council-scene.art-v2 .council-stage.n-many .council-seat {
+  --seat: clamp(4.8rem, 11.5cqw, 6.6rem);
+}
+
+.council-scene.art-v2 .council-seat-frame .seat-avatar.public-hood {
+  filter: brightness(1.06) contrast(1.06)
+    drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55))
+    drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
 }
 
 /* Dno: lekko mniejsze niż otwór alpha — chowa się pod wewnętrzną krawędzią rantów. */
@@ -968,8 +995,17 @@ button.role-rail-peek::after {
 
   .council-scene.art-v2 .council-role-rail {
     border: 2px solid var(--fc-cream);
-    background: color-mix(in srgb, var(--fc-ink) 88%, transparent);
+    background: color-mix(in srgb, var(--fc-ink) 92%, transparent);
     padding: 0.55rem 0.7rem;
+    /* nie nachodź na rant gniazda w lobby */
+    bottom: 0.15rem;
+    max-width: calc(100% - 0.8rem);
+    margin-inline: auto;
+  }
+
+  .council-scene.art-v2.lobby .council-role-rail {
+    bottom: 0.05rem;
+    background: color-mix(in srgb, var(--fc-ink) 94%, transparent);
   }
 
   .table-shell.council .table-dock .action-primary,

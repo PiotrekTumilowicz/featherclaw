@@ -1823,6 +1823,32 @@ body:has(.sheet-overlay) .council-scene {
   }
 }
 
+/* V2: ujawnienie roli = krótki błysk (brak animacji zdejmowania kaptura) */
+@keyframes role-unhood {
+  0% {
+    opacity: 0;
+    filter: brightness(2.2) contrast(0.8);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.35);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.role-art {
+  animation: role-unhood 0.55s ease both;
+}
+
+html[data-art-variant='v2'] .role-art,
+.council-scene.art-v2 ~ * .role-art,
+.role-hand-card .role-art {
+  animation: role-unhood 0.55s ease both;
+}
+
 .phase-banner {
   border: 2px solid var(--border);
   padding: 0.75rem 0.85rem;

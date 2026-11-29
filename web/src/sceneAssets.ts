@@ -35,7 +35,10 @@ import hitPuchaczImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/puch
 import hitSokolImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/sokol.png'
 import hitWrobelImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/wrobel.png'
 import sceneBgV2Img from './assets/seats/featherclaw-v2/scene/tlo-lesnej-rady.png'
-import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/ukryty-gracz.png'
+/** Stary kaptur — zostawiony do porównania / ewentualnego fallbacku */
+import publicHoodV2LegacyImg from './assets/seats/featherclaw-v2/scene/ukryty-gracz.png'
+/** Awatar bliższy referencji (Codex featherclaw-v2-referencja/awatar.png) */
+import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/awatar-referencja.png'
 import nestV2ReferencjaImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-referencja.png'
 import wybranyV2Img from './assets/seats/featherclaw-v2/ui/wybrany-crop.png'
 import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
@@ -107,8 +110,13 @@ export function nestFloorForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
+/**
+ * Live Mono V2: bez kolorowego lasu na scenie (psuje mono + czytelność).
+ * Plik tlo-lesnej-rady.png zostaje w repo / preview; tu świadomie wyłączony.
+ */
 export function sceneBackgroundForArt(artVariant: ArtVariantId): string | null {
-  if (artVariant === 'v2') return sceneBgV2Img
+  void artVariant
+  void sceneBgV2Img
   return null
 }
 
@@ -116,6 +124,9 @@ export function publicAvatarForArt(artVariant: ArtVariantId): string {
   if (artVariant === 'v2') return publicHoodV2Img
   return publicHoodImg
 }
+
+/** Eksport legacy kaptura — toggle / porównanie w przyszłości */
+export const PUBLIC_HOOD_V2_LEGACY = publicHoodV2LegacyImg
 
 export function assassinDecisionForArt(artVariant: ArtVariantId): string {
   if (artVariant === 'v2') return assassinDecisionV2Img
