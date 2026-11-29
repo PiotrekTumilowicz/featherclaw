@@ -304,21 +304,22 @@
 
     /** Podkowa-siatka: top row + left column + right column */
     function horseshoeGrid(n) {
-      // Rant owalu (kalibracja pod cover nest)
-      const topY = 18
-      const midY = 40
-      const lowY = 66
-      const leftX = 14
-      const rightX = 86
-      const topLeft = 26
-      const topRight = 74
+      // Rant owalu — boki wciągnięte, żeby duże seat nie ucinały
+      const topY = 20
+      const midY = 42
+      const lowY = 68
+      // half-seat ≈ seatCqw/2; leftX ≥ ~18 przy 32cqw
+      const leftX = n <= 6 ? 20 : 18
+      const rightX = 100 - leftX
+      const topLeft = n <= 6 ? 30 : 28
+      const topRight = 100 - topLeft
 
       if (n === 5) {
         // 3 góra + 1L + 1R — duże
         return [
-          { x: 32, y: topY }, { x: 50, y: 15 }, { x: 68, y: topY },
-          { x: leftX, y: 48 },
-          { x: rightX, y: 48 },
+          { x: 34, y: topY }, { x: 50, y: 16 }, { x: 66, y: topY },
+          { x: leftX, y: 50 },
+          { x: rightX, y: 50 },
         ]
       }
       if (n === 6) {
@@ -332,7 +333,7 @@
       if (n === 7) {
         // 3 góra + 2L + 2R
         return [
-          { x: 32, y: topY }, { x: 50, y: 15 }, { x: 68, y: topY },
+          { x: 34, y: topY }, { x: 50, y: 16 }, { x: 66, y: topY },
           { x: leftX, y: midY }, { x: leftX, y: lowY },
           { x: rightX, y: midY }, { x: rightX, y: lowY },
         ]
@@ -348,7 +349,7 @@
       }
       if (n === 9) {
         // 5 góra + 2L + 2R
-        const xs = lerpSpread(24, 76, 5)
+        const xs = lerpSpread(26, 74, 5)
         return [
           ...xs.map((x) => ({ x, y: topY })),
           { x: leftX, y: midY }, { x: leftX, y: lowY },
@@ -359,8 +360,8 @@
       const xs = lerpSpread(topLeft, topRight, 4)
       return [
         { x: xs[0], y: topY }, { x: xs[1], y: topY }, { x: xs[2], y: topY }, { x: xs[3], y: topY },
-        { x: leftX, y: 30 }, { x: leftX, y: 50 }, { x: leftX, y: 70 },
-        { x: rightX, y: 30 }, { x: rightX, y: 50 }, { x: rightX, y: 70 },
+        { x: leftX, y: 32 }, { x: leftX, y: 52 }, { x: leftX, y: 70 },
+        { x: rightX, y: 32 }, { x: rightX, y: 52 }, { x: rightX, y: 70 },
       ]
     }
 
