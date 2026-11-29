@@ -1248,6 +1248,20 @@ button.roost-seat::after {
   pointer-events: auto;
 }
 
+/* gdy sheet otwarty — wyłącz pulse/invert w tle (biało-czarne miganie) */
+body:has(.sheet-overlay) .guide-pulse,
+body:has(.sheet-overlay) .create-btn.guide-pulse,
+body:has(.sheet-overlay) .start-submit.guide-pulse {
+  animation: none !important;
+}
+
+body:has(.sheet-overlay) .tablelink.table-shell.council,
+body:has(.sheet-overlay) .council-stage,
+body:has(.sheet-overlay) .council-scene {
+  filter: none !important;
+  animation: none !important;
+}
+
 .sheet-overlay:not(.sheet-overlay-hand) {
   /* historia / talia — desktop wyżej */
 }
@@ -1268,7 +1282,8 @@ button.roost-seat::after {
   position: absolute;
   inset: 0;
   border: 0;
-  background: color-mix(in srgb, var(--bg) 55%, #000);
+  /* stałe ciemne tło — bez mixu z jasnymi paletami (miganie) */
+  background: rgba(8, 10, 14, 0.88);
   cursor: pointer;
 }
 
@@ -1278,13 +1293,25 @@ button.roost-seat::after {
   width: min(26rem, 100%);
   max-height: min(70dvh, 32rem);
   overflow: auto;
-  border: 2px solid var(--border);
-  background: var(--bg);
+  border: 2px solid var(--fc-cream, var(--border));
+  background: #12141a;
+  color: var(--fc-cream, var(--border));
   padding: 1.15rem 1.25rem;
   display: grid;
   gap: 0.75rem;
-  box-shadow: 6px 6px 0 0 var(--border);
+  box-shadow: 6px 6px 0 0 color-mix(in srgb, var(--fc-cream, var(--border)) 40%, #000);
   animation: sheet-up 280ms ease-out both;
+}
+
+.sheet-panel button:hover:not(:disabled),
+.sheet-panel button:focus-visible {
+  animation: none;
+  filter: none;
+}
+
+.sheet-panel .role-setup-controls button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
 }
 
 .sheet-panel-tall {

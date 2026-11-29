@@ -23,12 +23,12 @@
   position: absolute;
   z-index: 2;
   left: 50%;
-  top: 58%;
-  width: min(96cqw, 100%);
-  height: min(62cqh, 74%);
+  top: 46%;
+  width: min(108cqw, 100%);
+  height: min(78cqh, 92%);
   transform: translate(-50%, -48%);
   object-fit: contain;
-  object-position: center center;
+  object-position: center 42%;
   pointer-events: none;
   user-select: none;
   image-rendering: auto;
@@ -38,22 +38,22 @@
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: 50%;
-  width: min(96cqw, 100%);
-  aspect-ratio: 1.55 / 1;
-  max-height: 78%;
+  top: 48%;
+  width: min(98cqw, 100%);
+  aspect-ratio: 1.48 / 1;
+  max-height: 88%;
   transform: translate(-50%, -50%);
   container-type: size;
   pointer-events: none;
 }
 
 .council-seat {
-  --rx: 42cqw;
-  --ry: 38cqh;
+  --rx: 40cqw;
+  --ry: 36cqh;
   --a: 180deg;
-  --seat: clamp(3.8rem, calc(26cqw - var(--n) * 0.7cqw), 6.8rem);
+  --seat: clamp(4rem, calc(28cqw - var(--n) * 0.7cqw), 7.2rem);
   --depth: calc((1 + cos(var(--a))) / 2);
-  /* depth: dół (Ty) większy; tył mniejszy — odwrotnie do cos? cos(0)=1 dół */
+  /* depth: dół (Ty) większy; tył mniejszy — cos(0)=1 dół */
   --seat-tf: translate(-50%, -50%)
     scale(calc(0.78 + 0.32 * var(--depth)));
   position: absolute;
@@ -178,15 +178,21 @@ button.council-seat::after {
   filter: sepia(0.55) saturate(2.2) hue-rotate(-10deg) brightness(1.15);
 }
 
-/* Ty — dół środka, jak Avalon (bliżej kamery) */
+/* Ty — dół środka przy krawędzi stołu (Avalon) */
 .council-seat.you {
   z-index: 12;
-  --seat: clamp(4.4rem, 30cqw, 7.8rem);
-  --seat-tf: translate(-50%, -58%) scale(1.08);
+  --seat: clamp(4.8rem, 32cqw, 8.2rem);
+  /* lekko wyżej = siedzi na przednim rantcie, nie „w środku blatu” */
+  --seat-tf: translate(-50%, -28%) scale(1.12);
 }
 
 .council-seat.you .council-seat-name {
   color: var(--fc-amber);
+}
+
+.council-seat.you .council-seat-frame .seat-avatar.public-hood {
+  object-position: center 32%;
+  filter: brightness(1.28) contrast(1.1);
 }
 
 .council-seat.picked .council-seat-frame::after,
@@ -439,6 +445,13 @@ button.role-rail-peek::after {
   color: var(--fc-cream);
 }
 
+.table-shell.council .topbar h1,
+.table-shell.council .topbar h1:hover {
+  animation: none;
+  filter: none;
+  text-shadow: none;
+}
+
 .table-shell.council .topbar {
   border-bottom-color: color-mix(in srgb, var(--fc-cream) 30%, transparent);
 }
@@ -482,32 +495,38 @@ button.role-rail-peek::after {
 
 @media (max-width: 520px) {
   .council-stage .layer-table {
-    top: 52%;
-    width: min(98cqw, 100%);
-    height: min(56cqh, 68%);
+    top: 44%;
+    width: min(112cqw, 100%);
+    height: min(72cqh, 88%);
+    object-position: center 40%;
   }
 
   .council-seats {
     top: 46%;
     width: 100cqw;
-    aspect-ratio: 1.45 / 1;
-    max-height: 58%;
+    aspect-ratio: 1.35 / 1;
+    max-height: 82%;
   }
 
   .council-seat {
-    --rx: 46cqw;
-    --ry: 32cqh;
-    --seat: clamp(3.2rem, 20cqw, 5rem);
+    --rx: 44cqw;
+    --ry: 34cqh;
+    --seat: clamp(3.4rem, 22cqw, 5.4rem);
+  }
+
+  .council-seat.you {
+    --seat: clamp(4.2rem, 28cqw, 6.2rem);
+    --seat-tf: translate(-50%, -22%) scale(1.1);
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(2.55rem, 15cqw, 3.7rem);
-    --rx: 47cqw;
-    --ry: 34cqh;
+    --seat: clamp(2.7rem, 16cqw, 3.9rem);
+    --rx: 46cqw;
+    --ry: 36cqh;
   }
 
   .council-core {
-    top: 56%;
+    top: 48%;
     width: min(12rem, 58cqw);
     padding: 0.45rem 0.5rem;
   }
