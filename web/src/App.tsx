@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { SEAT_PORTRAITS, seatPortraitIndex } from './seatPortraits'
+import {
+  framesFor,
+  seatCharFor,
+  type SeatPose,
+} from './seatPortraits'
 
 type WsStatus = 'connecting' | 'connected' | 'closed' | 'error'
 type Player = { id: string; name: string }
@@ -168,21 +172,39 @@ function BirdPixel({
   )
 }
 
-/** Avatar przy stole — portret z arkusza (NIE ujawnia roli). */
+/** Avatar przy stole — fantasy-v1 (NIE ujawnia roli). */
 function SeatAvatar({
   seed,
   tint,
+  pose = 'idle',
   size = 96,
 }: {
   seed: string
   /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
   tint?: 'evil' | 'mystery' | 'you' | null
+  pose?: SeatPose
   size?: number
 }) {
-  const src = SEAT_PORTRAITS[seatPortraitIndex(seed)] ?? SEAT_PORTRAITS[0]
+  const char = seatCharFor(seed)
+  const frames = framesFor(char, pose)
+  const [frame, setFrame] = useState(0)
+  useEffect(() => {
+    setFrame(0)
+    if (frames.length <= 1) return
+    const ms = pose === 'fly' ? 110 : 240
+    const id = window.setInterval(() => {
+      setFrame((f) => (f + 1) % frames.length)
+    }, ms)
+    return () => window.clearInterval(id)
+  }, [char.id, pose, frames.length])
+  const src = frames[frame % frames.length] ?? frames[0]
   return (
     <img
-      className={['seat-avatar', tint ? `tint-${tint}` : '']
+      className={[
+        'seat-avatar',
+        `pose-${pose}`,
+        tint ? `tint-${tint}` : '',
+      ]
         .filter(Boolean)
         .join(' ')}
       src={src}
@@ -1712,6 +1734,7 @@ function App() {
                         <SeatAvatar
                           seed={p.id + p.name}
                           tint={tint}
+                          pose={inSortie ? 'fly' : 'idle'}
                           size={seatSize}
                         />
                       </span>
