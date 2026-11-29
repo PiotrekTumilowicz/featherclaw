@@ -23,10 +23,10 @@
   position: absolute;
   z-index: 2;
   left: 50%;
-  top: 46%;
+  top: 58%;
   width: min(108cqw, 100%);
-  height: min(78cqh, 92%);
-  transform: translate(-50%, -48%);
+  height: min(78cqh, 90%);
+  transform: translate(-50%, -42%);
   object-fit: contain;
   object-position: center 42%;
   pointer-events: none;
@@ -34,28 +34,26 @@
   image-rendering: auto;
 }
 
+/* łuk przy dalszej krawędzi blatu — nie w pustym niebie */
 .council-seats {
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: 48%;
-  width: min(98cqw, 100%);
-  aspect-ratio: 1.48 / 1;
-  max-height: 88%;
-  transform: translate(-50%, -50%);
+  top: 46%;
+  width: min(94cqw, 100%);
+  aspect-ratio: 2.45 / 1;
+  max-height: 34%;
+  transform: translate(-50%, -8%);
   container-type: size;
   pointer-events: none;
 }
 
 .council-seat {
-  --rx: 40cqw;
-  --ry: 36cqh;
+  --rx: 46cqw;
+  --ry: 78cqh;
   --a: 180deg;
-  --seat: clamp(4rem, calc(28cqw - var(--n) * 0.7cqw), 7.2rem);
-  --depth: calc((1 + cos(var(--a))) / 2);
-  /* depth: dół (Ty) większy; tył mniejszy — cos(0)=1 dół */
-  --seat-tf: translate(-50%, -50%)
-    scale(calc(0.78 + 0.32 * var(--depth)));
+  --seat: clamp(3.4rem, calc(20cqw - var(--n) * 0.7cqw), 5.4rem);
+  --seat-tf: translate(-50%, -72%) scale(1);
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
@@ -79,27 +77,46 @@
   overflow: visible;
   isolation: auto;
   transition: none;
-  z-index: calc(10 + round(var(--depth) * 20));
+  /* poniżej chipa fazy (z-index 12) — nigdy nie zasłania komunikatu na blacie */
+  z-index: calc(3 + round(var(--depth) * 6));
   opacity: 1;
   pointer-events: auto;
 }
 
 .council-stage.n-few .council-seat {
-  --seat: clamp(4rem, 26cqw, 6.8rem);
-  --rx: 40cqw;
-  --ry: 28cqh;
+  --seat: clamp(3.6rem, 22cqw, 5.6rem);
+  --rx: 44cqw;
+  --ry: 76cqh;
 }
 
 .council-stage.n-mid .council-seat {
-  --seat: clamp(3.3rem, 20cqw, 5.6rem);
-  --rx: 45cqw;
-  --ry: 36cqh;
+  --seat: clamp(3rem, 17cqw, 4.6rem);
+  --rx: 46cqw;
+  --ry: 80cqh;
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(2.8rem, 15.5cqw, 4.4rem);
-  --rx: 47cqw;
-  --ry: 38cqh;
+  --seat: clamp(1.7rem, 9cqw, 2.5rem);
+  --rx: 48cqw;
+  --ry: 82cqh;
+  width: calc(var(--seat) + 0.35rem);
+  padding: 0;
+  gap: 0.08rem;
+}
+
+.council-stage.n-many .council-seat-name {
+  font-size: clamp(0.48rem, 2cqw, 0.58rem);
+  max-width: calc(var(--seat) + 0.2rem);
+}
+
+.council-stage.n-many .council-seat-tag {
+  font-size: clamp(0.4rem, 1.7cqw, 0.5rem);
+}
+
+.council-stage.n-many .council-seat-ring {
+  inset: -4%;
+  width: 108%;
+  height: 108%;
 }
 
 @supports not (left: calc(50% + 1px * sin(1deg))) {
@@ -159,8 +176,8 @@ button.council-seat::after {
 
 .council-seat-frame .seat-avatar.public-hood {
   object-fit: cover;
-  object-position: center 38%;
-  filter: brightness(1.2) contrast(1.08);
+  object-position: center 36%;
+  filter: brightness(1.55) contrast(1.2) saturate(1.05);
 }
 
 .council-seat-ring {
@@ -176,23 +193,6 @@ button.council-seat::after {
 
 .council-seat.arranging .council-seat-ring {
   filter: sepia(0.55) saturate(2.2) hue-rotate(-10deg) brightness(1.15);
-}
-
-/* Ty — dół środka przy krawędzi stołu (Avalon) */
-.council-seat.you {
-  z-index: 12;
-  --seat: clamp(4.8rem, 32cqw, 8.2rem);
-  /* lekko wyżej = siedzi na przednim rantcie, nie „w środku blatu” */
-  --seat-tf: translate(-50%, -28%) scale(1.12);
-}
-
-.council-seat.you .council-seat-name {
-  color: var(--fc-amber);
-}
-
-.council-seat.you .council-seat-frame .seat-avatar.public-hood {
-  object-position: center 32%;
-  filter: brightness(1.28) contrast(1.1);
 }
 
 .council-seat.picked .council-seat-frame::after,
@@ -258,9 +258,9 @@ button.council-seat::after {
 
 .council-core {
   position: absolute;
-  z-index: 6;
+  z-index: 12;
   left: 50%;
-  top: 56%;
+  top: 58%;
   transform: translate(-50%, -50%);
   width: min(14rem, 42cqw);
   padding: 0.65rem 0.75rem;
@@ -310,6 +310,20 @@ button.council-seat::after {
   color: var(--fc-cream);
 }
 
+.council-role-rail .role-rail-nick {
+  margin: 0;
+  font-size: clamp(0.7rem, 2.6cqw, 0.88rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fc-amber);
+  text-shadow: 0 1px 2px #000;
+}
+.council-role-rail .role-rail-you {
+  color: var(--fc-cream);
+  opacity: 0.75;
+  font-weight: 600;
+}
 .council-role-rail .role-rail-summary,
 .council-role-rail .role-rail-wait {
   margin: 0;
@@ -495,60 +509,118 @@ button.role-rail-peek::after {
 
 @media (max-width: 520px) {
   .council-stage .layer-table {
-    top: 44%;
+    top: 54%;
     width: min(112cqw, 100%);
-    height: min(72cqh, 88%);
+    height: min(70cqh, 86%);
     object-position: center 40%;
   }
 
   .council-seats {
-    top: 46%;
-    width: 100cqw;
-    aspect-ratio: 1.35 / 1;
-    max-height: 82%;
+    top: 40%;
+    width: min(92cqw, 100%);
+    aspect-ratio: 2.5 / 1;
+    max-height: 28%;
+    transform: translate(-50%, -4%);
   }
 
   .council-seat {
     --rx: 44cqw;
-    --ry: 34cqh;
-    --seat: clamp(3.4rem, 22cqw, 5.4rem);
+    --ry: 62cqh;
+    --seat: clamp(2.6rem, 16cqw, 3.8rem);
+    --seat-tf: translate(-50%, -78%) scale(1);
   }
 
-  .council-seat.you {
-    --seat: clamp(4.2rem, 28cqw, 6.2rem);
-    --seat-tf: translate(-50%, -22%) scale(1.1);
+  .council-stage.n-few .council-seat {
+    --seat: clamp(2.7rem, 17cqw, 3.9rem);
+    --rx: 42cqw;
+    --ry: 58cqh;
+  }
+
+  .council-stage.n-mid .council-seat {
+    --seat: clamp(2.2rem, 13cqw, 3.2rem);
+    --rx: 44cqw;
+    --ry: 64cqh;
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(2.7rem, 16cqw, 3.9rem);
+    --seat: clamp(1.5rem, 11vw, 2.05rem);
     --rx: 46cqw;
-    --ry: 36cqh;
+    --ry: 68cqh;
+    width: calc(var(--seat) + 0.2rem);
   }
 
   .council-core {
-    top: 48%;
-    width: min(12rem, 58cqw);
+    top: 54%;
+    width: min(11.5rem, 56cqw);
     padding: 0.45rem 0.5rem;
+    z-index: 20;
+  }
+
+  .council-stage .layer-wing-one {
+    width: min(22cqw, 4.6rem);
+    max-height: 3.4rem;
+    bottom: 4.8rem;
   }
 
   .council-role-rail {
     left: 0.4rem;
+    right: 0.4rem;
     bottom: 0.3rem;
+    gap: 0.28rem;
+  }
+
+  .council-role-rail .role-rail-nick {
+    font-size: 0.68rem;
   }
 
   .council-role-rail .role-rail-summary,
   .council-role-rail .role-rail-wait {
-    font-size: 0.6rem;
-    padding: 0.35rem 0.5rem;
+    font-size: 0.58rem;
+    padding: 0.32rem 0.45rem;
   }
 
   .council-role-rail .role-rail-peek {
-    min-height: 2.6rem;
+    min-height: 2.45rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .council-seat.arranging .council-seat-ring {
     filter: none;
+  }
+}
+
+/* Jedno małe skrzydło — tylko po starcie, dolny róg przy karcie */
+.council-stage .layer-wing-one {
+  position: absolute;
+  z-index: 8;
+  left: 0.1rem;
+  bottom: 3.6rem;
+  width: min(20cqw, 5.6rem);
+  height: auto;
+  max-height: min(14cqh, 4.4rem);
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+  overflow: visible;
+  transform-origin: 10% 90%;
+  filter: drop-shadow(0 0 6px rgba(12, 14, 18, 0.8));
+  animation: wing-one-idle 4.2s ease-in-out infinite;
+}
+.council-scene.card-open .layer-wing-one,
+.council-scene.is-picking .layer-wing-one {
+  animation: wing-one-react 420ms ease-out 1;
+}
+@keyframes wing-one-idle {
+  0%, 100% { transform: translate(0,0) rotate(0); }
+  50% { transform: translate(1%, -2%) rotate(-2deg); }
+}
+@keyframes wing-one-react {
+  40% { transform: translate(2%, -6%) rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .council-stage .layer-wing-one {
+    animation: none !important;
+    transform: none !important;
   }
 }

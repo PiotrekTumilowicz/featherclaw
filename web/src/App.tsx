@@ -299,20 +299,16 @@ function SeatAvatar({
 }
 
 /**
- * Avalon-style: Ty na dole (0°), pozostali łukiem za stołem (70°…290°).
+ * POV: Ty nie siedzisz na stole — pozostali łukiem przy dalszej krawędzi.
+ * 180° = tył stołu. Rozrzut 78°…282° (bliżej blatu, nie „w niebie”).
  */
-function councilSeatAngle(
-  index: number,
-  count: number,
-  selfIdx: number,
-): number {
-  const n = Math.max(count, 1)
-  const rel = (index - selfIdx + n) % n
-  if (rel === 0) return 0
-  const others = n - 1
-  if (others === 1) return 180
-  const t = (rel - 1) / (others - 1)
-  return 70 + t * (290 - 70)
+function councilOtherAngle(otherIndex: number, otherCount: number): number {
+  if (otherCount <= 0) return 180
+  if (otherCount === 1) return 180
+  /* wąski łuk przy dalszej krawędzi — skrajne miejsca nie wchodzą na blat/chip */
+  const start = otherCount >= 8 ? 112 : otherCount >= 4 ? 100 : 90
+  const end = otherCount >= 8 ? 248 : otherCount >= 4 ? 260 : 270
+  return start + ((end - start) * otherIndex) / (otherCount - 1)
 }
 
 function RoleSetupRow({
@@ -1850,33 +1846,25 @@ function App() {
 
             <div className="council-seats">
               {(() => {
-                const n = Math.max(roostPlayers.length, 1)
-                const selfIdx = Math.max(
-                  0,
-                  roostPlayers.findIndex((p) => p.id === you?.id),
-                )
+                const others = roostPlayers.filter((p) => p.id !== you?.id)
                 const totalN = Math.max(roostPlayers.length, 2)
-                return roostPlayers.map((p, i) => {
-                  const angle = councilSeatAngle(i, n, selfIdx)
-                  const isYou = p.id === you?.id
-                  const canKick =
-                    (isHost || isAdmin) && !isYou && !gameStarted
+                return others.map((p, oi) => {
+                  const angle = councilOtherAngle(oi, others.length || 1)
+                  const canKick = (isHost || isAdmin) && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
-                  const seen = !isYou ? seenOf(p) : undefined
+                  const seen = seenOf(p)
                   const seatSize =
-                    totalN <= 5 ? 128 : totalN <= 8 ? 100 : 72
+                    totalN <= 5 ? 112 : totalN <= 8 ? 88 : 64
                   const cls = [
                     'council-seat',
-                    isYou ? 'you' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
-                    showPropose && !isYou ? 'selectable' : '',
-                    isYou ? 'tap-role' : '',
-                    inAssassin && amAssassin && !isYou ? 'selectable' : '',
+                    showPropose ? 'selectable' : '',
+                    inAssassin && amAssassin ? 'selectable' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
@@ -1884,7 +1872,7 @@ function App() {
                     <>
                       <span className="council-seat-frame">
                         <SeatAvatar
-                          seed={p.id + p.name}
+                          seed="public-hood"
                           pose="hidden"
                           publicSeat
                           size={seatSize}
@@ -1897,14 +1885,12 @@ function App() {
                           aria-hidden
                         />
                       </span>
-                      <span className="council-seat-name">
-                        {isYou ? `${p.name} (Ty)` : p.name}
-                      </span>
+                      <span className="council-seat-name">{p.name}</span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
                       ) : null}
                       {inSortie ? (
-                        <span className="council-seat-tag fly">wylot</span>
+                        <span className="council-seat-tag fly">WYBRANY</span>
                       ) : null}
                       {seen ? (
                         <span
@@ -1936,25 +1922,16 @@ function App() {
                   )
                   const style = {
                     ['--a' as string]: `${angle}deg`,
-                    ['--i' as string]: String(i),
+                    ['--i' as string]: String(oi),
                   }
                   const onSeat = () => {
-                    if (isYou) {
-                      if (you?.role) {
-                        setWingPulse((n) => n + 1)
-                        setRoleSheetOpen(true)
-                      }
-                      return
-                    }
                     if (showPropose) togglePick(p.id)
                     if (inAssassin && amAssassin) {
                       send({ type: 'assassin_guess', targetId: p.id })
                     }
                   }
                   const interactive =
-                    isYou ||
-                    showPropose ||
-                    (inAssassin && amAssassin)
+                    showPropose || (inAssassin && amAssassin)
                   if (interactive) {
                     return (
                       <button
@@ -1964,11 +1941,7 @@ function App() {
                         style={style}
                         onClick={onSeat}
                         aria-label={
-                          isYou
-                            ? 'Twoja karta'
-                            : showPropose
-                              ? `Wybierz ${p.name}`
-                              : p.name
+                          showPropose ? `Wybierz ${p.name}` : p.name
                         }
                       >
                         {body}
@@ -1984,39 +1957,67 @@ function App() {
               })()}
             </div>
 
-            {gameStarted ? (
-              <div className="council-core">
-                <span className="council-core-kicker">
-                  Wylot {(game?.missionIndex ?? 0) + 1}/5
-                </span>
-                <strong className="council-core-title">
-                  {phaseInstruction({
-                    gameStarted,
-                    phase: game?.phase,
-                    need,
-                    amLeader,
-                    leaderName: game?.players?.find((x) => x.id === leaderId)
-                      ?.name,
-                    showPropose,
-                    inTeamVote,
-                    inMission,
-                    inAssassin,
-                  })}
-                </strong>
-                {need > 0 && (showPropose || proposed.size > 0) ? (
-                  <span className="council-core-meta">
-                    {showPropose
-                      ? `${picked.length}/${need}`
-                      : `${proposed.size}/${need}`}
+            <div className="council-core">
+              {gameStarted ? (
+                <>
+                  <span className="council-core-kicker">
+                    Wylot {(game?.missionIndex ?? 0) + 1}/5
                   </span>
-                ) : null}
-              </div>
+                  <strong className="council-core-title">
+                    {phaseInstruction({
+                      gameStarted,
+                      phase: game?.phase,
+                      need,
+                      amLeader,
+                      leaderName: game?.players?.find((x) => x.id === leaderId)
+                        ?.name,
+                      showPropose,
+                      inTeamVote,
+                      inMission,
+                      inAssassin,
+                    })}
+                  </strong>
+                  {need > 0 && (showPropose || proposed.size > 0) ? (
+                    <span className="council-core-meta">
+                      {showPropose
+                        ? `${picked.length}/${need}`
+                        : `${proposed.size}/${need}`}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <span className="council-core-kicker">Lobby</span>
+                  <strong className="council-core-title">
+                    Zbieranie stada
+                  </strong>
+                  <span className="council-core-meta">
+                    {roostPlayers.length}
+                    {roomMax ? `/${roomMax}` : ''}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {gameStarted ? (
+              <img
+                key={`wing-${wingPulse}`}
+                className="layer-wing-one"
+                src={SCENE.wingOne}
+                alt=""
+                draggable={false}
+                data-wing-frame="css-idle"
+              />
             ) : null}
 
             <div className="council-role-rail">
+              <p className="role-rail-nick">
+                {you?.name ?? account ?? name ?? 'Gracz'}
+                <span className="role-rail-you"> · Ty</span>
+              </p>
               {!gameStarted ? (
                 <p className="role-rail-wait">
-                  Czekaj na start — rola jeszcze nieznana
+                  Rola zostanie przydzielona po rozpoczęciu gry
                 </p>
               ) : you?.role ? (
                 <>

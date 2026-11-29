@@ -1,6 +1,8 @@
 /** Warstwy sceny fantasy-v1 — stół / karty / UI (pocięte). */
 
 import tableImg from './assets/seats/fantasy-v1/scene/table.png'
+import handsImg from './assets/seats/fantasy-v1/scene/player-hands.png'
+import wingOneImg from './assets/seats/fantasy-v1/scene/wing-one.png'
 import seatFrameImg from './assets/seats/fantasy-v1/scene/ui/seat-frame.png'
 import panelFrameImg from './assets/seats/fantasy-v1/scene/ui/panel-frame.png'
 import cornerFrameImg from './assets/seats/fantasy-v1/scene/ui/corner-frame.png'
@@ -26,6 +28,9 @@ import cardKawka from './assets/seats/fantasy-v1/scene/role-cards/kawka.png'
 
 export const SCENE = {
   table: tableImg,
+  hands: handsImg,
+  /** Jedno wycięte skrzydło — POV przy karcie (nie para) */
+  wingOne: wingOneImg,
   seatFrame: seatFrameImg,
   panelFrame: panelFrameImg,
   cornerFrame: cornerFrameImg,
