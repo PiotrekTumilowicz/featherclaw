@@ -86,22 +86,25 @@
 }
 
 .council-scene.art-v2 .council-stage .nest-stack {
-  aspect-ratio: 1402 / 1122;
-  width: min(100%, 46rem);
+  /* gniazdo-v2-tlo.png 1312×1199 — tylko tło pod ptakami */
+  aspect-ratio: 1312 / 1199;
+  width: min(100%, 48rem);
+  z-index: 0;
 }
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-floor {
-  left: 18%;
-  right: 18%;
-  top: 20%;
-  bottom: 22%;
-  opacity: 0.55;
+  /* pusty środek pierścienia — bez szarego dysku */
+  display: none;
 }
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
   opacity: 1;
-  /* lekko jaśniejsze gniazdo vs surowy asset */
-  filter: brightness(1.22) contrast(1.04) saturate(0.85);
+  filter: brightness(1.18) contrast(1.05);
+  z-index: 0;
+}
+
+.council-scene.art-v2 .council-seats {
+  z-index: 3;
 }
 
 /* Live V2: zero lasu na każdej szerokości (nie tylko mobile) */
@@ -113,21 +116,24 @@
   display: none;
 }
 
-/* Większe awatary na gnieździe (desktop + tablet) */
+/* Awatary ~2× większe + kotwica wyżej na rancie */
+.council-scene.art-v2 .council-seat {
+  --seat-tf: translate(-50%, -102%);
+}
 .council-scene.art-v2 .council-stage.n-few .council-seat {
-  --seat: clamp(6.2rem, 16cqw, 9.2rem);
+  --seat: clamp(11.5rem, 30cqw, 17rem);
 }
 .council-scene.art-v2 .council-stage.n-mid .council-seat {
-  --seat: clamp(5.6rem, 14cqw, 8rem);
+  --seat: clamp(10rem, 26cqw, 14.5rem);
 }
 .council-scene.art-v2 .council-stage.n-many .council-seat {
-  --seat: clamp(4.8rem, 11.5cqw, 6.6rem);
+  --seat: clamp(8.2rem, 22cqw, 12rem);
 }
 
 .council-scene.art-v2 .council-seat-frame .seat-avatar.public-hood {
   filter: brightness(1.06) contrast(1.06)
-    drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55))
-    drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+    drop-shadow(0 4px 0 rgba(0, 0, 0, 0.6))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
 }
 
 /* Dno: lekko mniejsze niż otwór alpha — chowa się pod wewnętrzną krawędzią rantów. */
@@ -876,25 +882,21 @@ button.role-rail-peek::after {
     transform: translate(-50%, -48%);
   }
 
-  /* Gniazdo: tło pod DUŻYMI ptakami (jak koncept) */
+  /* Gniazdo-tło pod DUŻYMI ptakami */
   .council-scene.art-v2 .council-stage .nest-stack {
-    aspect-ratio: 1 / 1.02;
-    width: min(108%, 100%);
-    top: 44%;
+    aspect-ratio: 1312 / 1199;
+    width: min(112%, 100%);
+    top: 42%;
     transform: translate(-50%, -50%);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
-    opacity: 0.9;
-    filter: none;
+    opacity: 1;
+    filter: brightness(1.15) contrast(1.05);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-floor {
-    opacity: 0.85;
-    left: 16%;
-    right: 16%;
-    top: 20%;
-    bottom: 24%;
+    display: none;
   }
 
   .council-stage .nest-stack .nest-floor {
@@ -908,25 +910,38 @@ button.role-rail-peek::after {
     inset: 0;
   }
 
-  /* Awatary DUŻE — ~18–22vw jak na koncepcie */
+  /* Awatary ~2× — siedzą wyżej na pierścieniu */
   .council-seat {
-    --seat: clamp(4.8rem, 20vw, 6.4rem);
-    --seat-tf: translate(-50%, -88%);
+    --seat: clamp(8.5rem, 36vw, 11rem);
+    --seat-tf: translate(-50%, -102%);
     width: calc(var(--seat) + 0.35rem);
     gap: 0.06rem;
   }
 
   .council-stage.n-few .council-seat {
-    --seat: clamp(5.4rem, 24vw, 7.2rem);
+    --seat: clamp(9.5rem, 42vw, 12.5rem);
   }
 
   .council-stage.n-mid .council-seat {
-    --seat: clamp(5rem, 21vw, 6.6rem);
+    --seat: clamp(8.8rem, 38vw, 11.5rem);
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(4.6rem, 18.5vw, 5.8rem);
+    --seat: clamp(7.6rem, 32vw, 10rem);
     width: calc(var(--seat) + 0.25rem);
+  }
+
+  .council-scene.art-v2 .council-seat {
+    --seat-tf: translate(-50%, -105%);
+  }
+  .council-scene.art-v2 .council-stage.n-few .council-seat {
+    --seat: clamp(10rem, 44vw, 13rem);
+  }
+  .council-scene.art-v2 .council-stage.n-mid .council-seat {
+    --seat: clamp(9rem, 40vw, 12rem);
+  }
+  .council-scene.art-v2 .council-stage.n-many .council-seat {
+    --seat: clamp(7.8rem, 34vw, 10.5rem);
   }
 
   .council-scene.art-v2 .council-seat-name {

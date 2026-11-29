@@ -329,28 +329,28 @@ function getNestSeatPosition(
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 16 }
   if (layout === 'oval') {
-    /* Mobile 1:1 z konceptem: łuk góra+boki (dół otwarty), nie pełny okrąg. */
+    /* Mobile: łuk góra+boki; środek wyżej — awatary siedzą na górnym rancie. */
     const start = Math.PI * 1.02
     const end = Math.PI * 1.98
     const t = count === 1 ? 0.5 : index / (count - 1)
     const angle = start + (end - start) * t
-    const rx = count >= 8 ? 44 : count >= 5 ? 42 : 38
-    const ry = count >= 8 ? 40 : count >= 5 ? 38 : 35
+    const rx = count >= 8 ? 42 : count >= 5 ? 40 : 36
+    const ry = count >= 8 ? 36 : count >= 5 ? 34 : 32
     return {
       x: 50 + rx * Math.cos(angle),
-      y: 50 + ry * Math.sin(angle),
+      y: 40 + ry * Math.sin(angle),
     }
   }
   const start = Math.PI * 1.05
   const end = Math.PI * 1.95
   const t = count === 1 ? 0.5 : index / (count - 1)
   const angle = start + (end - start) * t
-  /* Promienie względem kontenera gniazda — dalsza + boczna krawędź. */
-  const rx = count >= 8 ? 45 : count >= 5 ? 44 : 41
-  const ry = count >= 8 ? 38 : count >= 5 ? 36 : 34
+  /* Promienie względem pierścienia-tła — kotwica wyżej. */
+  const rx = count >= 8 ? 43 : count >= 5 ? 42 : 39
+  const ry = count >= 8 ? 34 : count >= 5 ? 32 : 30
   return {
     x: 50 + rx * Math.cos(angle),
-    y: 52 + ry * Math.sin(angle),
+    y: 42 + ry * Math.sin(angle),
   }
 }
 
@@ -2263,15 +2263,15 @@ function App() {
                     artVariant === 'v2'
                       ? mobileOval
                         ? totalN <= 5
-                          ? 196
+                          ? 320
                           : totalN <= 8
-                            ? 176
-                            : 148
+                            ? 280
+                            : 240
                         : totalN <= 5
-                          ? 188
+                          ? 300
                           : totalN <= 8
-                            ? 164
-                            : 136
+                            ? 260
+                            : 220
                       : mobileOval
                         ? totalN <= 5
                           ? 168

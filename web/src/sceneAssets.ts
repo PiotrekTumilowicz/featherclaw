@@ -39,7 +39,10 @@ import sceneBgV2Img from './assets/seats/featherclaw-v2/scene/tlo-lesnej-rady.pn
 import publicHoodV2LegacyImg from './assets/seats/featherclaw-v2/scene/ukryty-gracz.png'
 /** Awatar bliższy referencji (Codex featherclaw-v2-referencja/awatar.png) */
 import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/awatar-referencja.png'
+/** Poprzednia rekonstrukcja — zostaje w repo; live bierze gniazdo-tło. */
 import nestV2ReferencjaImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-referencja.png'
+/** Nowe gniazdo = tylko tło (pierścień gałęzi), awatary nad nim. */
+import nestV2TloImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-tlo.png'
 import wybranyV2Img from './assets/seats/featherclaw-v2/ui/wybrany-crop.png'
 import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
 import hitSlashV2Img from './assets/seats/featherclaw-v2/scene/efekt-ciecia.png'
@@ -80,7 +83,8 @@ export const SCENE = {
   seatPanelCard: seatPanelCardImg,
   /** V2: znacznik wybranego ptaka */
   wybranyV2: wybranyV2Img,
-  nestV2: nestV2ReferencjaImg,
+  nestV2: nestV2TloImg,
+  nestV2Legacy: nestV2ReferencjaImg,
 } as const
 
 export type TableVariantId = 'nest'
@@ -96,12 +100,12 @@ export function nestRimForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
-/** Gniazdo: V2 referencja dla Mono V2; fantasy obręcz dla Classic. */
+/** Gniazdo: V2 pierścień-tło; fantasy obręcz dla Classic. */
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
 ): string {
-  if (artVariant === 'v2') return nestV2ReferencjaImg
+  if (artVariant === 'v2') return nestV2TloImg
   return nestRimForVariant(tableVariant)
 }
 
