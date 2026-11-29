@@ -8,6 +8,7 @@
   --border: var(--fc-cream);
   --bg: var(--fc-ink);
   min-height: 100dvh;
+  height: 100dvh;
   padding: max(2.75rem, env(safe-area-inset-top, 0px) + 1.4rem) 1rem 2.2rem;
   box-sizing: border-box;
   display: grid;
@@ -30,6 +31,7 @@
   animation: none;
   filter: none;
   text-align: center;
+  overflow: hidden;
 }
 
 .lobby-screen.tavern .lobby-hero {
@@ -133,6 +135,71 @@
 
 .lobby-screen.tavern .lobby-panel.confirming-create {
   width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 10.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .confirm-box {
+  padding: 0.65rem;
+  gap: 0.45rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-groups {
+  gap: 0.55rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-team h4 {
+  margin-bottom: 0.22rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-setup {
+  gap: 0.15rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-row {
+  min-height: 1.45rem;
+  font-size: 0.66rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-controls {
+  grid-template-columns: 1.2rem 0.9rem 1.2rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-controls button {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.lobby-screen.tavern .lobby-panel.confirming-create .confirm-actions {
+  gap: 0.32rem;
+}
+
+@media (max-height: 920px) {
+  .lobby-screen.tavern {
+    gap: 0.8rem;
+  }
+
+  .lobby-screen.tavern .lobby-hero h1 {
+    font-size: clamp(1.45rem, 6.2vw, 2.05rem);
+  }
+
+  .lobby-screen.tavern .lobby-player-chip .seat-avatar {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+  }
+
+  .lobby-screen.tavern .lobby-panel {
+    padding: 0.8rem;
+    gap: 0.65rem;
+  }
+
+  .lobby-screen.tavern .create-btn,
+  .lobby-screen.tavern .join-btn,
+  .lobby-screen.tavern .lobby-actions .primary {
+    min-height: 2.6rem;
+  }
 }
 
 .lobby-actions {
