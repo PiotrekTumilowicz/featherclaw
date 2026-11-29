@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { SCENE } from './sceneAssets'
+import {
+  assassinDecisionForArt,
+  slashEffectForArt,
+  type ArtVariantId,
+} from './sceneAssets'
 import {
   hitArtFromPublicOutcome,
   hitArtSrc,
@@ -16,6 +20,7 @@ export type AssassinFinalePhase =
 type PlayerOpt = { id: string; name: string }
 
 type Props = {
+  artVariant: ArtVariantId
   phase: AssassinFinalePhase
   amAssassin: boolean
   pendingTargetId: string | null
@@ -34,6 +39,7 @@ type Props = {
 
 export function AssassinFinale(props: Props) {
   const {
+    artVariant,
     phase,
     amAssassin,
     pendingTargetId,
@@ -56,6 +62,8 @@ export function AssassinFinale(props: Props) {
   const hit = winner === 'evil'
   const artKey: HitArtKey = hitArtFromPublicOutcome({ winner })
   const artSrc = hitArtSrc(artKey)
+  const ravenArt = assassinDecisionForArt(artVariant)
+  const slashOverlay = slashEffectForArt(artVariant)
 
   useEffect(() => {
     if (phase !== 'strike') {
@@ -98,7 +106,7 @@ export function AssassinFinale(props: Props) {
           <aside className="assassin-raven-panel" aria-hidden={false}>
             <img
               className="assassin-raven-art"
-              src={SCENE.assassinDecision}
+              src={ravenArt}
               alt=""
               draggable={false}
             />
@@ -199,6 +207,14 @@ export function AssassinFinale(props: Props) {
               <div className="assassin-slash-half bottom">
                 <img src={artSrc} alt="" draggable={false} />
               </div>
+              {slashOverlay ? (
+                <img
+                  className="assassin-slash-overlay"
+                  src={slashOverlay}
+                  alt=""
+                  draggable={false}
+                />
+              ) : null}
               <span className="assassin-slash-line" />
             </div>
           ) : (

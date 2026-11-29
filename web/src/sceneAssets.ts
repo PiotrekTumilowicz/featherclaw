@@ -34,6 +34,19 @@ import assassinDecisionImg from './assets/seats/fantasy-v1/scene/assassin-decisi
 import hitPuchaczImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/puchacz.png'
 import hitSokolImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/sokol.png'
 import hitWrobelImg from './assets/seats/fantasy-v1/scene/hit-reactions-v1/wrobel.png'
+import sceneBgV2Img from './assets/seats/featherclaw-v2/scene/tlo-lesnej-rady.png'
+import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/ukryty-gracz.png'
+import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
+import hitSlashV2Img from './assets/seats/featherclaw-v2/scene/efekt-ciecia.png'
+import v2Puchacz from './assets/seats/featherclaw-v2/role/puchacz.png'
+import v2Sokol from './assets/seats/featherclaw-v2/role/sokol.png'
+import v2Wrobel from './assets/seats/featherclaw-v2/role/wrobel.png'
+import v2Kruk from './assets/seats/featherclaw-v2/role/kruk.png'
+import v2Sroka from './assets/seats/featherclaw-v2/role/sroka.png'
+import v2Kania from './assets/seats/featherclaw-v2/role/kania.png'
+import v2Dudek from './assets/seats/featherclaw-v2/role/dudek.png'
+import v2Kawka from './assets/seats/featherclaw-v2/role/kawka.png'
+import v2Placeholder from './assets/seats/featherclaw-v2/role/kleryk-placeholder.png'
 
 export const SCENE = {
   table: tableImg,
@@ -63,6 +76,7 @@ export const SCENE = {
 } as const
 
 export type TableVariantId = 'nest'
+export type ArtVariantId = 'v1' | 'v2'
 
 export function tableForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestImg
@@ -77,6 +91,26 @@ export function nestRimForVariant(variant: TableVariantId): string {
 export function nestFloorForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestFloorImg
   return councilNestImg
+}
+
+export function sceneBackgroundForArt(artVariant: ArtVariantId): string | null {
+  if (artVariant === 'v2') return sceneBgV2Img
+  return null
+}
+
+export function publicAvatarForArt(artVariant: ArtVariantId): string {
+  if (artVariant === 'v2') return publicHoodV2Img
+  return publicHoodImg
+}
+
+export function assassinDecisionForArt(artVariant: ArtVariantId): string {
+  if (artVariant === 'v2') return assassinDecisionV2Img
+  return assassinDecisionImg
+}
+
+export function slashEffectForArt(artVariant: ArtVariantId): string | null {
+  if (artVariant === 'v2') return hitSlashV2Img
+  return null
 }
 
 /** Prywatne karty roli — tylko dla właściciela. */
@@ -94,7 +128,27 @@ const ROLE_CARD: Record<string, string> = {
   minion: cardKawka,
 }
 
-export function roleCardArt(role: string | undefined | null): string | null {
+const ROLE_CARD_V2: Record<string, string> = {
+  merlin: v2Puchacz,
+  percival: v2Sokol,
+  servant: v2Wrobel,
+  assassin: v2Kruk,
+  morgana: v2Sroka,
+  mordred: v2Kania,
+  oberon: v2Dudek,
+  minion: v2Kawka,
+  dove: v2Placeholder,
+  tit: v2Placeholder,
+  swallow: v2Placeholder,
+}
+
+export const V2_PLACEHOLDER_ROLES = ['dove', 'tit', 'swallow'] as const
+
+export function roleCardArt(
+  role: string | undefined | null,
+  artVariant: ArtVariantId = 'v1',
+): string | null {
   if (!role) return null
+  if (artVariant === 'v2') return ROLE_CARD_V2[role] ?? v2Placeholder
   return ROLE_CARD[role] ?? cardWrobel
 }

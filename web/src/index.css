@@ -120,6 +120,8 @@
     brightness(0.96) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #0f1f25 60%, transparent);
   --nest-core-border: color-mix(in srgb, #b8d5e6 46%, transparent);
+  --scene-bg-opacity: 0.2;
+  --scene-bg-filter: saturate(0.85) brightness(0.9);
 }
 
 [data-palette='roost'],
@@ -138,6 +140,8 @@
     hue-rotate(168deg) brightness(0.98) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #10242b 58%, transparent);
   --nest-core-border: color-mix(in srgb, #b0d6e8 42%, transparent);
+  --scene-bg-opacity: 0.2;
+  --scene-bg-filter: saturate(0.82) brightness(0.88);
 }
 
 [data-palette='pwc-light'] {
@@ -147,6 +151,8 @@
     hue-rotate(152deg) brightness(1.14) contrast(0.98);
   --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
   --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
+  --scene-bg-opacity: 0.34;
+  --scene-bg-filter: saturate(0.86) brightness(1.04);
 }
 
 [data-palette='pwc-dark'] {
@@ -156,6 +162,8 @@
     brightness(0.94) contrast(1.08);
   --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
   --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
+  --scene-bg-opacity: 0.22;
+  --scene-bg-filter: saturate(0.88) brightness(0.86);
 }
 
 [data-palette='tamagato'] {
@@ -165,6 +173,19 @@
     hue-rotate(144deg) brightness(1.1) contrast(0.96);
   --nest-core-bg: color-mix(in srgb, #dbe7cf 62%, #214043 38%);
   --nest-core-border: color-mix(in srgb, #204e56 58%, transparent);
+  --scene-bg-opacity: 0.3;
+  --scene-bg-filter: saturate(0.85) brightness(1.02);
+}
+
+html[data-art-variant='v2'] {
+  --table-variant-nest-filter: grayscale(1) contrast(1.12) brightness(0.96);
+  --table-variant-nest-inner-filter: grayscale(1) contrast(1.05) brightness(1.02);
+  --scene-bg-filter: grayscale(0.5) saturate(0.6) brightness(0.92);
+}
+
+html[data-art-variant='v2'][data-palette='pwc-light'],
+html[data-art-variant='v2'][data-palette='tamagato'] {
+  --scene-bg-filter: grayscale(0.35) saturate(0.58) brightness(1.02);
 }
 
 * {

@@ -46,7 +46,7 @@
       </div>
       <div class="council-scene roost-stage-slot live" id="scene">
         <div class="council-stage n-few" id="stage" style="--n:5">
-          <div class="nest-shell table-variant-nest">
+          <div class="nest-stack">
             <img class="layer-table-inner table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/dno.png" alt="" />
             <img class="layer-table table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/obrecz.png" alt="" />
             <div class="council-seats" id="seats"></div>
@@ -91,7 +91,6 @@
       stage.classList.remove('n-few','n-mid','n-many')
       stage.classList.add(n <= 5 ? 'n-few' : n <= 8 ? 'n-mid' : 'n-many')
       seats.innerHTML = ''
-      const shell = stage.querySelector('.nest-shell')
       stage.querySelectorAll('.council-seat-self').forEach((el) => el.remove())
       function addSeat(name, a, opts) {
         const el = document.createElement('div')
@@ -116,18 +115,6 @@
           picked: mode === 'pick' && i === 1,
         })
       }
-      /* Ty — poza łukiem, przy dolnej krawędzi (Avalon) */
-      const self = document.createElement('div')
-      self.className = 'council-seat is-you council-seat-self'
-      self.innerHTML =
-        '<span class="council-seat-name">TEST1</span>' +
-        '<span class="council-seat-tag you">TY</span>' +
-        '<span class="council-seat-frame">' +
-        '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
-        '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
-        '</span>'
-      shell.appendChild(self)
-
       const core = document.getElementById('core')
       document.getElementById('scene').classList.toggle('lobby', mode==='lobby')
       document.getElementById('scene').classList.toggle('live', mode!=='lobby')

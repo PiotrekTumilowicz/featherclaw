@@ -6,10 +6,14 @@ import {
   type SeatPose,
 } from './seatPortraits'
 import {
+  V2_PLACEHOLDER_ROLES,
+  type ArtVariantId,
   SCENE,
   nestFloorForVariant,
   nestRimForVariant,
+  publicAvatarForArt,
   roleCardArt,
+  sceneBackgroundForArt,
 } from './sceneAssets'
 import './councilScene.css'
 import './lobbyTavern.css'
@@ -260,6 +264,7 @@ function BirdPixel({
 /** Avatar przy stole — fantasy-v1 (NIE ujawnia roli). */
 function SeatAvatar({
   seed,
+  artVariant = 'v1',
   tint,
   pose = 'idle',
   size = 96,
@@ -267,6 +272,7 @@ function SeatAvatar({
   publicSeat = false,
 }: {
   seed: string
+  artVariant?: ArtVariantId
   /** evil = czerwony (tylko Twoja wizja); mystery = dashed */
   tint?: 'evil' | 'mystery' | 'you' | null
   pose?: SeatPose
@@ -274,7 +280,9 @@ function SeatAvatar({
   publicSeat?: boolean
 }) {
   const char = seatCharFor(seed)
-  const frames = publicSeat ? [SCENE.publicHood] : framesFor(char, pose)
+  const frames = publicSeat
+    ? [publicAvatarForArt(artVariant)]
+    : framesFor(char, pose)
   const [frame, setFrame] = useState(0)
   useEffect(() => {
     setFrame(0)
@@ -473,25 +481,30 @@ const PALETTES = [
 ] as const
 
 type PaletteId = (typeof PALETTES)[number]['id']
+const ART_VARIANTS = [
+  { id: 'v1', label: 'Classic' },
+  { id: 'v2', label: 'Mono V2' },
+] as const
+type ArtVariant = (typeof ART_VARIANTS)[number]['id']
 const TABLE_VARIANTS = [
   {
     id: 'nest',
     label: 'Gniazdo',
     stage: {
-      tableTop: '47%',
-      tableHeight: 'min(82cqh, 94%)',
+      tableTop: '55%',
+      tableHeight: 'min(80cqh, 84%)',
       tableObjectPos: 'center 46%',
-      seatsTop: '28%',
+      seatsTop: '27%',
       selfBottom: '10%',
       selfTf: 'translate(-50%, -92%) scale(1.01)',
-      coreTop: '43%',
-      mobileTableTop: '46%',
-      mobileTableHeight: 'min(76cqh, 92%)',
+      coreTop: '48%',
+      mobileTableTop: '56%',
+      mobileTableHeight: 'min(82cqh, 88%)',
       mobileTableObjectPos: 'center 44%',
-      mobileSeatsTop: '34%',
+      mobileSeatsTop: '32%',
       mobileSelfBottom: '10%',
       mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
-      mobileCoreTop: '40%',
+      mobileCoreTop: '48%',
     },
   },
 ] as const
@@ -653,6 +666,12 @@ function App() {
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
+  })
+  const [artVariant, setArtVariant] = useState<ArtVariant>(() => {
+    const saved = localStorage.getItem('fc-art-variant')?.toLowerCase()
+    return saved && ART_VARIANTS.some((v) => v.id === saved)
+      ? (saved as ArtVariant)
+      : 'v1'
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
@@ -825,6 +844,11 @@ function App() {
     document.documentElement.dataset.palette = palette
     localStorage.setItem('fc-palette', palette)
   }, [palette])
+
+  useEffect(() => {
+    document.documentElement.dataset.artVariant = artVariant
+    localStorage.setItem('fc-art-variant', artVariant)
+  }, [artVariant])
 
   useEffect(() => {
     document.documentElement.dataset.tableVariant = tableVariant
@@ -1574,6 +1598,34 @@ function App() {
               ))}
             </div>
           </div>
+          <div className="account-row" role="group" aria-label="Wariant grafiki">
+            <span className="account-row-label">Grafika</span>
+            <div className="palette-swatches table-swatches">
+              {ART_VARIANTS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className={[
+                    'palette-swatch',
+                    'table-swatch',
+                    artVariant === v.id ? 'is-active' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-pressed={artVariant === v.id}
+                  onClick={() => setArtVariant(v.id)}
+                  title={`Styl ${v.label}`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            {artVariant === 'v2' ? (
+              <small className="account-hint">
+                V2 placeholder: {V2_PLACEHOLDER_ROLES.map((r) => roleLabel(r)).join(', ')}
+              </small>
+            ) : null}
+          </div>
           {TABLE_VARIANTS.length > 1 && (
             <div className="account-row" role="group" aria-label="Wariant stołu">
               <span className="account-row-label">Stół</span>
@@ -2067,23 +2119,28 @@ function App() {
                 tableVariantCfg.stage.mobileSelfTf,
               ['--core-top-mobile' as string]:
                 tableVariantCfg.stage.mobileCoreTop,
+              ['--scene-bg' as string]:
+                sceneBackgroundForArt(artVariant)
+                  ? `url("${sceneBackgroundForArt(artVariant)}")`
+                  : 'none',
             }}
             aria-label="Stół rady"
           >
-            <img
-              className={`layer-table-inner table-variant-${tableVariant}`}
-              src={nestFloorForVariant(tableVariant)}
-              alt=""
-              draggable={false}
-            />
-            <img
-              className={`layer-table table-variant-${tableVariant}`}
-              src={nestRimForVariant(tableVariant)}
-              alt=""
-              draggable={false}
-            />
+            <div className="nest-stack">
+              <img
+                className={`layer-table-inner table-variant-${tableVariant}`}
+                src={nestFloorForVariant(tableVariant)}
+                alt=""
+                draggable={false}
+              />
+              <img
+                className={`layer-table table-variant-${tableVariant}`}
+                src={nestRimForVariant(tableVariant)}
+                alt=""
+                draggable={false}
+              />
 
-            <div className="council-seats">
+              <div className="council-seats">
               {(() => {
                 const others = roostPlayers.filter((p) => p.id !== you?.id)
                 const totalN = Math.max(roostPlayers.length, 2)
@@ -2146,6 +2203,7 @@ function App() {
                       <span className="council-seat-frame">
                         <SeatAvatar
                           seed="public-hood"
+                          artVariant={artVariant}
                           pose="hidden"
                           publicSeat
                           size={seatSize}
@@ -2211,68 +2269,6 @@ function App() {
             </div>
 
             {(() => {
-              const me = roostPlayers.find((p) => p.id === you?.id)
-              if (!me) return null
-              const totalN = Math.max(roostPlayers.length, 2)
-              const seatSize = totalN <= 5 ? 112 : totalN <= 8 ? 96 : 72
-              const pickedOn = showPropose && picked.includes(me.id)
-              const inSortie = proposed.has(me.id) || pickedOn
-              const arranging =
-                game?.phase === 'team_propose' && me.id === leaderId
-              const cls = [
-                'council-seat',
-                'is-you',
-                'council-seat-self',
-                arranging ? 'arranging' : '',
-                inSortie ? 'on-sortie' : '',
-                pickedOn ? 'picked' : '',
-                showPropose ? 'selectable' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-              const body = (
-                <>
-                  <span className="council-seat-name">{me.name}</span>
-                  <span className="council-seat-tag you">TY</span>
-                  {arranging ? (
-                    <span className="council-seat-tag lead">LIDER</span>
-                  ) : null}
-                  {inSortie ? (
-                    <span className="council-seat-tag fly">WYBRANY</span>
-                  ) : null}
-                  <span className="council-seat-frame">
-                    <SeatAvatar
-                      seed="public-hood"
-                      pose="hidden"
-                      publicSeat
-                      size={seatSize}
-                    />
-                    <img
-                      className="council-seat-ring"
-                      src={SCENE.seatRing}
-                      alt=""
-                      draggable={false}
-                      aria-hidden
-                    />
-                  </span>
-                </>
-              )
-              if (showPropose) {
-                return (
-                  <button
-                    type="button"
-                    className={cls}
-                    onClick={() => togglePick(me.id)}
-                    aria-label="Dodaj siebie do wylotu"
-                  >
-                    {body}
-                  </button>
-                )
-              }
-              return <div className={cls}>{body}</div>
-            })()}
-
-            {(() => {
               if (roostPlayers.length <= 8) return null
               const others = roostPlayers.filter((p) => p.id !== you?.id)
               return (
@@ -2314,6 +2310,7 @@ function App() {
                         <span className="council-seat-rail-avatar">
                           <SeatAvatar
                             seed="public-hood"
+                            artVariant={artVariant}
                             pose="hidden"
                             publicSeat
                             size={54}
@@ -2374,6 +2371,7 @@ function App() {
                   </span>
                 </>
               )}
+            </div>
             </div>
 
             {gameStarted ? (
@@ -2804,10 +2802,10 @@ function App() {
                   ×
                 </button>
               </header>
-              {roleCardArt(you.role) ? (
+              {roleCardArt(you.role, artVariant) ? (
                 <img
                   className="role-art"
-                  src={roleCardArt(you.role)!}
+                  src={roleCardArt(you.role, artVariant)!}
                   alt={roleLabel(you.role)}
                 />
               ) : null}
@@ -2862,6 +2860,7 @@ function App() {
         (inAssassin ||
           (inEnded && endedViaAssassinPath(game))) ? (
           <AssassinFinale
+            artVariant={artVariant}
             phase={
               assassinFinalePhase === 'choose' && assassinAwaiting
                 ? 'awaiting'
@@ -2917,10 +2916,10 @@ function App() {
                     you.team === 'evil' ? 'evil' : 'good',
                   ].join(' ')}
                 >
-                  {roleCardArt(you.role) ? (
+                  {roleCardArt(you.role, artVariant) ? (
                     <img
                       className="deal-card-role-art"
-                      src={roleCardArt(you.role)!}
+                      src={roleCardArt(you.role, artVariant)!}
                       alt={roleLabel(you.role)}
                     />
                   ) : null}
