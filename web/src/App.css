@@ -1,3 +1,9 @@
+/* Lobby V2 — szczegółowe style w lobbyTavern.css (.v2-lobby) */
+.lobby-screen.tavern,
+.lobby-screen.tavern.v2-lobby {
+  animation: none;
+}
+
 /* —— Ekran A: lobby fullscreen —— */
 .lobby-screen {
   min-height: 100vh;

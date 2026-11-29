@@ -1706,17 +1706,30 @@ function App() {
       <>
         {accountMenu}
         {confirmModal}
-        <div className="lobby-screen tavern">
+        <div className="lobby-screen tavern v2-lobby">
           <header className="lobby-hero">
+            <img
+              className="lobby-herald"
+              src={publicAvatarForArt('v2')}
+              alt=""
+              width={72}
+              height={72}
+              draggable={false}
+              aria-hidden
+            />
             <h1>FEATHERCLAW</h1>
-            <p className="lobby-tagline">
-              ptasia rada<span className="cursor-blink" aria-hidden />
-            </p>
+            <p className="lobby-tagline">PTASIA RADA</p>
           </header>
 
           {account ? (
             <div className="lobby-player-chip">
-              <SeatAvatar seed={lobbySeed} pose="idle" size={44} />
+              <SeatAvatar
+                seed={lobbySeed}
+                artVariant={artVariant}
+                pose="idle"
+                publicSeat={artVariant === 'v2'}
+                size={44}
+              />
               <div className="who">
                 <span className="who-label">Przy stole</span>
                 <span className="who-name">{account}</span>
@@ -1842,11 +1855,12 @@ function App() {
               </div>
             ) : null}
 
-            <div className="room-list">
+            <section className="room-list" aria-label="Aktywne pokoje">
               <div className="room-list-head">
                 <span>Aktywne pokoje</span>
                 <button
                   type="button"
+                  className="quiet room-refresh"
                   onClick={() => send({ type: 'list_rooms' })}
                 >
                   Odśwież
@@ -1854,9 +1868,9 @@ function App() {
               </div>
               {lobbyRooms.length === 0 ? (
                 <p className="room-empty">
-                  Brak pokoi przy barze.
+                  Cisza w gnieździe — jeszcze nikt nie zebrał rady.
                   <br />
-                  <strong>Stwórz pierwszy stół rady.</strong>
+                  <strong>Stwórz pierwszy pokój i zaproś stado.</strong>
                 </p>
               ) : (
                 <ul>
@@ -1896,7 +1910,7 @@ function App() {
                   ))}
                 </ul>
               )}
-            </div>
+            </section>
 
             {lastRoomId ? (
               <button
@@ -1947,10 +1961,6 @@ function App() {
                 </div>
               )}
             </div>
-          </div>
-
-          <div className="lobby-mascot" aria-hidden>
-            <SeatAvatar seed="lobby-mascot" pose="idle" size={72} />
           </div>
         </div>
       </>

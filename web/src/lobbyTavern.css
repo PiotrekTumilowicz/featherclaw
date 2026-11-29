@@ -1,128 +1,136 @@
-/* —— Lobby / menu: gospoda rady (ten sam vintage klimat + CRT z body) —— */
-.lobby-screen.tavern {
-  --fc-walnut: #3a2a1c;
-  --fc-teal: #3d6b6e;
-  --fc-amber: #d4a04a;
+/* —— Lobby V2: wejście do Ptasiej Rady (monochromatyczny pixel) —— */
+.lobby-screen.tavern.v2-lobby {
   --fc-cream: var(--border, #e8e2d6);
   --fc-ink: var(--bg, #0c0e12);
+  --fc-muted: color-mix(in srgb, var(--fc-cream) 62%, transparent);
+  --fc-frame: color-mix(in srgb, var(--fc-cream) 88%, transparent);
+  --fc-fill: color-mix(in srgb, var(--fc-ink) 88%, var(--fc-cream));
+  --fc-quiet: color-mix(in srgb, var(--fc-ink) 72%, transparent);
+  --fc-accent: color-mix(in srgb, var(--fc-cream) 78%, var(--accent, #7a9e8e));
   min-height: 100dvh;
   height: 100dvh;
   width: 100%;
-  padding: max(2.75rem, env(safe-area-inset-top, 0px) + 1.4rem) 1rem 2.2rem;
+  padding: max(2.4rem, env(safe-area-inset-top, 0px) + 1.2rem) 1rem
+    max(1.8rem, env(safe-area-inset-bottom, 0px) + 1rem);
   box-sizing: border-box;
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 1.25rem;
-  /* półprzezroczyste warstwy — body vignette/CRT widać na brzegach */
+  align-content: start;
+  gap: 1.1rem;
   background:
     radial-gradient(
-      ellipse 80% 50% at 50% 0%,
-      color-mix(in srgb, var(--fc-teal) 20%, transparent),
-      transparent 60%
+      ellipse 90% 55% at 50% -8%,
+      color-mix(in srgb, var(--fc-cream) 10%, transparent),
+      transparent 58%
     ),
     radial-gradient(
-      ellipse 60% 40% at 80% 90%,
-      color-mix(in srgb, var(--fc-walnut) 32%, transparent),
+      ellipse 70% 45% at 50% 100%,
+      color-mix(in srgb, var(--fc-cream) 6%, transparent),
       transparent 55%
     ),
-    radial-gradient(
-      ellipse 50% 35% at 12% 70%,
-      color-mix(in srgb, #1a2830 28%, transparent),
-      transparent 55%
-    ),
-    color-mix(in srgb, var(--fc-ink) 78%, transparent);
+    color-mix(in srgb, var(--fc-ink) 92%, transparent);
   color: var(--fc-cream);
   animation: none;
   filter: none;
   text-align: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   position: relative;
   isolation: isolate;
 }
 
-.lobby-screen.tavern::after {
+.lobby-screen.tavern.v2-lobby::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 72% 68% at 50% 42%,
-    transparent 40%,
-    rgba(0, 0, 0, 0.28) 75%,
-    rgba(0, 0, 0, 0.55) 100%
+    ellipse 78% 72% at 50% 40%,
+    transparent 48%,
+    rgba(0, 0, 0, 0.18) 78%,
+    rgba(0, 0, 0, 0.36) 100%
   );
 }
 
-.lobby-screen.tavern > * {
+.lobby-screen.tavern.v2-lobby > * {
   position: relative;
   z-index: 1;
 }
 
-.lobby-screen.tavern .lobby-hero {
-  width: min(26rem, 100%);
-  text-align: center;
-  padding-top: 0;
+.lobby-screen.tavern.v2-lobby .lobby-hero {
+  width: min(28rem, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding-top: 0.25rem;
   border: 0;
   animation: none;
 }
 
-.lobby-screen.tavern .lobby-hero h1 {
-  margin: 0;
-  font-size: clamp(1.85rem, 8vw, 2.6rem);
-  letter-spacing: 0.14em;
+.lobby-screen.tavern.v2-lobby .lobby-herald {
+  width: 4.25rem;
+  height: 4.25rem;
+  object-fit: cover;
+  object-position: center 18%;
+  border: 2px solid var(--fc-frame);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 22%, #000);
+  image-rendering: pixelated;
+  filter: grayscale(0.15) contrast(1.05)
+    drop-shadow(0 0 0 color-mix(in srgb, var(--accent, #7a9e8e) 35%, transparent));
+  /* Subtelne barwienie szarej grafiki pod aktualny motyw */
+  background: color-mix(in srgb, var(--fc-ink) 70%, var(--accent, #7a9e8e));
+}
+
+html[data-palette='pwc-light'] .lobby-screen.tavern.v2-lobby .lobby-herald,
+html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
+  filter: grayscale(0.05) contrast(1.02) brightness(1.04) sepia(0.1);
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-hero h1 {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.9rem, 8.5vw, 2.85rem);
+  letter-spacing: 0.12em;
+  line-height: 1.05;
   color: var(--fc-cream);
-  text-shadow: 0 0 24px color-mix(in srgb, var(--fc-teal) 45%, transparent);
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--fc-ink) 55%, #000);
   animation: none;
 }
 
-.lobby-screen.tavern .lobby-hero h1:hover {
+.lobby-screen.tavern.v2-lobby .lobby-hero h1:hover {
   animation: none;
 }
 
-.lobby-tagline {
-  margin: 0.35rem 0 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+.lobby-screen.tavern.v2-lobby .lobby-tagline {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--fc-cream) 70%, var(--fc-teal));
-}
-
-.lobby-tagline .cursor-blink {
-  display: inline-block;
-  width: 0.55ch;
-  margin-left: 0.15rem;
-  background: var(--fc-amber);
-  animation: lobby-cursor 1.1s steps(1, end) infinite;
-}
-
-@keyframes lobby-cursor {
-  50% {
-    opacity: 0;
-  }
+  color: var(--fc-muted);
 }
 
 .lobby-player-chip {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.45rem 0.85rem 0.45rem 0.45rem;
-  border: 2px solid color-mix(in srgb, var(--fc-cream) 45%, transparent);
-  background: color-mix(in srgb, var(--fc-ink) 70%, var(--fc-walnut));
-  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 25%, #000);
+  padding: 0.4rem 0.9rem 0.4rem 0.4rem;
+  border: 2px solid var(--fc-frame);
+  background: var(--fc-fill);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 20%, #000);
 }
 
 .lobby-player-chip .seat-avatar {
   width: 2.75rem !important;
   height: 2.75rem !important;
-  border-radius: 50%;
+  border-radius: 0;
   border: 2px solid var(--fc-cream);
+  image-rendering: pixelated;
 }
 
 .lobby-player-chip .who {
   display: grid;
   gap: 0.1rem;
+  text-align: left;
 }
 
 .lobby-player-chip .who-label {
@@ -137,200 +145,330 @@
   letter-spacing: 0.04em;
 }
 
-.lobby-screen.tavern .lobby-panel {
-  width: min(26rem, 100%);
-  border: 2px solid var(--fc-cream);
-  background: color-mix(in srgb, var(--fc-ink) 82%, var(--fc-walnut));
-  box-shadow: 6px 6px 0 0 color-mix(in srgb, var(--fc-cream) 28%, #000);
-  padding: 1rem;
-  gap: 0.85rem;
+.lobby-screen.tavern.v2-lobby .lobby-panel {
+  width: min(28rem, 100%);
+  border: 2px solid var(--fc-frame);
+  background: var(--fc-fill);
+  box-shadow: 5px 5px 0 0 color-mix(in srgb, var(--fc-cream) 24%, #000);
+  padding: clamp(1rem, 3.5vw, 1.35rem);
+  gap: 0.95rem;
+  display: grid;
   animation: none;
   filter: none;
 }
 
-.lobby-screen.tavern .lobby-panel.has-rooms:not(.confirming-create) .room-list {
+.lobby-screen.tavern.v2-lobby .lobby-panel.has-rooms:not(.confirming-create) .room-list {
   animation: none;
 }
 
-.lobby-screen.tavern .lobby-panel .primary:hover,
-.lobby-screen.tavern .lobby-panel .primary:focus-visible {
+.lobby-screen.tavern.v2-lobby .lobby-panel .primary:hover,
+.lobby-screen.tavern.v2-lobby .lobby-panel .primary:focus-visible {
   animation: none;
-  background: color-mix(in srgb, var(--fc-cream) 88%, var(--fc-teal));
-  color: var(--fc-ink);
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create {
   width: min(40rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 10.5rem);
+  max-height: calc(100dvh - 9.5rem);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .confirm-box {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .confirm-box {
   padding: 0.65rem;
   gap: 0.45rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-groups {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-setup-groups {
   gap: 0.55rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-team h4 {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-team h4 {
   margin-bottom: 0.22rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-setup {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-setup {
   gap: 0.15rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-row {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-setup-row {
   min-height: 1.45rem;
   font-size: 0.66rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-controls {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-setup-controls {
   grid-template-columns: 1.2rem 0.9rem 1.2rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .role-setup-controls button {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .role-setup-controls button {
   width: 1.2rem;
   height: 1.2rem;
 }
 
-.lobby-screen.tavern .lobby-panel.confirming-create .confirm-actions {
+.lobby-screen.tavern.v2-lobby .lobby-panel.confirming-create .confirm-actions {
   gap: 0.32rem;
-}
-
-@media (max-height: 920px) {
-  .lobby-screen.tavern {
-    gap: 0.8rem;
-  }
-
-  .lobby-screen.tavern .lobby-hero h1 {
-    font-size: clamp(1.45rem, 6.2vw, 2.05rem);
-  }
-
-  .lobby-screen.tavern .lobby-player-chip .seat-avatar {
-    width: 2.25rem !important;
-    height: 2.25rem !important;
-  }
-
-  .lobby-screen.tavern .lobby-panel {
-    padding: 0.8rem;
-    gap: 0.65rem;
-  }
-
-  .lobby-screen.tavern .create-btn,
-  .lobby-screen.tavern .join-btn,
-  .lobby-screen.tavern .lobby-actions .primary {
-    min-height: 2.6rem;
-  }
 }
 
 .lobby-actions {
   display: grid;
+  gap: 0.65rem;
+}
+
+.lobby-screen.tavern.v2-lobby .create-btn,
+.lobby-screen.tavern.v2-lobby .join-btn,
+.lobby-screen.tavern.v2-lobby .lobby-actions .primary {
+  width: 100%;
+  min-height: 3.35rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 2px solid var(--fc-frame);
+  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--fc-cream) 28%, #000);
+  opacity: 1;
+  animation: none;
+}
+
+/* Główna akcja */
+.lobby-screen.tavern.v2-lobby .create-btn {
+  background: var(--fc-cream);
+  color: var(--fc-ink);
+  border-color: var(--fc-cream);
+}
+
+/* Druga akcja — spokojniejsza */
+.lobby-screen.tavern.v2-lobby .join-btn {
+  background: transparent;
+  color: var(--fc-cream);
+  border-color: var(--fc-frame);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 18%, #000);
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-panel .create-btn:hover,
+.lobby-screen.tavern.v2-lobby .lobby-panel .create-btn:focus-visible {
+  background: color-mix(in srgb, var(--fc-cream) 92%, var(--accent, #7a9e8e));
+  color: var(--fc-ink);
+  outline: 2px solid var(--fc-cream);
+  outline-offset: 3px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:hover,
+.lobby-screen.tavern.v2-lobby .lobby-panel .join-btn:focus-visible {
+  background: color-mix(in srgb, var(--fc-cream) 12%, transparent);
+  color: var(--fc-cream);
+  outline: 2px solid var(--fc-frame);
+  outline-offset: 3px;
+}
+
+.lobby-screen.tavern.v2-lobby .create-btn.guide-pulse:not(:disabled),
+.lobby-screen.tavern.v2-lobby .create-submit.guide-pulse:not(:disabled) {
+  animation: lobby-guide-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes lobby-guide-breathe {
+  0%,
+  100% {
+    box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--fc-cream) 28%, #000);
+  }
+  50% {
+    box-shadow:
+      4px 4px 0 0 color-mix(in srgb, var(--fc-cream) 28%, #000),
+      0 0 0 3px color-mix(in srgb, var(--fc-cream) 28%, transparent);
+  }
+}
+
+/* Sekcja pokoi — osobna, spokojniejsza */
+.lobby-screen.tavern.v2-lobby .room-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.15rem 0 0;
+  padding: 0.85rem 0 0.2rem;
+  border-top: 2px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
+  border-bottom: 0;
+  animation: none;
+}
+
+.lobby-screen.tavern.v2-lobby .room-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--fc-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.68rem;
+}
+
+.lobby-screen.tavern.v2-lobby .room-refresh {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 40%, transparent);
+  background: transparent;
+  color: var(--fc-muted);
+}
+
+.lobby-screen.tavern.v2-lobby .room-refresh:hover,
+.lobby-screen.tavern.v2-lobby .room-refresh:focus-visible {
+  color: var(--fc-cream);
+  border-color: var(--fc-frame);
+  outline: 2px solid var(--fc-frame);
+  outline-offset: 2px;
+}
+
+.lobby-screen.tavern.v2-lobby .room-empty {
+  text-align: center;
+  padding: 0.95rem 0.65rem;
+  border: 2px dashed color-mix(in srgb, var(--fc-cream) 32%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 35%, transparent);
+  color: var(--fc-muted);
+  line-height: 1.55;
+  font-size: 0.88rem;
+}
+
+.lobby-screen.tavern.v2-lobby .room-empty strong {
+  display: inline-block;
+  margin-top: 0.35rem;
+  color: var(--fc-cream);
+  letter-spacing: 0.02em;
+}
+
+.lobby-screen.tavern.v2-lobby .room-item {
+  border: 2px solid color-mix(in srgb, var(--fc-cream) 34%, transparent);
+  background: var(--fc-quiet);
+  box-shadow: none;
+}
+
+.lobby-screen.tavern.v2-lobby .room-item:hover,
+.lobby-screen.tavern.v2-lobby .room-item:focus-visible {
+  border-color: var(--fc-frame);
+  outline: 2px solid var(--fc-frame);
+  outline-offset: 2px;
+}
+
+.lobby-screen.tavern.v2-lobby .rejoin {
+  min-height: 2.6rem;
+  border: 2px solid color-mix(in srgb, var(--fc-cream) 45%, transparent);
+  background: transparent;
+  color: var(--fc-cream);
+  letter-spacing: 0.04em;
+}
+
+.lobby-screen.tavern.v2-lobby .rejoin:hover,
+.lobby-screen.tavern.v2-lobby .rejoin:focus-visible {
+  border-color: var(--fc-cream);
+  outline: 2px solid var(--fc-cream);
+  outline-offset: 2px;
+}
+
+.lobby-screen.tavern.v2-lobby .manual-join {
+  text-align: left;
+}
+
+.lobby-screen.tavern.v2-lobby .manual-toggle {
+  min-height: 2.35rem;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  color: var(--fc-muted);
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 28%, transparent);
+  background: transparent;
+}
+
+.lobby-screen.tavern.v2-lobby .manual-toggle:hover,
+.lobby-screen.tavern.v2-lobby .manual-toggle:focus-visible {
+  color: var(--fc-cream);
+  border-color: var(--fc-frame);
+  outline: 2px solid var(--fc-frame);
+  outline-offset: 2px;
+}
+
+.lobby-screen.tavern.v2-lobby .join-row {
+  margin-top: 0.55rem;
   gap: 0.55rem;
 }
 
-.lobby-screen.tavern .create-btn,
-.lobby-screen.tavern .join-btn,
-.lobby-screen.tavern .lobby-actions .primary {
-  width: 100%;
-  min-height: 3.1rem;
-  font-size: 1rem;
-  letter-spacing: 0.1em;
-  border-color: var(--fc-cream);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--fc-teal) 40%, var(--fc-ink)),
-    var(--fc-ink)
-  );
-  color: var(--fc-cream);
-  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--fc-cream) 35%, #000);
+.lobby-screen.tavern.v2-lobby .join-row input:focus-visible,
+.lobby-screen.tavern.v2-lobby .confirm-box input:focus-visible,
+.lobby-screen.tavern.v2-lobby .confirm-box button:focus-visible,
+.lobby-screen.tavern.v2-lobby .lobby-panel button:focus-visible {
+  outline: 2px solid var(--fc-cream);
+  outline-offset: 2px;
 }
 
-.lobby-screen.tavern .join-btn {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--fc-walnut) 55%, var(--fc-ink)),
-    var(--fc-ink)
-  );
-  border-color: color-mix(in srgb, var(--fc-amber) 70%, var(--fc-cream));
-}
+@media (max-height: 920px) {
+  .lobby-screen.tavern.v2-lobby {
+    gap: 0.75rem;
+    align-content: start;
+  }
 
-.lobby-screen.tavern .create-btn.guide-pulse:not(:disabled),
-.lobby-screen.tavern .create-submit.guide-pulse:not(:disabled) {
-  animation: primary-pulse 2.6s steps(2, end) infinite;
-}
+  .lobby-screen.tavern.v2-lobby .lobby-herald {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
 
-.lobby-screen.tavern .room-list-head {
-  color: color-mix(in srgb, var(--fc-cream) 75%, transparent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.72rem;
-}
+  .lobby-screen.tavern.v2-lobby .lobby-hero h1 {
+    font-size: clamp(1.5rem, 6.5vw, 2.15rem);
+  }
 
-.lobby-screen.tavern .room-empty {
-  text-align: center;
-  padding: 0.85rem 0.5rem;
-  border: 1px dashed color-mix(in srgb, var(--fc-cream) 35%, transparent);
-  color: color-mix(in srgb, var(--fc-cream) 80%, transparent);
-}
+  .lobby-screen.tavern.v2-lobby .lobby-player-chip .seat-avatar {
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+  }
 
-.lobby-screen.tavern .room-empty strong {
-  color: var(--fc-amber);
-}
+  .lobby-screen.tavern.v2-lobby .lobby-panel {
+    padding: 0.85rem;
+    gap: 0.7rem;
+  }
 
-.lobby-screen.tavern .room-item {
-  border-color: color-mix(in srgb, var(--fc-cream) 40%, transparent);
-  background: color-mix(in srgb, var(--fc-ink) 60%, transparent);
-}
-
-.lobby-screen.tavern .rejoin {
-  border-color: var(--fc-amber);
-  color: var(--fc-cream);
-}
-
-.lobby-mascot {
-  position: fixed;
-  right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--fc-cream) 40%, transparent);
-  opacity: 0.55;
-  pointer-events: none;
-  z-index: 2;
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
-}
-
-.lobby-mascot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 16%;
+  .lobby-screen.tavern.v2-lobby .create-btn,
+  .lobby-screen.tavern.v2-lobby .join-btn,
+  .lobby-screen.tavern.v2-lobby .lobby-actions .primary {
+    min-height: 2.85rem;
+  }
 }
 
 @media (max-width: 520px) {
-  .lobby-screen.tavern {
-    padding: max(2.2rem, env(safe-area-inset-top, 0px) + 1rem) 0.75rem 1.6rem;
-    gap: 1rem;
+  .lobby-screen.tavern.v2-lobby {
+    padding: max(2rem, env(safe-area-inset-top, 0px) + 0.85rem) 0.75rem
+      max(1.4rem, env(safe-area-inset-bottom, 0px) + 0.85rem);
+    gap: 0.85rem;
   }
 
-  .lobby-mascot {
-    width: 3.4rem;
-    height: 3.4rem;
-    opacity: 0.7;
+  .lobby-screen.tavern.v2-lobby .lobby-herald {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+
+  .lobby-screen.tavern.v2-lobby .create-btn,
+  .lobby-screen.tavern.v2-lobby .join-btn {
+    min-height: 3.15rem;
+    font-size: 0.95rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lobby-tagline .cursor-blink,
-  .lobby-screen.tavern .create-btn.guide-pulse,
-  .lobby-screen.tavern .create-submit.guide-pulse {
+  .lobby-screen.tavern.v2-lobby,
+  .lobby-screen.tavern.v2-lobby .create-btn.guide-pulse,
+  .lobby-screen.tavern.v2-lobby .create-submit.guide-pulse {
     animation: none !important;
   }
+}
+
+/* Ścisz CRT / miganie na lobby — czytelność menu */
+body:has(.lobby-screen.tavern.v2-lobby)::before {
+  opacity: 0.28;
+}
+
+body:has(.lobby-screen.tavern.v2-lobby)::after {
+  animation: none;
+  opacity: 0.72;
+  box-shadow:
+    inset 0 0 64px 20px rgba(0, 0, 0, 0.18),
+    inset 0 0 110px 40px rgba(0, 0, 0, 0.1);
 }
