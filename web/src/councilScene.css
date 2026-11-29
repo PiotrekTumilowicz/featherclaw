@@ -787,15 +787,15 @@ button.role-rail-peek::after {
   }
 
   .council-stage .nest-stack::before {
-    width: 68%;
-    height: 44%;
-    top: 49%;
+    width: 64%;
+    height: 36%;
+    top: 47%;
   }
 
   .council-stage .nest-stack .layer-table-inner {
-    width: 66%;
-    height: 42%;
-    top: 49%;
+    width: 62%;
+    height: 34%;
+    top: 47%;
   }
 
   .council-seats {
