@@ -276,11 +276,8 @@
       line-height: 1.1;
       pointer-events: none;
     }
-    /* tabliczka tylko lekko podbija kontrast — wybór = outline avatara */
-    .name.is-picked {
-      border-color: var(--fg);
-      box-shadow: 0 0 0 1px var(--fg);
-    }
+    /* wybór tylko na sylwetce avatara — tabliczka bez „kwadratu” */
+    .name.is-picked { /* no square chrome */ }
     html[data-palette='light'] .name:not(.is-picked) {
       background: #fff; color: #111; border-color: #222;
     }
