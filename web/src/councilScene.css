@@ -38,23 +38,24 @@
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: 48%;
+  top: 50%;
   width: min(96cqw, 100%);
-  aspect-ratio: 1.78 / 1;
-  max-height: 62%;
-  transform: translate(-50%, -55%);
+  aspect-ratio: 1.55 / 1;
+  max-height: 78%;
+  transform: translate(-50%, -50%);
   container-type: size;
   pointer-events: none;
 }
 
 .council-seat {
-  --rx: 44cqw;
-  --ry: 30cqh;
+  --rx: 42cqw;
+  --ry: 38cqh;
   --a: 180deg;
-  --seat: clamp(3.8rem, calc(28cqw - var(--n) * 0.75cqw), 7.2rem);
+  --seat: clamp(3.8rem, calc(26cqw - var(--n) * 0.7cqw), 6.8rem);
   --depth: calc((1 + cos(var(--a))) / 2);
+  /* depth: dół (Ty) większy; tył mniejszy — odwrotnie do cos? cos(0)=1 dół */
   --seat-tf: translate(-50%, -50%)
-    scale(calc(0.88 + 0.22 * var(--depth)));
+    scale(calc(0.78 + 0.32 * var(--depth)));
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
@@ -138,34 +139,35 @@ button.council-seat::after {
   border-radius: 50%;
   border: 0;
   box-shadow: none;
-  background: #0a0b0e;
+  background: transparent;
   overflow: visible;
   display: grid;
   place-items: center;
 }
 
 .council-seat-frame .seat-avatar {
-  width: 78% !important;
-  height: 78% !important;
+  width: 72% !important;
+  height: 72% !important;
   border-radius: 50%;
-  object-fit: contain;
-  object-position: center 58%;
-  background: #12141a;
+  object-fit: cover;
+  object-position: center 42%;
+  background: #16181e;
   image-rendering: pixelated;
   z-index: 1;
+  overflow: hidden;
 }
 
 .council-seat-frame .seat-avatar.public-hood {
-  object-fit: contain;
-  object-position: center 62%;
-  transform: scale(1.05);
+  object-fit: cover;
+  object-position: center 38%;
+  filter: brightness(1.2) contrast(1.08);
 }
 
 .council-seat-ring {
   position: absolute;
-  inset: -6%;
-  width: 112%;
-  height: 112%;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
   object-fit: contain;
   pointer-events: none;
   z-index: 2;
@@ -174,6 +176,17 @@ button.council-seat::after {
 
 .council-seat.arranging .council-seat-ring {
   filter: sepia(0.55) saturate(2.2) hue-rotate(-10deg) brightness(1.15);
+}
+
+/* Ty — dół środka, jak Avalon (bliżej kamery) */
+.council-seat.you {
+  z-index: 12;
+  --seat: clamp(4.4rem, 30cqw, 7.8rem);
+  --seat-tf: translate(-50%, -58%) scale(1.08);
+}
+
+.council-seat.you .council-seat-name {
+  color: var(--fc-amber);
 }
 
 .council-seat.picked .council-seat-frame::after,

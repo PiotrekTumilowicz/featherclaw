@@ -42,7 +42,7 @@
           <strong class="council-core-title">Lider wybiera 2 ptaki</strong>
           <span class="council-core-meta">0/2</span>
         </div>
-        <div class="layer-hands layer-wing-one"></div>
+        
         <div class="council-role-rail">
           <p class="role-rail-summary"><strong>WRÓBEL</strong><span class="side-good"> · JASNA STRONA</span><span class="role-rail-know"> — nie znasz tożsamości pozostałych graczy</span></p>
           <button type="button" class="role-rail-peek">Zobacz kartę</button>
@@ -53,10 +53,14 @@
   </div>
 </div>
 <script>
-function councilOtherAngle(otherIndex, otherCount) {
-  if (otherCount <= 0) return 180
-  if (otherCount === 1) return 180
-  return 70 + ((290 - 70) * otherIndex) / (otherCount - 1)
+function councilSeatAngle(index, count, selfIdx) {
+  const n = Math.max(count, 1)
+  const rel = (index - selfIdx + n) % n
+  if (rel === 0) return 0
+  const others = n - 1
+  if (others === 1) return 180
+  const t = (rel - 1) / (others - 1)
+  return 70 + t * (290 - 70)
 }
 function render(n) {
   const stage = document.getElementById("stage")
@@ -65,20 +69,19 @@ function render(n) {
   stage.classList.remove("n-few","n-mid","n-many")
   stage.classList.add(n <= 5 ? "n-few" : n <= 8 ? "n-mid" : "n-many")
   seats.innerHTML = ""
-  const others = Math.max(n - 1, 0)
-  for (let i = 0; i < others; i++) {
-    const a = councilOtherAngle(i, others)
+  for (let i = 0; i < n; i++) {
+    const a = councilSeatAngle(i, n, 0)
     const el = document.createElement("div")
-    el.className = "council-seat"
+    el.className = "council-seat" + (i === 0 ? " you" : "")
     el.style.setProperty("--a", a + "deg")
-    el.innerHTML = '<span class="council-seat-frame"><span class="seat-avatar"></span></span><span class="council-seat-name">Ptak'+(i+2)+'</span>' +
-      (i===0?'<span class="council-seat-tag lead">LIDER</span>':'') +
-      (i===1?'<span class="council-seat-tag fly">wylot</span>':'')
-    if (i===0) el.classList.add("arranging")
-    if (i===1) el.classList.add("picked","on-sortie")
+    el.innerHTML = '<span class="council-seat-frame"><span class="seat-avatar"></span></span><span class="council-seat-name">'+(i===0?'Ty':'Ptak'+(i+1))+'</span>' +
+      (i===1?'<span class="council-seat-tag lead">LIDER</span>':'') +
+      (i===2?'<span class="council-seat-tag fly">wylot</span>':'')
+    if (i===1) el.classList.add("arranging")
+    if (i===2) el.classList.add("picked","on-sortie")
     seats.appendChild(el)
   }
-  document.getElementById("meta").textContent = n + " graczy · POV · " + others + " przy stole"
+  document.getElementById("meta").textContent = n + " graczy · Ty na dole"
 }
 document.querySelectorAll("[data-n]").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll("[data-n]").forEach(b => b.classList.remove("active"))

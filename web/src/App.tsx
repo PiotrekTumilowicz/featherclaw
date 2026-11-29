@@ -299,15 +299,20 @@ function SeatAvatar({
 }
 
 /**
- * Łuk pozostałych graczy za stołem (POV: Ty nie masz siedzenia).
- * 0° = dół, 180° = tył stołu. Rozrzut 58°…302° przez tył.
+ * Avalon-style: Ty na dole (0°), pozostali łukiem za stołem (70°…290°).
  */
-function councilOtherAngle(otherIndex: number, otherCount: number): number {
-  if (otherCount <= 0) return 180
-  if (otherCount === 1) return 180
-  const start = 70
-  const end = 290
-  return start + ((end - start) * otherIndex) / (otherCount - 1)
+function councilSeatAngle(
+  index: number,
+  count: number,
+  selfIdx: number,
+): number {
+  const n = Math.max(count, 1)
+  const rel = (index - selfIdx + n) % n
+  if (rel === 0) return 0
+  const others = n - 1
+  if (others === 1) return 180
+  const t = (rel - 1) / (others - 1)
+  return 70 + t * (290 - 70)
 }
 
 function RoleSetupRow({
@@ -1845,25 +1850,33 @@ function App() {
 
             <div className="council-seats">
               {(() => {
-                const others = roostPlayers.filter((p) => p.id !== you?.id)
+                const n = Math.max(roostPlayers.length, 1)
+                const selfIdx = Math.max(
+                  0,
+                  roostPlayers.findIndex((p) => p.id === you?.id),
+                )
                 const totalN = Math.max(roostPlayers.length, 2)
-                return others.map((p, oi) => {
-                  const angle = councilOtherAngle(oi, others.length || 1)
-                  const canKick = (isHost || isAdmin) && !gameStarted
+                return roostPlayers.map((p, i) => {
+                  const angle = councilSeatAngle(i, n, selfIdx)
+                  const isYou = p.id === you?.id
+                  const canKick =
+                    (isHost || isAdmin) && !isYou && !gameStarted
                   const pickedOn = showPropose && picked.includes(p.id)
                   const inSortie = proposed.has(p.id) || pickedOn
                   const arranging =
                     game?.phase === 'team_propose' && p.id === leaderId
-                  const seen = seenOf(p)
+                  const seen = !isYou ? seenOf(p) : undefined
                   const seatSize =
-                    totalN <= 5 ? 118 : totalN <= 8 ? 92 : 68
+                    totalN <= 5 ? 128 : totalN <= 8 ? 100 : 72
                   const cls = [
                     'council-seat',
+                    isYou ? 'you' : '',
                     arranging ? 'arranging' : '',
                     inSortie ? 'on-sortie' : '',
                     pickedOn ? 'picked' : '',
-                    showPropose ? 'selectable' : '',
-                    inAssassin && amAssassin ? 'selectable' : '',
+                    showPropose && !isYou ? 'selectable' : '',
+                    isYou ? 'tap-role' : '',
+                    inAssassin && amAssassin && !isYou ? 'selectable' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
@@ -1884,7 +1897,9 @@ function App() {
                           aria-hidden
                         />
                       </span>
-                      <span className="council-seat-name">{p.name}</span>
+                      <span className="council-seat-name">
+                        {isYou ? `${p.name} (Ty)` : p.name}
+                      </span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
                       ) : null}
@@ -1921,16 +1936,25 @@ function App() {
                   )
                   const style = {
                     ['--a' as string]: `${angle}deg`,
-                    ['--i' as string]: String(oi),
+                    ['--i' as string]: String(i),
                   }
                   const onSeat = () => {
+                    if (isYou) {
+                      if (you?.role) {
+                        setWingPulse((n) => n + 1)
+                        setRoleSheetOpen(true)
+                      }
+                      return
+                    }
                     if (showPropose) togglePick(p.id)
                     if (inAssassin && amAssassin) {
                       send({ type: 'assassin_guess', targetId: p.id })
                     }
                   }
                   const interactive =
-                    showPropose || (inAssassin && amAssassin)
+                    isYou ||
+                    showPropose ||
+                    (inAssassin && amAssassin)
                   if (interactive) {
                     return (
                       <button
@@ -1940,7 +1964,11 @@ function App() {
                         style={style}
                         onClick={onSeat}
                         aria-label={
-                          showPropose ? `Wybierz ${p.name}` : p.name
+                          isYou
+                            ? 'Twoja karta'
+                            : showPropose
+                              ? `Wybierz ${p.name}`
+                              : p.name
                         }
                       >
                         {body}
