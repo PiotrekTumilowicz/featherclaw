@@ -29,6 +29,7 @@
     <button type="button" data-mode="lobby" class="active">Lobby</button>
     <button type="button" data-mode="live">Po starcie</button>
     <button type="button" data-mode="pick">Lider wybiera</button>
+    <button type="button" data-mode="role">Karta roli</button>
     <button type="button" data-view="desk" class="active">Desktop</button>
     <button type="button" data-view="phone">Phone</button>
     <span id="meta"></span>
@@ -52,7 +53,7 @@
     </div>
   </div>
   <script>
-    const HOOD = '/ui/public-hood.png'
+    const HOOD = '/src/assets/seats/fantasy-v1/koncepty/ukryty-ptak.png'
     const RING = '/ui/seat-ring.png'
     const WING = '/wing-one.png'
     let n = 5, mode = 'lobby', view = 'desk'
@@ -81,13 +82,13 @@
         if (mode === 'pick' && i === 1) el.classList.add('picked','on-sortie')
         el.style.setProperty('--a', a + 'deg')
         el.innerHTML =
+          '<span class="council-seat-name">Ptak'+(i+2)+'</span>' +
+          (mode==='pick' && i===0 ? '<span class="council-seat-tag lead">LIDER</span>' : '') +
+          (mode==='pick' && i===1 ? '<span class="council-seat-tag fly">WYBRANY</span>' : '') +
           '<span class="council-seat-frame">' +
           '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
           '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
-          '</span>' +
-          '<span class="council-seat-name">Ptak'+(i+2)+'</span>' +
-          (mode==='pick' && i===0 ? '<span class="council-seat-tag lead">LIDER</span>' : '') +
-          (mode==='pick' && i===1 ? '<span class="council-seat-tag fly">WYBRANY</span>' : '')
+          '</span>'
         seats.appendChild(el)
       }
 
@@ -98,7 +99,7 @@
         core.innerHTML = ''
         document.getElementById('strip').textContent = 'Zbieranie stada · '+n+'/5 ptaków'
         document.getElementById('dockbtn').textContent = n>=5 ? 'Start' : 'Start ('+n+'/5)'
-      } else if (mode === 'live') {
+      } else if (mode === 'live' || mode === 'role') {
         core.innerHTML = '<span class="council-core-kicker">Wylot 1/5</span><strong class="council-core-title">Lider układa skład</strong>'
         document.getElementById('strip').textContent = 'Skład wylotu · wylot 1/5 · stado '+n
         document.getElementById('dockbtn').textContent = 'Czekaj'
@@ -121,7 +122,21 @@
       if (mode === 'lobby') {
         rail.innerHTML = '<p class="role-rail-nick">TEST1<span class="role-rail-you"> · Ty</span></p><p class="role-rail-wait">Rola zostanie przydzielona po rozpoczęciu gry</p>'
       } else {
-        rail.innerHTML = '<p class="role-rail-nick">TEST1<span class="role-rail-you"> · Ty</span></p><p class="role-rail-summary"><strong>WRÓBEL</strong><span class="side-good"> · JASNA STRONA</span><span class="role-rail-know"> — nie znasz tożsamości pozostałych graczy</span></p><button type="button" class="role-rail-peek">Zobacz kartę</button>'
+        rail.innerHTML = '<p class="role-rail-nick">TEST1<span class="role-rail-you"> · Ty</span></p><p class="role-rail-summary"><strong>WRÓBEL</strong><span class="side-good">Jasna strona</span><span class="role-rail-know">nie znasz tożsamości pozostałych graczy</span></p><div class="role-rail-actions"><button type="button" class="role-rail-peek">Zobacz kartę</button></div>'
+      }
+
+      let sheet = document.getElementById('role-sheet')
+      if (!sheet) {
+        sheet = document.createElement('div')
+        sheet.id = 'role-sheet'
+        document.getElementById('stage').appendChild(sheet)
+      }
+      if (mode === 'role') {
+        sheet.innerHTML = '<div style="position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(12,14,18,.92);pointer-events:auto"><div style="width:min(16rem,80%);padding:1.2rem;border:2px solid #e8e2d6;text-align:center;display:grid;gap:.6rem;justify-items:center;color:#e8e2d6"><strong style="letter-spacing:.08em">WRÓBEL</strong><span style="opacity:.8">STADO · JASNA STRONA</span><p style="margin:0;font-size:.75rem;opacity:.85">Brak wizji — ufaj stadu.</p><button type="button" style="min-height:2.6rem;border:2px solid #e8e2d6;background:#e8e2d6;color:#0c0e12;font-weight:700;padding:.4rem .8rem">Rozumiem — do gniazda</button></div></div>'
+        sheet.hidden = false
+      } else {
+        sheet.innerHTML = ''
+        sheet.hidden = true
       }
 
       document.getElementById('meta').textContent =

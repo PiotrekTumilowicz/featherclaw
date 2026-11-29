@@ -1998,21 +1998,7 @@ function App() {
                     .join(' ')
                   const body = (
                     <>
-                      <span className="council-seat-frame">
-                        <SeatAvatar
-                          seed="public-hood"
-                          pose="hidden"
-                          publicSeat
-                          size={seatSize}
-                        />
-                        <img
-                          className="council-seat-ring"
-                          src={SCENE.seatRing}
-                          alt=""
-                          draggable={false}
-                          aria-hidden
-                        />
-                      </span>
+                      {/* koncept ekranu rady: nick + tagi NAD sylwetką */}
                       <span className="council-seat-name">{p.name}</span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>
@@ -2039,6 +2025,21 @@ function App() {
                             : 'Puchacz lub Sroka'}
                         </span>
                       ) : null}
+                      <span className="council-seat-frame">
+                        <SeatAvatar
+                          seed="public-hood"
+                          pose="hidden"
+                          publicSeat
+                          size={seatSize}
+                        />
+                        <img
+                          className="council-seat-ring"
+                          src={SCENE.seatRing}
+                          alt=""
+                          draggable={false}
+                          aria-hidden
+                        />
+                      </span>
                       {canKick ? (
                         <button
                           type="button"
@@ -2174,12 +2175,10 @@ function App() {
                         you.team === 'evil' ? 'side-evil' : 'side-good'
                       }
                     >
-                      {' '}
-                      · {teamSideLabel(you.team)}
+                      {teamSideLabel(you.team)}
                     </span>
                     <span className="role-rail-know">
-                      {' '}
-                      — {roleKnowledgeLine(you)}
+                      {roleKnowledgeLine(you)}
                     </span>
                   </p>
                   {(showPropose && picked.includes(you.id)) ||

@@ -24,27 +24,27 @@
   position: absolute;
   z-index: 1;
   left: 50%;
-  top: 58%;
-  width: min(108cqw, 100%);
-  height: min(78cqh, 90%);
-  transform: translate(-50%, -42%);
+  top: 68%;
+  width: min(112cqw, 100%);
+  height: min(72cqh, 84%);
+  transform: translate(-50%, -36%);
   object-fit: contain;
-  object-position: center 42%;
+  object-position: center 52%;
   pointer-events: none;
   user-select: none;
   image-rendering: auto;
 }
 
-/* łuk przy dalszej krawędzi blatu — oś elipsy wokół środka kontenera */
+/* łuk przy dalszej krawędzi — postacie „siedzą” na rancie, nicki nad nimi */
 .council-seats {
   position: absolute;
-  z-index: 20;
+  z-index: 30;
   isolation: isolate;
   left: 50%;
-  top: 36%;
-  width: min(90cqw, 100%);
-  aspect-ratio: 2.6 / 1;
-  max-height: 40%;
+  top: 44%;
+  width: min(86cqw, 100%);
+  aspect-ratio: 2.9 / 1;
+  max-height: 34%;
   transform: translate(-50%, 0%);
   container-type: size;
   pointer-events: none;
@@ -52,16 +52,16 @@
 }
 
 .council-seat {
-  --rx: 44cqw;
-  --ry: 52cqh;
+  --rx: 42cqw;
+  --ry: 46cqh;
   --a: 180deg;
-  --seat: clamp(3.4rem, calc(20cqw - var(--n) * 0.7cqw), 5.4rem);
-  /* kotwica przy dolnej krawędzi ramki — cała okrągła ramka nad blatem */
-  --seat-tf: translate(-50%, -78%) scale(1);
+  --seat: clamp(3.5rem, calc(19cqw - var(--n) * 0.65cqw), 5.5rem);
+  /* kotwica przy dolnej krawędzi ramki — cała sylwetka tuż nad rantem */
+  --seat-tf: translate(-50%, -96%) scale(1);
   position: absolute;
   left: calc(50% + var(--rx) * sin(var(--a)));
   top: calc(50% + var(--ry) * cos(var(--a)));
-  width: calc(var(--seat) + 1.1rem);
+  width: calc(var(--seat) + 1.2rem);
   margin: 0;
   padding: 0.1rem;
   border: 0;
@@ -74,38 +74,38 @@
   text-align: center;
   display: grid;
   justify-items: center;
-  gap: 0.15rem;
+  gap: 0.12rem;
+  grid-auto-flow: row;
   transform: var(--seat-tf);
   --btn-shift: 0px;
   box-shadow: none;
   overflow: visible;
   isolation: auto;
   transition: none;
-  /* poniżej chipa fazy (z-index 12) — nigdy nie zasłania komunikatu na blacie */
-  z-index: calc(3 + round(var(--depth) * 6));
+  z-index: calc(4 + round(var(--depth) * 6));
   opacity: 1;
   pointer-events: auto;
 }
 
 .council-stage.n-few .council-seat {
-  --seat: clamp(3.6rem, 22cqw, 5.6rem);
-  --rx: 42cqw;
-  --ry: 50cqh;
+  --seat: clamp(3.8rem, 23cqw, 5.8rem);
+  --rx: 38cqw;
+  --ry: 38cqh;
 }
 
 .council-stage.n-mid .council-seat {
-  --seat: clamp(3rem, 17cqw, 4.6rem);
-  --rx: 44cqw;
-  --ry: 54cqh;
+  --seat: clamp(3.1rem, 17cqw, 4.7rem);
+  --rx: 42cqw;
+  --ry: 42cqh;
 }
 
 .council-stage.n-many .council-seat {
-  --seat: clamp(1.7rem, 9cqw, 2.5rem);
-  --rx: 46cqw;
-  --ry: 58cqh;
+  --seat: clamp(1.8rem, 9.5cqw, 2.6rem);
+  --rx: 45cqw;
+  --ry: 46cqh;
   width: calc(var(--seat) + 0.35rem);
   padding: 0;
-  gap: 0.08rem;
+  gap: 0.06rem;
 }
 
 .council-stage.n-many .council-seat-name {
@@ -167,30 +167,30 @@ button.council-seat::after {
 }
 
 .council-seat-frame .seat-avatar {
-  width: 62% !important;
-  height: 62% !important;
+  width: 78% !important;
+  height: 78% !important;
   border-radius: 0 !important;
   object-fit: contain !important;
-  object-position: center 42% !important;
+  object-position: center 35% !important;
   background: transparent !important;
   overflow: visible !important;
   image-rendering: pixelated;
   z-index: 1;
-  /* nadpisz globalne .seat-avatar { cover + radius } z App.css */
 }
 
 .council-seat-frame .seat-avatar.public-hood {
-  width: 62% !important;
-  height: 62% !important;
-  filter: brightness(1.55) contrast(1.2) saturate(1.05);
+  width: 82% !important;
+  height: 82% !important;
+  /* ukryty-ptak: czytelny na ciemnym, bez sztucznego rozjaśniania */
+  filter: brightness(1.08) contrast(1.05);
 }
 
 .council-seat-frame::before {
   content: '';
   position: absolute;
-  inset: 16%;
+  inset: 12%;
   border-radius: 50%;
-  background: #16181e;
+  background: #0e1214;
   z-index: 0;
   pointer-events: none;
 }
@@ -279,22 +279,22 @@ button.council-seat::after {
 
 .council-core {
   position: absolute;
-  z-index: 12;
+  z-index: 16;
   left: 50%;
   top: 58%;
-  transform: translate(-50%, -50%);
-  width: min(14rem, 42cqw);
-  padding: 0.65rem 0.75rem;
+  transform: translate(-50%, -40%);
+  width: min(12.5rem, 38cqw);
+  padding: 0.45rem 0.65rem;
   text-align: center;
   display: grid;
-  gap: 0.2rem;
+  gap: 0.12rem;
   justify-items: center;
   pointer-events: none;
   color: var(--fc-cream);
-  background: color-mix(in srgb, var(--fc-ink) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--fc-cream) 35%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 32%, transparent);
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--fc-teal) 40%, transparent);
+    color-mix(in srgb, var(--fc-teal) 35%, transparent);
 }
 
 /* Lobby: bez drugiego „Zbieranie stada” na blacie — info jest w moment-strip */
@@ -303,37 +303,38 @@ button.council-seat::after {
 }
 
 .council-core-kicker {
-  font-size: 0.55rem;
-  letter-spacing: 0.12em;
+  font-size: 0.5rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.7;
+  opacity: 0.65;
 }
 
 .council-core-title {
-  font-size: clamp(0.7rem, 3cqw, 0.92rem);
+  font-size: clamp(0.65rem, 2.6cqw, 0.82rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .council-core-meta {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--fc-amber);
 }
 
 .council-role-rail {
   position: absolute;
-  z-index: 9;
-  left: 0.6rem;
-  right: 0.6rem;
-  bottom: 0.45rem;
+  z-index: 22;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.35rem;
   display: grid;
-  gap: 0.35rem;
-  justify-items: start;
+  gap: 0.3rem;
+  justify-items: stretch;
   align-content: end;
   pointer-events: none;
   color: var(--fc-cream);
+  max-width: min(28rem, 100%);
 }
 
 .council-role-rail .role-rail-nick {
@@ -353,33 +354,54 @@ button.council-seat::after {
 .council-role-rail .role-rail-summary,
 .council-role-rail .role-rail-wait {
   margin: 0;
-  max-width: 36rem;
-  padding: 0.45rem 0.65rem;
+  max-width: 100%;
+  padding: 0.5rem 0.7rem;
   font-size: clamp(0.62rem, 2.4cqw, 0.78rem);
   line-height: 1.35;
   letter-spacing: 0.02em;
   text-align: left;
-  background: color-mix(in srgb, var(--fc-ink) 82%, var(--fc-walnut));
-  border: 1px solid color-mix(in srgb, var(--fc-cream) 40%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 86%, var(--fc-walnut));
+  border: 1px solid color-mix(in srgb, var(--fc-cream) 38%, transparent);
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }
 
-.council-role-rail .side-good {
-  color: color-mix(in srgb, var(--fc-teal) 55%, var(--fc-cream));
+.council-role-rail .role-rail-summary strong {
+  display: inline-block;
+  font-size: 1.05em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.council-role-rail .side-good,
+.council-role-rail .side-evil {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid currentColor;
+  font-size: 0.72em;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.council-role-rail .side-good {
+  color: color-mix(in srgb, var(--fc-teal) 45%, var(--fc-cream));
 }
 
 .council-role-rail .side-evil {
-  color: color-mix(in srgb, #c45a4e 70%, var(--fc-cream));
-  font-weight: 700;
+  color: color-mix(in srgb, #c45a4e 65%, var(--fc-cream));
 }
 
 .council-role-rail .role-rail-know {
-  opacity: 0.9;
+  display: block;
+  margin-top: 0.25rem;
+  opacity: 0.88;
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
+  font-size: 0.92em;
 }
 
 .council-role-rail .role-rail-sortie {
@@ -535,58 +557,59 @@ button.role-rail-peek::after {
 
 @media (max-width: 520px) {
   .council-stage .layer-table {
-    top: 54%;
+    top: 58%;
     width: min(112cqw, 100%);
-    height: min(70cqh, 86%);
-    object-position: center 40%;
+    height: min(68cqh, 84%);
+    object-position: center 46%;
   }
 
   .council-seats {
-    top: 34%;
-    width: min(92cqw, 100%);
-    aspect-ratio: 2.5 / 1;
-    max-height: 36%;
+    top: 36%;
+    width: min(88cqw, 100%);
+    aspect-ratio: 2.7 / 1;
+    max-height: 32%;
     transform: translate(-50%, 0%);
     overflow: visible;
   }
 
   .council-seat {
-    --rx: 42cqw;
-    --ry: 48cqh;
-    --seat: clamp(2.6rem, 16cqw, 3.8rem);
-    --seat-tf: translate(-50%, -78%) scale(1);
+    --rx: 40cqw;
+    --ry: 38cqh;
+    --seat: clamp(2.7rem, 17cqw, 4rem);
+    --seat-tf: translate(-50%, -100%) scale(1);
   }
 
   .council-stage.n-few .council-seat {
-    --seat: clamp(2.7rem, 17cqw, 3.9rem);
-    --rx: 40cqw;
-    --ry: 46cqh;
+    --seat: clamp(2.9rem, 18cqw, 4.2rem);
+    --rx: 36cqw;
+    --ry: 34cqh;
   }
 
   .council-stage.n-mid .council-seat {
-    --seat: clamp(2.2rem, 13cqw, 3.2rem);
-    --rx: 42cqw;
-    --ry: 50cqh;
+    --seat: clamp(2.3rem, 13cqw, 3.3rem);
+    --rx: 40cqw;
+    --ry: 38cqh;
   }
 
   .council-stage.n-many .council-seat {
-    --seat: clamp(1.5rem, 11vw, 2.05rem);
+    --seat: clamp(1.55rem, 11vw, 2.1rem);
     --rx: 44cqw;
-    --ry: 52cqh;
+    --ry: 42cqh;
     width: calc(var(--seat) + 0.2rem);
   }
 
   .council-core {
-    top: 54%;
-    width: min(11.5rem, 56cqw);
-    padding: 0.45rem 0.5rem;
-    z-index: 20;
+    top: 56%;
+    width: min(11rem, 54cqw);
+    padding: 0.4rem 0.5rem;
+    z-index: 16;
   }
 
   .council-stage .layer-wing-one {
-    width: min(22cqw, 4.6rem);
-    max-height: 3.4rem;
-    bottom: 4.8rem;
+    width: min(18cqw, 3.8rem);
+    max-height: 2.8rem;
+    bottom: 5.4rem;
+    left: 0.25rem;
   }
 
   .council-role-rail {
@@ -617,20 +640,21 @@ button.role-rail-peek::after {
   }
 }
 
-/* Jedno małe skrzydło — tylko po starcie, dolny róg przy karcie */
+/* Jedno małe skrzydło — tylko po starcie, przy panelu; nie wychodzi poza ekran */
 .council-stage .layer-wing-one {
   position: absolute;
-  z-index: 8;
-  left: 0.1rem;
-  bottom: 3.6rem;
-  width: min(20cqw, 5.6rem);
+  z-index: 7;
+  left: 0.35rem;
+  bottom: 5.2rem;
+  width: min(16cqw, 4.4rem);
   height: auto;
-  max-height: min(14cqh, 4.4rem);
+  max-height: min(12cqh, 3.6rem);
   object-fit: contain;
   object-position: left bottom;
   pointer-events: none;
   overflow: visible;
   transform-origin: 10% 90%;
+  opacity: 0.85;
   filter: drop-shadow(0 0 6px rgba(12, 14, 18, 0.8));
   animation: wing-one-idle 4.2s ease-in-out infinite;
 }

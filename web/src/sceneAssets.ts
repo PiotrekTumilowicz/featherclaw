@@ -12,7 +12,8 @@ import buttonNeutralImg from './assets/seats/fantasy-v1/scene/ui/button-neutral.
 import buttonDisabledImg from './assets/seats/fantasy-v1/scene/ui/button-disabled.png'
 import statusBadgeImg from './assets/seats/fantasy-v1/scene/ui/status-badge.png'
 import seatRingImg from './assets/seats/fantasy-v1/scene/ui/sliced/seat-ring.png'
-import publicHoodImg from './assets/seats/fantasy-v1/scene/ui/sliced/public-hood.png'
+/** Wspólny ukryty ptak — neutralny, bez wycieku roli/strony */
+import publicHoodImg from './assets/seats/fantasy-v1/koncepty/ukryty-ptak.png'
 import badgeBarImg from './assets/seats/fantasy-v1/scene/ui/sliced/badge-bar.png'
 import panelBarImg from './assets/seats/fantasy-v1/scene/ui/sliced/panel-bar.png'
 import seatPanelCardImg from './assets/seats/fantasy-v1/scene/ui/sliced/seat-panel-card.png'
