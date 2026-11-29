@@ -392,25 +392,10 @@ function getNestSeatPosition(
   if (count <= 0) return { x: 50, y: 50 }
   if (count === 1) return { x: 50, y: 50 }
 
-  /*
-    Promień: dość duży, by zostawić środek na komunikat fazy,
-    ale mniejszy niż stary łuk „na całe gniazdo” (asset V2 jest duży).
-  */
+  /* Na większym gnieździe: miejsca na rancie, środek wolny (faza / pustka w lobby). */
   const dense = count >= 9
   const mid = count >= 6
   const rx =
-    layout === 'oval'
-      ? dense
-        ? 36
-        : mid
-          ? 34
-          : 32
-      : dense
-        ? 34
-        : mid
-          ? 32
-          : 30
-  const ry =
     layout === 'oval'
       ? dense
         ? 40
@@ -418,10 +403,22 @@ function getNestSeatPosition(
           ? 38
           : 36
       : dense
-        ? 34
+        ? 38
         : mid
-          ? 32
-          : 30
+          ? 36
+          : 34
+  const ry =
+    layout === 'oval'
+      ? dense
+        ? 44
+        : mid
+          ? 42
+          : 40
+      : dense
+        ? 38
+        : mid
+          ? 36
+          : 34
 
   /* kąt 0 = dół; rosnąco przeciwnie do wskazówek (kolejność przy stole). */
   const angle = (2 * Math.PI * index) / count
@@ -780,7 +777,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-nest-polygon-seats'
+  const BUILD_STAMP = 'v2-nest-soft-large'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -2474,15 +2471,15 @@ function App() {
                     artVariant === 'v2'
                       ? mobileOval
                         ? seatN <= 5
-                          ? 280
+                          ? 220
                           : seatN <= 8
-                            ? 240
-                            : 200
+                            ? 190
+                            : 160
                         : seatN <= 5
-                          ? 260
+                          ? 200
                           : seatN <= 8
-                            ? 220
-                            : 180
+                            ? 170
+                            : 140
                       : mobileOval
                         ? seatN <= 5
                           ? 168

@@ -191,17 +191,17 @@
     .nest {
       position: relative;
       container-type: size;
-      width: min(62cqw, calc(100cqh * 0.55 * 1261 / 1247));
+      width: min(88cqw, calc(100cqh * 0.72 * 1261 / 1247));
       aspect-ratio: var(--nest-aspect, 1261 / 1247);
       max-width: 100%;
-      max-height: 68%;
+      max-height: 78%;
       z-index: 1;
       align-self: center;
-      margin-top: 2%;
+      margin-top: 1%;
     }
     html[data-layout='desktop'] .nest {
-      width: min(48cqw, calc(100cqh * 0.62 * 1261 / 1247));
-      max-height: 72%;
+      width: min(72cqw, calc(100cqh * 0.78 * 1261 / 1247));
+      max-height: 82%;
     }
     html[data-layout='desktop'] .scene {
       padding: 0.55rem 0.85rem 6.2rem;
@@ -221,7 +221,8 @@
       object-fit: contain;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
-      filter: brightness(1.06) contrast(1.04);
+      opacity: 0.55;
+      filter: brightness(1.02) contrast(0.9) saturate(0.85);
     }
     .v2-tinted-wash {
       position: absolute;
@@ -315,7 +316,7 @@
 
     /* Wybór = obrys sylwetki avatara (bez kwadratu) */
     .bird.picked {
-      transform: translate(-50%, -58%) scale(1.04);
+      transform: translate(-50%, -50%) scale(1.04);
       z-index: 30 !important;
     }
     .bird .name.is-self {
@@ -539,8 +540,8 @@
       if (n <= 1) return [{ x: 50, y: 50 }]
       const dense = n >= 9
       const mid = n >= 6
-      const rx = oval ? (dense ? 36 : mid ? 34 : 32) : (dense ? 34 : mid ? 32 : 30)
-      const ry = oval ? (dense ? 40 : mid ? 38 : 36) : (dense ? 34 : mid ? 32 : 30)
+      const rx = oval ? (dense ? 40 : mid ? 38 : 36) : (dense ? 38 : mid ? 36 : 34)
+      const ry = oval ? (dense ? 44 : mid ? 42 : 40) : (dense ? 38 : mid ? 36 : 34)
       return Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n
         return {

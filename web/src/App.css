@@ -2261,9 +2261,15 @@ html[data-art-variant='v2'] .role-art,
 }
 
 .seat-kick {
-  font-size: 0.55rem;
-  padding: 0.1rem 0;
-  opacity: 0.8;
+  font-size: 0.5rem;
+  padding: 0.05rem 0.15rem;
+  opacity: 0.55;
+  letter-spacing: 0.04em;
+  margin-top: 0.05rem;
+}
+
+.seat-kick:hover:not(:disabled) {
+  opacity: 1;
 }
 
 @keyframes leader-blink {

@@ -86,10 +86,10 @@
 }
 
 .council-scene.art-v2 .council-stage .nest-stack {
-  /* subtelna obręcz = tło pod foremnym układem awatarów (mniejszy pierścień) */
+  /* duże, miękkie tło — wykorzystaj wolne pole sceny */
   aspect-ratio: var(--nest-aspect, 1261 / 1247);
-  width: min(64%, 28rem);
-  top: var(--table-top, 42%);
+  width: min(92%, 44rem);
+  top: var(--table-top, 44%);
   z-index: 0;
 }
 
@@ -100,9 +100,19 @@
 
 .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
 .council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
-  opacity: 0.92;
-  filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
+  /* delikatniejsze tło — nie konkuruje z awatarami */
+  opacity: 0.55;
+  filter: brightness(var(--v2-nest-brightness, 1.02)) contrast(0.9)
+    saturate(0.85);
   z-index: 0;
+}
+
+.council-scene.art-v2 .council-stage .nest-stack .v2-tinted-wash {
+  opacity: 0.72;
+}
+
+.council-scene.art-v2 .council-stage .nest-stack .v2-tinted::after {
+  opacity: 0.45;
 }
 
 .council-scene.art-v2 .council-seats {
@@ -175,7 +185,8 @@
   object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
+  filter: brightness(var(--v2-nest-brightness, 1.02)) contrast(0.9)
+    saturate(0.85);
 }
 
 /* Awatar + podpis: jeden blok — nie rozjeżdżają się osobno */
@@ -195,18 +206,18 @@
   display: none;
 }
 
-/* Kotwica = środek jednostki awatar+nick (wierzchołek wielokąta) */
+/* Kotwica = środek jednostki; lekko mniejsze ptaki na dużym pierścieniu */
 .council-scene.art-v2 .council-seat {
   --seat-tf: translate(-50%, -50%);
 }
 .council-scene.art-v2 .council-stage.n-few .council-seat {
-  --seat: clamp(9.5rem, 24cqw, 13.5rem);
+  --seat: clamp(7.5rem, 16cqw, 10.5rem);
 }
 .council-scene.art-v2 .council-stage.n-mid .council-seat {
-  --seat: clamp(8.2rem, 20cqw, 11.5rem);
+  --seat: clamp(6.5rem, 14cqw, 9rem);
 }
 .council-scene.art-v2 .council-stage.n-many .council-seat {
-  --seat: clamp(7rem, 17cqw, 9.5rem);
+  --seat: clamp(5.5rem, 12cqw, 7.5rem);
 }
 
 .council-scene.art-v2 .council-seat-frame .seat-avatar-tint {
@@ -685,20 +696,16 @@ button.council-seat::after {
 }
 
 .council-scene.art-v2 .council-core {
-  width: min(9.5rem, 34%);
-  max-width: 34%;
+  width: min(9rem, 28%);
+  max-width: 28%;
   z-index: 4;
-  padding: 0.35rem 0.45rem;
+  padding: 0.3rem 0.4rem;
 }
 
-/* Lobby: bez drugiego „Zbieranie stada” na blacie — info jest w moment-strip */
-.council-scene.lobby .council-core {
-  display: none;
-}
-
-/* W lobby też pokaż krótki komunikat na środku (licznik stada) */
+/* Lobby: bez boxa na środku — pasek „Zbieranie stada” już to mówi; nie nachodzi na ptaki */
+.council-scene.lobby .council-core,
 .council-scene.art-v2.lobby .council-core {
-  display: grid;
+  display: none;
 }
 
 .council-core-kicker {
@@ -1035,15 +1042,16 @@ button.role-rail-peek::after {
 
   .council-scene.art-v2 .council-stage .nest-stack {
     aspect-ratio: var(--nest-aspect, 1261 / 1247);
-    width: min(68%, 19rem);
-    top: 40%;
+    width: min(96%, 26rem);
+    top: 42%;
     transform: translate(-50%, -50%);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
   .council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
-    opacity: 0.9;
-    filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
+    opacity: 0.52;
+    filter: brightness(var(--v2-nest-brightness, 1.02)) contrast(0.9)
+      saturate(0.85);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-floor {
@@ -1086,13 +1094,13 @@ button.role-rail-peek::after {
     --seat-tf: translate(-50%, -50%);
   }
   .council-scene.art-v2 .council-stage.n-few .council-seat {
-    --seat: clamp(8.5rem, 36vw, 11rem);
+    --seat: clamp(7.2rem, 28vw, 9.5rem);
   }
   .council-scene.art-v2 .council-stage.n-mid .council-seat {
-    --seat: clamp(7.5rem, 32vw, 10rem);
+    --seat: clamp(6.2rem, 24vw, 8.2rem);
   }
   .council-scene.art-v2 .council-stage.n-many .council-seat {
-    --seat: clamp(6.5rem, 28vw, 8.5rem);
+    --seat: clamp(5.4rem, 20vw, 7.2rem);
   }
 
   .council-scene.art-v2 .council-seat-name {
