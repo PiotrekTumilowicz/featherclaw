@@ -8,12 +8,47 @@ import {
 import {
   V2_PLACEHOLDER_ROLES,
   type ArtVariantId,
+  type NestStyleId,
   SCENE,
+  nestAspectForStyle,
   nestRimForArt,
   publicAvatarForArt,
   roleCardArt,
   sceneBackgroundForArt,
 } from './sceneAssets'
+
+/** Szary mono PNG → odcień z --gb-fg (mix-blend color + maska alpha). */
+function V2TintedAsset({
+  src,
+  className,
+  imgClassName,
+  width,
+  height,
+}: {
+  src: string
+  className?: string
+  imgClassName?: string
+  width?: number
+  height?: number
+}) {
+  return (
+    <span
+      className={['v2-tinted', className].filter(Boolean).join(' ')}
+      style={{ ['--v2-tint-mask' as string]: `url("${src}")` }}
+    >
+      <img
+        className={imgClassName}
+        src={src}
+        width={width}
+        height={height}
+        alt=""
+        draggable={false}
+        aria-hidden
+      />
+      <span className="v2-tinted-wash" aria-hidden />
+    </span>
+  )
+}
 import './councilScene.css'
 import './lobbyTavern.css'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
@@ -297,16 +332,28 @@ function SeatAvatar({
     return () => window.clearInterval(id)
   }, [char.id, pose, frames.length, publicSeat])
   const src = frames[frame % frames.length] ?? frames[0]
+  const imgClass = [
+    'seat-avatar',
+    `pose-${pose}`,
+    publicSeat ? 'public-hood' : '',
+    tint ? `tint-${tint}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  if (publicSeat && artVariant === 'v2') {
+    return (
+      <V2TintedAsset
+        src={src}
+        className="seat-avatar-tint"
+        imgClassName={imgClass}
+        width={size}
+        height={size}
+      />
+    )
+  }
   return (
     <img
-      className={[
-        'seat-avatar',
-        `pose-${pose}`,
-        publicSeat ? 'public-hood' : '',
-        tint ? `tint-${tint}` : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className={imgClass}
       src={src}
       width={size}
       height={size}
@@ -510,26 +557,32 @@ const ART_VARIANTS = [
   { id: 'v1', label: 'Classic' },
 ] as const
 type ArtVariant = (typeof ART_VARIANTS)[number]['id']
+const NEST_STYLES = [
+  { id: 'subtelne', label: 'Subtelne' },
+  { id: 'tlo', label: 'Tło' },
+  { id: 'referencja', label: 'Referencja' },
+] as const satisfies ReadonlyArray<{ id: NestStyleId; label: string }>
+type NestStyle = (typeof NEST_STYLES)[number]['id']
 const TABLE_VARIANTS = [
   {
     id: 'nest',
     label: 'Gniazdo',
     stage: {
-      /* Zwarta kompozycja V2: gniazdo + stado w kadrze sceny */
-      tableTop: '48%',
-      tableHeight: 'min(90cqh, 96%)',
+      /* Subtelna obręcz jako tło pod dużymi awatarami */
+      tableTop: '40%',
+      tableHeight: 'min(78cqh, 82%)',
       tableObjectPos: 'center 50%',
       seatsTop: '14%',
       selfBottom: '10%',
       selfTf: 'translate(-50%, -92%) scale(1.01)',
-      coreTop: '48%',
-      mobileTableTop: '46%',
-      mobileTableHeight: 'min(92cqh, 98%)',
+      coreTop: '44%',
+      mobileTableTop: '38%',
+      mobileTableHeight: 'min(72cqh, 78%)',
       mobileTableObjectPos: 'center 48%',
-      mobileSeatsTop: '16%',
+      mobileSeatsTop: '14%',
       mobileSelfBottom: '10%',
       mobileSelfTf: 'translate(-50%, -96%) scale(1.03)',
-      mobileCoreTop: '47%',
+      mobileCoreTop: '42%',
     },
   },
 ] as const
@@ -697,7 +750,7 @@ function App() {
         : 'off'
     },
   )
-  const BUILD_STAMP = 'v2-nest-tlo-2x'
+  const BUILD_STAMP = 'v2-nest-subtelne-tint'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -713,6 +766,17 @@ function App() {
     return saved && ART_VARIANTS.some((v) => v.id === saved)
       ? (saved as ArtVariant)
       : 'v2'
+  })
+  const [nestStyle, setNestStyle] = useState<NestStyle>(() => {
+    if (localStorage.getItem('fc-nest-subtelne-default') !== '1') {
+      localStorage.setItem('fc-nest-subtelne-default', '1')
+      localStorage.setItem('fc-nest-style', 'subtelne')
+      return 'subtelne'
+    }
+    const saved = localStorage.getItem('fc-nest-style')?.toLowerCase()
+    return saved && NEST_STYLES.some((n) => n.id === saved)
+      ? (saved as NestStyle)
+      : 'subtelne'
   })
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
@@ -900,6 +964,11 @@ function App() {
     document.documentElement.dataset.tableVariant = tableVariant
     localStorage.setItem('fc-table-variant', tableVariant)
   }, [tableVariant])
+
+  useEffect(() => {
+    document.documentElement.dataset.nestStyle = nestStyle
+    localStorage.setItem('fc-nest-style', nestStyle)
+  }, [nestStyle])
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 520px)')
@@ -1708,13 +1777,45 @@ function App() {
               <div
                 className="account-row"
                 role="group"
-                aria-label="Zabarwienie assetów"
+                aria-label="Styl gniazda"
               >
-                <span className="account-row-label">Tint grafiki</span>
+                <span className="account-row-label">Gniazdo</span>
+                <div className="palette-swatches table-swatches">
+                  {NEST_STYLES.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      className={[
+                        'palette-swatch',
+                        'table-swatch',
+                        nestStyle === n.id ? 'is-active' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-pressed={nestStyle === n.id}
+                      onClick={() => setNestStyle(n.id)}
+                      title={`Gniazdo ${n.label}`}
+                    >
+                      {n.label}
+                    </button>
+                  ))}
+                </div>
+                <small className="account-hint">
+                  Subtelne = obręcz pod awatarami; tint z palety
+                </small>
+              </div>
+            ) : null}
+            {artVariant === 'v2' ? (
+              <div
+                className="account-row"
+                role="group"
+                aria-label="Dodatkowe zabarwienie assetów"
+              >
+                <span className="account-row-label">Tint extra</span>
                 <div className="palette-swatches table-swatches">
                   {(
                     [
-                      ['off', 'Mono'],
+                      ['off', 'Paleta'],
                       ['amber', 'Bursztyn'],
                       ['teal', 'Teal'],
                       ['rose', 'Róż'],
@@ -1738,7 +1839,7 @@ function App() {
                   ))}
                 </div>
                 <small className="account-hint">
-                  Mono PNG → CSS filter (bez nowych plików)
+                  Domyślnie odcień z wybranej palety (--gb-fg)
                 </small>
               </div>
             ) : null}
@@ -2281,15 +2382,31 @@ function App() {
             }}
             aria-label="Stół rady"
           >
-            <div className="nest-stack">
+            <div
+              className="nest-stack"
+              style={{
+                ['--nest-aspect' as string]:
+                  artVariant === 'v2'
+                    ? nestAspectForStyle(nestStyle)
+                    : '1774 / 887',
+              }}
+            >
               <div className="nest-floor" aria-hidden="true" />
-              <img
-                className={`layer-table nest-rim table-variant-${tableVariant}`}
-                src={nestRimForArt(artVariant, tableVariant)}
-                alt=""
-                draggable={false}
-                aria-hidden
-              />
+              {artVariant === 'v2' ? (
+                <V2TintedAsset
+                  src={nestRimForArt(artVariant, tableVariant, nestStyle)}
+                  className={`nest-rim-wrap layer-table table-variant-${tableVariant}`}
+                  imgClassName="nest-rim"
+                />
+              ) : (
+                <img
+                  className={`layer-table nest-rim table-variant-${tableVariant}`}
+                  src={nestRimForArt(artVariant, tableVariant, nestStyle)}
+                  alt=""
+                  draggable={false}
+                  aria-hidden
+                />
+              )}
 
               <div className="council-seats">
               {(() => {
@@ -2361,19 +2478,21 @@ function App() {
                     .join(' ')
                   const body = (
                     <>
-                      <span className="council-seat-frame">
-                        <SeatAvatar
-                          seed="public-hood"
-                          artVariant={artVariant}
-                          pose="hidden"
-                          publicSeat
-                          size={seatSize}
-                        />
-                        {/* V2: wybór = silhouette outline w CSS, bez badge „wybrany” */}
-                      </span>
-                      <span className="council-seat-name">
-                        {p.name}
-                        {isSelf ? ' · Ty' : ''}
+                      <span className="council-seat-unit">
+                        <span className="council-seat-frame">
+                          <SeatAvatar
+                            seed="public-hood"
+                            artVariant={artVariant}
+                            pose="hidden"
+                            publicSeat
+                            size={seatSize}
+                          />
+                          {/* V2: wybór = silhouette outline w CSS, bez badge „wybrany” */}
+                        </span>
+                        <span className="council-seat-name">
+                          {p.name}
+                          {isSelf ? ' · Ty' : ''}
+                        </span>
                       </span>
                       {arranging ? (
                         <span className="council-seat-tag lead">LIDER</span>

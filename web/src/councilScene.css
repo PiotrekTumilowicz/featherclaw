@@ -86,9 +86,10 @@
 }
 
 .council-scene.art-v2 .council-stage .nest-stack {
-  /* gniazdo-v2-tlo.png 1312×1199 — tylko tło pod ptakami */
-  aspect-ratio: 1312 / 1199;
-  width: min(100%, 48rem);
+  /* subtelna obręcz jako tło — mniejsza niż awatary na rancie */
+  aspect-ratio: var(--nest-aspect, 1261 / 1247);
+  width: min(72%, 32rem);
+  top: var(--table-top, 40%);
   z-index: 0;
 }
 
@@ -97,14 +98,92 @@
   display: none;
 }
 
-.council-scene.art-v2 .council-stage .nest-stack .nest-rim {
-  opacity: 1;
-  filter: var(--asset-tint, none) brightness(1.18) contrast(1.05);
+.council-scene.art-v2 .council-stage .nest-stack .nest-rim,
+.council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
+  opacity: 0.92;
+  filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
   z-index: 0;
 }
 
 .council-scene.art-v2 .council-seats {
   z-index: 3;
+}
+
+/* Tint wash: zachowuje cienie szarego PNG, bierze hue z --v2-tint-color */
+.v2-tinted {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  line-height: 0;
+}
+.v2-tinted > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+.v2-tinted-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--v2-tint-color, var(--gb-fg, #e8e2d6));
+  opacity: var(--v2-tint-opacity, 1);
+  /* color zachowuje luminance/cienie; soft-light lekko wzmacnia odcień */
+  mix-blend-mode: color;
+  -webkit-mask-image: var(--v2-tint-mask);
+  mask-image: var(--v2-tint-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+.v2-tinted::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--v2-tint-color, var(--gb-fg)) 35%, transparent);
+  mix-blend-mode: soft-light;
+  opacity: 0.85;
+  -webkit-mask-image: var(--v2-tint-mask);
+  mask-image: var(--v2-tint-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.council-stage .nest-stack .v2-tinted.nest-rim-wrap {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.council-stage .nest-stack .v2-tinted.nest-rim-wrap .nest-rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
+}
+
+/* Awatar + podpis: jeden blok — nie rozjeżdżają się osobno */
+.council-seat-unit {
+  display: grid;
+  justify-items: center;
+  gap: 0.08rem;
+  width: 100%;
 }
 
 /* Live V2: zero lasu na każdej szerokości (nie tylko mobile) */
@@ -130,8 +209,21 @@
   --seat: clamp(8.2rem, 22cqw, 12rem);
 }
 
+.council-scene.art-v2 .council-seat-frame .seat-avatar-tint {
+  width: 96% !important;
+  height: 96% !important;
+  display: grid;
+  place-items: center;
+}
+.council-scene.art-v2 .council-seat-frame .seat-avatar-tint > img.seat-avatar.public-hood {
+  width: 100% !important;
+  height: 100% !important;
+  filter: brightness(var(--v2-hood-brightness, 1.04)) contrast(1.06)
+    drop-shadow(0 4px 0 rgba(0, 0, 0, 0.6))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
+}
 .council-scene.art-v2 .council-seat-frame .seat-avatar.public-hood {
-  filter: var(--asset-tint, none) brightness(1.06) contrast(1.06)
+  filter: brightness(var(--v2-hood-brightness, 1.04)) contrast(1.06)
     drop-shadow(0 4px 0 rgba(0, 0, 0, 0.6))
     drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
 }
@@ -381,7 +473,10 @@ button.council-seat::after {
 }
 .council-scene.art-v2 .council-seat.picked .council-seat-frame img,
 .council-scene.art-v2 .council-seat.on-sortie .council-seat-frame img,
-.council-scene.art-v2 .council-seat.assassin-pending .council-seat-frame img {
+.council-scene.art-v2 .council-seat.assassin-pending .council-seat-frame img,
+.council-scene.art-v2 .council-seat.picked .council-seat-frame .seat-avatar-tint > img,
+.council-scene.art-v2 .council-seat.on-sortie .council-seat-frame .seat-avatar-tint > img,
+.council-scene.art-v2 .council-seat.assassin-pending .council-seat-frame .seat-avatar-tint > img {
   filter:
     drop-shadow(0 0 0.5px var(--fc-cream))
     drop-shadow(1.5px 0 0 var(--fc-cream))
@@ -588,6 +683,11 @@ button.council-seat::after {
   color: var(--fc-amber);
 }
 
+/* Scena V2: miejsce pod panel roli + dock — gniazdo nie wchodzi w dół */
+.council-scene.art-v2 .council-stage {
+  padding-bottom: clamp(6.5rem, 22%, 9.5rem);
+}
+
 .council-role-rail {
   position: absolute;
   z-index: 28;
@@ -608,6 +708,14 @@ button.council-seat::after {
   box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--fc-cream) 18%, #000);
   /* panel pod sceną, nie na środku gniazda */
   backdrop-filter: blur(2px);
+}
+
+.council-scene.art-v2 .council-role-rail {
+  /* osobna warstwa pod pierścieniem — nie nachodzi na obręcz */
+  bottom: 0.35rem;
+  max-width: min(28rem, calc(100% - 1rem));
+  background: color-mix(in srgb, var(--fc-ink) 94%, transparent);
+  border-color: color-mix(in srgb, var(--fc-cream) 70%, transparent);
 }
 
 .council-role-rail .role-rail-kicker {
@@ -882,17 +990,22 @@ button.role-rail-peek::after {
     transform: translate(-50%, -48%);
   }
 
-  /* Gniazdo-tło pod DUŻYMI ptakami */
+  /* Subtelna obręcz — tło pod dużymi awatarami, wolne miejsce na panel roli */
+  .council-scene.art-v2 .council-stage {
+    padding-bottom: clamp(7.25rem, 28%, 10.5rem);
+  }
+
   .council-scene.art-v2 .council-stage .nest-stack {
-    aspect-ratio: 1312 / 1199;
-    width: min(112%, 100%);
-    top: 42%;
+    aspect-ratio: var(--nest-aspect, 1261 / 1247);
+    width: min(78%, 22rem);
+    top: 36%;
     transform: translate(-50%, -50%);
   }
 
-  .council-scene.art-v2 .council-stage .nest-stack .nest-rim {
-    opacity: 1;
-    filter: brightness(1.15) contrast(1.05);
+  .council-scene.art-v2 .council-stage .nest-stack .nest-rim,
+  .council-scene.art-v2 .council-stage .nest-stack .v2-tinted .nest-rim {
+    opacity: 0.9;
+    filter: brightness(var(--v2-nest-brightness, 1.08)) contrast(1.04);
   }
 
   .council-scene.art-v2 .council-stage .nest-stack .nest-floor {

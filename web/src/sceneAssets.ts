@@ -43,6 +43,8 @@ import publicHoodV2Img from './assets/seats/featherclaw-v2/scene/awatar-referenc
 import nestV2ReferencjaImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-referencja.png'
 /** Nowe gniazdo = tylko tło (pierścień gałęzi), awatary nad nim. */
 import nestV2TloImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-v2-tlo.png'
+/** Subtelna obręcz z przezroczystym środkiem — tło pod dużymi awatarami. */
+import nestV2SubtelneImg from './assets/seats/featherclaw-v2/scene/tables/gniazdo-subtelne.png'
 import wybranyV2Img from './assets/seats/featherclaw-v2/ui/wybrany-crop.png'
 import assassinDecisionV2Img from './assets/seats/featherclaw-v2/scene/kruk-wybor.png'
 import hitSlashV2Img from './assets/seats/featherclaw-v2/scene/efekt-ciecia.png'
@@ -83,12 +85,16 @@ export const SCENE = {
   seatPanelCard: seatPanelCardImg,
   /** V2: znacznik wybranego ptaka */
   wybranyV2: wybranyV2Img,
-  nestV2: nestV2TloImg,
+  nestV2: nestV2SubtelneImg,
+  nestV2Tlo: nestV2TloImg,
   nestV2Legacy: nestV2ReferencjaImg,
+  nestV2Subtelne: nestV2SubtelneImg,
 } as const
 
 export type TableVariantId = 'nest'
 export type ArtVariantId = 'v1' | 'v2'
+/** Warianty obręczy Mono V2 (bez usuwania starych). */
+export type NestStyleId = 'subtelne' | 'tlo' | 'referencja'
 
 export function tableForVariant(variant: TableVariantId): string {
   if (variant === 'nest') return councilNestImg
@@ -100,13 +106,24 @@ export function nestRimForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
-/** Gniazdo: V2 pierścień-tło; fantasy obręcz dla Classic. */
+/** Gniazdo: V2 wg wybranego stylu; fantasy obręcz dla Classic. */
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
+  nestStyle: NestStyleId = 'subtelne',
 ): string {
-  if (artVariant === 'v2') return nestV2TloImg
+  if (artVariant === 'v2') {
+    if (nestStyle === 'tlo') return nestV2TloImg
+    if (nestStyle === 'referencja') return nestV2ReferencjaImg
+    return nestV2SubtelneImg
+  }
   return nestRimForVariant(tableVariant)
+}
+
+export function nestAspectForStyle(nestStyle: NestStyleId): string {
+  if (nestStyle === 'tlo') return '1312 / 1199'
+  if (nestStyle === 'referencja') return '1402 / 1122'
+  return '1261 / 1247'
 }
 
 export function nestFloorForVariant(variant: TableVariantId): string {
