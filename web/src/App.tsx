@@ -2252,15 +2252,7 @@ function App() {
                           publicSeat
                           size={seatSize}
                         />
-                        {inSortie && artVariant === 'v2' ? (
-                          <img
-                            className="council-seat-pick"
-                            src={SCENE.wybranyV2}
-                            alt=""
-                            draggable={false}
-                            aria-hidden
-                          />
-                        ) : null}
+                        {/* V2: wybór = silhouette outline w CSS, bez badge „wybrany” */}
                       </span>
                       <span className="council-seat-name">{p.name}</span>
                       {arranging ? (

@@ -33,6 +33,11 @@ import { dbPath } from "./db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
+/** Prefer Vite build when present (deploy); fall back to legacy public/. */
+const webDistDir = path.join(__dirname, "../web/dist");
+const staticRoot = fs.existsSync(path.join(webDistDir, "index.html"))
+  ? webDistDir
+  : publicDir;
 
 function json(
   res: http.ServerResponse,
@@ -449,23 +454,29 @@ const server = http.createServer((req, res) => {
         return;
       }
 
-      // statyczne public/ (HTML v0)
+      // SPA: web/dist (prefer) albo legacy public/
       const url = pathname === "/" ? "/index.html" : pathname;
-      const filePath = path.join(
-        publicDir,
+      let filePath = path.join(
+        staticRoot,
         path.normalize(url).replace(/^(\.\.[/\\])+/, ""),
       );
-      if (!filePath.startsWith(publicDir)) {
+      if (!filePath.startsWith(staticRoot)) {
         res.writeHead(403);
         res.end("forbidden");
         return;
+      }
+      // SPA fallback — nie-API ścieżki bez pliku → index.html
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        if (!pathname.startsWith("/api") && !pathname.startsWith("/ws")) {
+          filePath = path.join(staticRoot, "index.html");
+        }
       }
       fs.readFile(filePath, (err, data) => {
         if (err) {
           res.writeHead(404, {
             "Content-Type": "text/plain; charset=utf-8",
           });
-          res.end("featherclaw — brak pliku (albo idź na /)\n");
+          res.end("featherclaw — brak pliku (albo zbuduj web/dist)\n");
           return;
         }
         const ext = path.extname(filePath);
@@ -476,7 +487,17 @@ const server = http.createServer((req, res) => {
               ? "text/javascript; charset=utf-8"
               : ext === ".css"
                 ? "text/css; charset=utf-8"
-                : "application/octet-stream";
+                : ext === ".svg"
+                  ? "image/svg+xml"
+                  : ext === ".png"
+                    ? "image/png"
+                    : ext === ".jpg" || ext === ".jpeg"
+                      ? "image/jpeg"
+                      : ext === ".webp"
+                        ? "image/webp"
+                        : ext === ".woff2"
+                          ? "font/woff2"
+                          : "application/octet-stream";
         res.writeHead(200, { "Content-Type": type });
         res.end(data);
       });

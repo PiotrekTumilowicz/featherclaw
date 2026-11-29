@@ -320,7 +320,7 @@ button.council-seat::after {
   z-index: 2;
 }
 
-/* V2: znacznik wybrany (asset) zamiast samej kropki */
+/* V2: bez kropki / bez assetu „wybrany” w rogu */
 .council-scene.art-v2 .council-seat.picked .council-seat-frame::after,
 .council-scene.art-v2 .council-seat.on-sortie .council-seat-frame::after {
   content: none;
@@ -341,10 +341,46 @@ button.council-seat::after {
   filter: drop-shadow(0 0 2px #000);
 }
 
+/* V2: wybór = obrys sylwetki avatara (bez kwadratu) */
 .council-scene.art-v2 .council-seat.picked .council-seat-frame,
 .council-scene.art-v2 .council-seat.on-sortie .council-seat-frame {
-  outline: 2px solid var(--fc-amber);
-  outline-offset: 2px;
+  outline: none;
+}
+.council-scene.art-v2 .council-seat.picked .council-seat-frame img,
+.council-scene.art-v2 .council-seat.on-sortie .council-seat-frame img,
+.council-scene.art-v2 .council-seat.assassin-pending .council-seat-frame img {
+  filter:
+    drop-shadow(0 0 0.5px var(--fc-cream))
+    drop-shadow(1.5px 0 0 var(--fc-cream))
+    drop-shadow(-1.5px 0 0 var(--fc-cream))
+    drop-shadow(0 1.5px 0 var(--fc-cream))
+    drop-shadow(0 -1.5px 0 var(--fc-cream))
+    drop-shadow(2.5px 0 0 color-mix(in srgb, var(--fc-cream) 65%, transparent))
+    drop-shadow(-2.5px 0 0 color-mix(in srgb, var(--fc-cream) 65%, transparent))
+    drop-shadow(0 2.5px 0 color-mix(in srgb, var(--fc-cream) 65%, transparent))
+    drop-shadow(0 -2.5px 0 color-mix(in srgb, var(--fc-cream) 65%, transparent))
+    brightness(1.06);
+}
+.council-scene.art-v2 .council-seat-frame {
+  position: relative;
+}
+.council-scene.art-v2 .council-seat-frame::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  width: 70%;
+  height: 16%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.2) 45%,
+    transparent 72%
+  );
+  filter: blur(1.5px);
+  z-index: 0;
+  pointer-events: none;
 }
 
 .council-scene.mode-mission .council-seat:not(.on-sortie) {
