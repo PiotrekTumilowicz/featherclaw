@@ -749,6 +749,65 @@
   text-overflow: ellipsis;
 }
 
+/* JRPG dialogue under moment strip — not a floating modal over the nest */
+.moment-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin: 0.2rem 0 0;
+  padding: 0.45rem 0.55rem;
+  border: 2px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, var(--border));
+  color: var(--fg, var(--text, inherit));
+  min-height: 2.2rem;
+}
+
+.moment-notice-text {
+  margin: 0;
+  flex: 1;
+  font-size: clamp(0.72rem, 2.1vw, 0.88rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+
+.moment-notice-caret {
+  display: inline-block;
+  margin-left: 0.05em;
+  opacity: 0.85;
+  animation: moment-caret-blink 0.7s steps(1, end) infinite;
+}
+
+.moment-notice-dismiss {
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: transparent;
+  color: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.moment-notice-dismiss:hover {
+  opacity: 1;
+}
+
+@keyframes moment-caret-blink {
+  0%,
+  49% {
+    opacity: 0.9;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Lobby still uses floating toast; in-table notices use .moment-notice */
 .game-notice.toast {
   position: absolute;
   left: 50%;
@@ -1263,8 +1322,13 @@ button.roost-seat::after {
   .roost-arena.mode-mission::after,
   .deal-card.back,
   .deal-card.face,
-  .role-hand-card {
+  .role-hand-card,
+  .moment-notice-caret {
     animation: none !important;
+  }
+
+  .moment-notice-caret {
+    opacity: 0 !important;
   }
 }
 
