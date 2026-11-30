@@ -784,7 +784,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nest-none-default'
+  const BUILD_STAMP = 'v2-ui-cleanup-kicker-hands'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -844,7 +844,6 @@ function App() {
   const [lastRoomId, setLastRoomId] = useState('')
   const [hostId, setHostId] = useState<string | null>(null)
   const [roleSheetOpen, setRoleSheetOpen] = useState(false)
-  const [wingPulse, setWingPulse] = useState(0)
   const [dealPhase, setDealPhase] = useState<'off' | 'shuffle' | 'reveal'>(
     'off',
   )
@@ -1385,7 +1384,6 @@ function App() {
   }
 
   function togglePick(id: string) {
-    setWingPulse((n) => n + 1)
     setPicked((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
@@ -2353,7 +2351,6 @@ function App() {
             inTeamVote ? 'mode-vote' : '',
             inMission ? 'mode-mission' : '',
             gameStarted ? 'live' : 'lobby',
-            wingPulse > 0 ? 'is-picking' : '',
             roleSheetOpen ? 'card-open' : '',
           ]
             .filter(Boolean)
@@ -2701,9 +2698,6 @@ function App() {
                 W grze: krótka instrukcja fazy. */}
             {gameStarted ? (
               <div className="council-core">
-                <span className="council-core-kicker">
-                  Wylot {(game?.missionIndex ?? 0) + 1}/5
-                </span>
                 <strong className="council-core-title">
                   {phaseInstruction({
                     gameStarted,
@@ -2728,17 +2722,6 @@ function App() {
               </div>
             ) : null}
             </div>
-
-            {gameStarted ? (
-              <img
-                key={`wing-${wingPulse}`}
-                className="layer-wing-one"
-                src={SCENE.wingOne}
-                alt=""
-                draggable={false}
-                data-wing-frame="css-idle"
-              />
-            ) : null}
           </div>
         </div>
 
@@ -2777,7 +2760,6 @@ function App() {
                     type="button"
                     className="role-rail-peek"
                     onClick={() => {
-                      setWingPulse((n) => n + 1)
                       setRoleSheetOpen(true)
                     }}
                   >
@@ -3133,7 +3115,6 @@ function App() {
               className="sheet-backdrop"
               aria-label="Zamknij"
               onClick={() => {
-                setWingPulse((n) => n + 1)
                 setRoleSheetOpen(false)
               }}
             />
@@ -3144,7 +3125,6 @@ function App() {
                   type="button"
                   className="quiet"
                   onClick={() => {
-                    setWingPulse((n) => n + 1)
                     setRoleSheetOpen(false)
                   }}
                 >
