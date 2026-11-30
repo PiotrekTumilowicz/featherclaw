@@ -5,7 +5,6 @@ import councilNestImg from './assets/seats/fantasy-v1/scene/tables/gniazdo-rady.
 import councilNestRimImg from './assets/seats/fantasy-v1/scene/tables/obrecz.png'
 import councilNestFloorImg from './assets/seats/fantasy-v1/scene/tables/dno.png'
 import handsImg from './assets/seats/fantasy-v1/scene/player-hands.png'
-import wingOneImg from './assets/seats/fantasy-v1/scene/wing-one.png'
 import seatFrameImg from './assets/seats/fantasy-v1/scene/ui/seat-frame.png'
 import panelFrameImg from './assets/seats/fantasy-v1/scene/ui/panel-frame.png'
 import cornerFrameImg from './assets/seats/fantasy-v1/scene/ui/corner-frame.png'
@@ -63,8 +62,6 @@ import v2Placeholder from './assets/seats/featherclaw-v2/role/kleryk-placeholder
 export const SCENE = {
   table: tableImg,
   hands: handsImg,
-  /** Jedno wycięte skrzydło — POV przy karcie (nie para) */
-  wingOne: wingOneImg,
   /** Finał Kruka — decyzja */
   assassinDecision: assassinDecisionImg,
   hitPuchacz: hitPuchaczImg,

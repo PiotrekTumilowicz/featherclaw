@@ -853,13 +853,6 @@ button.council-seat::after {
   display: none;
 }
 
-.council-core-kicker {
-  font-size: 0.5rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.65;
-}
-
 .council-core-title {
   font-size: clamp(0.65rem, 2.6cqw, 0.82rem);
   text-transform: uppercase;
@@ -1156,6 +1149,19 @@ button.role-rail-peek::after {
   background: color-mix(in srgb, var(--fc-ink) 62%, transparent);
 }
 
+/* Dialogue under strip — same ink/cream language, not beige floating toast */
+.table-shell.council .moment-notice {
+  color: var(--fc-cream);
+  border-color: color-mix(in srgb, var(--fc-cream) 32%, transparent);
+  background: color-mix(in srgb, var(--fc-ink) 72%, transparent);
+  box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fc-cream) 12%, #000);
+}
+
+.table-shell.council .moment-notice-dismiss {
+  border-color: color-mix(in srgb, var(--fc-cream) 40%, transparent);
+  color: var(--fc-cream);
+}
+
 @media (max-width: 520px) {
   /* Mobile V2 1:1: BEZ lasu — tylko kolor tła palety */
   .council-scene.art-v2.roost-stage-slot {
@@ -1309,13 +1315,6 @@ button.role-rail-peek::after {
     margin-bottom: 0.4rem;
   }
 
-  .council-stage .layer-wing-one {
-    width: min(18cqw, 3.8rem);
-    max-height: 2.8rem;
-    bottom: 5.4rem;
-    left: 0.25rem;
-  }
-
   .council-role-rail {
     left: 0.4rem;
     right: 0.4rem;
@@ -1409,38 +1408,3 @@ body:has(.table-shell.council)::after {
     inset 0 0 90px 36px rgba(0, 0, 0, 0.08);
 }
 
-/* Jedno małe skrzydło — tylko po starcie, przy panelu; nie wychodzi poza ekran */
-.council-stage .layer-wing-one {
-  position: absolute;
-  z-index: 7;
-  left: 0.35rem;
-  bottom: 5.2rem;
-  width: min(16cqw, 4.4rem);
-  height: auto;
-  max-height: min(12cqh, 3.6rem);
-  object-fit: contain;
-  object-position: left bottom;
-  pointer-events: none;
-  overflow: visible;
-  transform-origin: 10% 90%;
-  opacity: 0.85;
-  filter: drop-shadow(0 0 6px rgba(12, 14, 18, 0.8));
-  animation: wing-one-idle 4.2s ease-in-out infinite;
-}
-.council-scene.card-open .layer-wing-one,
-.council-scene.is-picking .layer-wing-one {
-  animation: wing-one-react 420ms ease-out 1;
-}
-@keyframes wing-one-idle {
-  0%, 100% { transform: translate(0,0) rotate(0); }
-  50% { transform: translate(1%, -2%) rotate(-2deg); }
-}
-@keyframes wing-one-react {
-  40% { transform: translate(2%, -6%) rotate(-5deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .council-stage .layer-wing-one {
-    animation: none !important;
-    transform: none !important;
-  }
-}

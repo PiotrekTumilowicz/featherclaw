@@ -250,6 +250,62 @@ function phaseInstruction(opts: {
   return 'Obserwuj stół'
 }
 
+
+/**
+ * Notice pod paskiem momentu — JRPG typewriter (litera po literze).
+ * prefers-reduced-motion → pełny tekst od razu; nowy tekst resetuje animację.
+ */
+function TypewriterNotice({
+  text,
+  onDismiss,
+}: {
+  text: string
+  onDismiss: () => void
+}) {
+  const [shown, setShown] = useState('')
+  const reduceMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setShown(text)
+      return
+    }
+    setShown('')
+    let i = 0
+    const id = window.setInterval(() => {
+      i += 1
+      setShown(text.slice(0, i))
+      if (i >= text.length) window.clearInterval(id)
+    }, 26)
+    return () => window.clearInterval(id)
+  }, [text, reduceMotion])
+
+  const typing = shown.length < text.length
+
+  return (
+    <div className="moment-notice" role="status" aria-live="polite">
+      <p className="moment-notice-text">
+        <span>{shown}</span>
+        {typing ? (
+          <span className="moment-notice-caret" aria-hidden>
+            ▌
+          </span>
+        ) : null}
+      </p>
+      <button
+        type="button"
+        className="moment-notice-dismiss"
+        onClick={onDismiss}
+        aria-label="Zamknij"
+      >
+        ×
+      </button>
+    </div>
+  )
+}
+
 /** Pixel-ptak roli (setup / panel roli) — good=jasny, evil=czerwony. */
 function BirdPixel({
   role,
@@ -784,7 +840,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nest-none-default'
+  const BUILD_STAMP = 'v2-ui-moment-typewriter'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -844,7 +900,6 @@ function App() {
   const [lastRoomId, setLastRoomId] = useState('')
   const [hostId, setHostId] = useState<string | null>(null)
   const [roleSheetOpen, setRoleSheetOpen] = useState(false)
-  const [wingPulse, setWingPulse] = useState(0)
   const [dealPhase, setDealPhase] = useState<'off' | 'shuffle' | 'reveal'>(
     'off',
   )
@@ -1385,7 +1440,6 @@ function App() {
   }
 
   function togglePick(id: string) {
-    setWingPulse((n) => n + 1)
     setPicked((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
@@ -2328,21 +2382,13 @@ function App() {
               </>
             )}
           </p>
+          {notice ? (
+            <TypewriterNotice
+              text={notice}
+              onDismiss={() => setNotice(null)}
+            />
+          ) : null}
         </div>
-
-        {notice ? (
-          <div className="game-notice toast" role="status">
-            <span>{notice}</span>
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => setNotice(null)}
-              aria-label="Zamknij"
-            >
-              ×
-            </button>
-          </div>
-        ) : null}
 
         <div
           className={[
@@ -2353,7 +2399,6 @@ function App() {
             inTeamVote ? 'mode-vote' : '',
             inMission ? 'mode-mission' : '',
             gameStarted ? 'live' : 'lobby',
-            wingPulse > 0 ? 'is-picking' : '',
             roleSheetOpen ? 'card-open' : '',
           ]
             .filter(Boolean)
@@ -2701,9 +2746,6 @@ function App() {
                 W grze: krótka instrukcja fazy. */}
             {gameStarted ? (
               <div className="council-core">
-                <span className="council-core-kicker">
-                  Wylot {(game?.missionIndex ?? 0) + 1}/5
-                </span>
                 <strong className="council-core-title">
                   {phaseInstruction({
                     gameStarted,
@@ -2728,17 +2770,6 @@ function App() {
               </div>
             ) : null}
             </div>
-
-            {gameStarted ? (
-              <img
-                key={`wing-${wingPulse}`}
-                className="layer-wing-one"
-                src={SCENE.wingOne}
-                alt=""
-                draggable={false}
-                data-wing-frame="css-idle"
-              />
-            ) : null}
           </div>
         </div>
 
@@ -2777,7 +2808,6 @@ function App() {
                     type="button"
                     className="role-rail-peek"
                     onClick={() => {
-                      setWingPulse((n) => n + 1)
                       setRoleSheetOpen(true)
                     }}
                   >
@@ -3133,7 +3163,6 @@ function App() {
               className="sheet-backdrop"
               aria-label="Zamknij"
               onClick={() => {
-                setWingPulse((n) => n + 1)
                 setRoleSheetOpen(false)
               }}
             />
@@ -3144,7 +3173,6 @@ function App() {
                   type="button"
                   className="quiet"
                   onClick={() => {
-                    setWingPulse((n) => n + 1)
                     setRoleSheetOpen(false)
                   }}
                 >
