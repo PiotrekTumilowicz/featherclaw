@@ -485,8 +485,8 @@
     </span>
     <span class="grp" id="counts" aria-label="Liczba graczy"></span>
     <span class="grp" id="nests" aria-label="Gniazdo">
-      <button type="button" id="nest-tlo" class="on">Tło</button>
-      <button type="button" id="nest-none">Bez gniazda</button>
+      <button type="button" id="nest-tlo">Tło</button>
+      <button type="button" id="nest-none" class="on">Bez gniazda</button>
     </span>
     <span class="grp" id="palettes" aria-label="Paleta">
       <button type="button" id="pal-dark" class="on">Roost</button>
@@ -542,11 +542,11 @@
       none: { src: null, aspect: '1600 / 1200', cssOnly: true },
     }
     let hoodSrc = HOOD_REF
-    let nestStyle = 'tlo'
+    let nestStyle = 'none'
     const NEED = 2
 
     function syncNestArt() {
-      const cfg = NESTS[nestStyle] || NESTS.tlo
+      const cfg = NESTS[nestStyle] || NESTS.none
       const img = document.getElementById('nest-art')
       const wrap = document.getElementById('nest-art-wrap')
       document.documentElement.dataset.nestStyle = nestStyle
@@ -734,6 +734,7 @@
     if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
     else setPalette('dark')
     if (bootNest) setNest(bootNest === 'none' ? 'none' : 'tlo')
+    else setNest('none')
     if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
     if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
     if (boot.get('lobby') === '1') document.documentElement.dataset.lobby = '1'

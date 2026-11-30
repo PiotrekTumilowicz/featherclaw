@@ -784,7 +784,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nest-tlo-none'
+  const BUILD_STAMP = 'v2-nest-none-default'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -802,7 +802,7 @@ function App() {
       : 'v2'
   })
   const [nestStyle, setNestStyle] = useState<NestStyle>(() => {
-    /* Jednorazowo: tylko tło + bez gniazda; stare style → tło (none zostaje). */
+    /* Jednorazowo: tylko tło + bez gniazda; brak preferencji → none; zapisane tlo/none zostają. */
     if (localStorage.getItem('fc-nest-tlo-none-default') !== '1') {
       localStorage.setItem('fc-nest-tlo-none-default', '1')
       const migrated = migrateNestStyleId(localStorage.getItem('fc-nest-style'))

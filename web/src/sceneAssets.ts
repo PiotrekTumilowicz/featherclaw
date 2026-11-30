@@ -99,11 +99,23 @@ export type ArtVariantId = 'v1' | 'v2'
 /** Live picker: tylko tło (PNG) lub bez gniazda (CSS). Stare id mapowane w UI. */
 export type NestStyleId = 'tlo' | 'none'
 
-/** Stare localStorage / URL → aktualny styl. */
+/** Stare localStorage / URL → aktualny styl. Brak / invalid → none (domyślne). */
 export function migrateNestStyleId(raw: string | null | undefined): NestStyleId {
   const id = raw?.toLowerCase()
   if (id === 'none') return 'none'
-  return 'tlo'
+  if (id === 'tlo') return 'tlo'
+  /* Stare id pickera → tło (nie nadpisuj wyboru bitmapy). */
+  if (
+    id === 'subtelne' ||
+    id === 'referencja' ||
+    id === 'owal' ||
+    id === 'oval' ||
+    id === 'spokojne'
+  ) {
+    return 'tlo'
+  }
+  /* Brak preferencji lub nieznany id → bez gniazda. */
+  return 'none'
 }
 
 export function tableForVariant(variant: TableVariantId): string {
@@ -120,7 +132,7 @@ export function nestRimForVariant(variant: TableVariantId): string {
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
-  nestStyle: NestStyleId = 'tlo',
+  nestStyle: NestStyleId = 'none',
 ): string | null {
   if (artVariant === 'v2') {
     if (nestStyle === 'none') return null
