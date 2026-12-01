@@ -1,23 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  authHeaders,
+  persistToken,
+  readToken,
+} from './authSession'
 import { SITE_NAME } from './brand'
 import type { SitePost } from './posts'
 import './home.css'
-
-/** Wspólny klucz z lobby (`App.tsx`); migracja ze starego `fc_token`. */
-const TOKEN_KEY = 'fc-token'
-const LEGACY_TOKEN_KEY = 'fc_token'
-
-function readToken(): string | null {
-  const current = localStorage.getItem(TOKEN_KEY)
-  if (current) return current
-  const legacy = localStorage.getItem(LEGACY_TOKEN_KEY)
-  if (legacy) {
-    localStorage.setItem(TOKEN_KEY, legacy)
-    localStorage.removeItem(LEGACY_TOKEN_KEY)
-    return legacy
-  }
-  return null
-}
 
 type Props = {
   onOpenHome?: () => void
@@ -43,13 +32,6 @@ const emptyDraft = (): Draft => ({
   slug: '',
   published: true,
 })
-
-function authHeaders(): HeadersInit {
-  const t = readToken()
-  const h: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (t) h.Authorization = `Bearer ${t}`
-  return h
-}
 
 export function EditPage({ onOpenHome }: Props) {
   const [posts, setPosts] = useState<SitePost[]>([])
@@ -83,8 +65,7 @@ export function EditPage({ onOpenHome }: Props) {
     try {
       const res = await fetch('/api/me', { headers: authHeaders() })
       if (!res.ok) {
-        localStorage.removeItem(TOKEN_KEY)
-        localStorage.removeItem(LEGACY_TOKEN_KEY)
+        persistToken(null)
         setAccount(null)
         setIsAdmin(false)
         return
@@ -134,8 +115,7 @@ export function EditPage({ onOpenHome }: Props) {
         setError(data.error ?? 'logowanie nieudane')
         return
       }
-      localStorage.setItem(TOKEN_KEY, data.token)
-      localStorage.removeItem(LEGACY_TOKEN_KEY)
+      persistToken(data.token)
       setAccount(data.user?.name ?? nick)
       setIsAdmin(Boolean(data.user?.isAdmin))
       setPassword('')
@@ -297,12 +277,13 @@ export function EditPage({ onOpenHome }: Props) {
         <section className="site-about" aria-labelledby="edit-help">
           <h2 id="edit-help">Jak dodać post</h2>
           <p>
-            Zaloguj się kontem <strong>admin</strong> (to samo co w grze).
-            Wpisz tytuł i treść, opcjonalnie link do gry (np.{' '}
-            <code>/play</code>). Publikowane wpisy lądują na stronie głównej.
-            Plik runtime: <code>data/posts.json</code> na serwerze — bez
-            rebuildu. Hasło zmienisz poniżej albo w menu konta na{' '}
-            <code>/play</code>.
+            Zaloguj się kontem <strong>admin</strong> (to samo co na stronie
+            głównej i w grze). Możesz też wejść już zalogowany z Nestspace
+            (Zaloguj w nagłówku). Wpisz tytuł i treść, opcjonalnie link do gry
+            (np. <code>/play</code>). Publikowane wpisy lądują na stronie
+            głównej. Plik runtime: <code>data/posts.json</code> na serwerze —
+            bez rebuildu. Hasło zmienisz poniżej, w menu konta na{' '}
+            <code>/</code> albo na <code>/play</code>.
           </p>
         </section>
 
