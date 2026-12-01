@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-nestspace-auth-form-css'
+const BUILD_HINT = 'v2-bezaspace'
 
 type Props = {
   onOpenPlay?: () => void
@@ -103,7 +103,7 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
         <section className="site-about" id="o" aria-labelledby="about-title">
           <h2 id="about-title">O stronie</h2>
           <p>
-            Nestspace to osobisty blog i portfolio — miejsce na eksperymenty,
+            BezaSpace to osobisty blog i portfolio — miejsce na eksperymenty,
             małe gry i mieszane notatki. Na razie playground do nauki, który
             może urosnąć. Featherclaw to pierwszy wpis w feedzie, nie cała
             strona.

@@ -1,5 +1,5 @@
 /**
- * Runtime posty strony głównej (Nestspace).
+ * Runtime posty strony głównej (BezaSpace).
  * JSON w data/ — przeżywa restarty / volume Dockera; nie wymaga rebuildu UI.
  */
 import fs from "node:fs";
@@ -33,7 +33,7 @@ const SEED: StoredPost[] = [
     excerpt:
       "Ptasia rada przy jednym stole — social deduction w mono, na LAN i w sieci.",
     href: "/play",
-    body: "Wejdź do lobby, zbierz stado i zagraj partię. Gra żyje pod /play; Nestspace zostaje cichym indeksem.",
+    body: "Wejdź do lobby, zbierz stado i zagraj partię. Gra żyje pod /play; BezaSpace zostaje cichym indeksem.",
     words: 48,
     published: true,
   },

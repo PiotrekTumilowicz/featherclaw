@@ -1,6 +1,7 @@
-# Nestspace — jak dodać post
+# BezaSpace — jak dodać post
 
-Nestspace to blog i portfolio (nie strona jednej gry). Featherclaw to pierwszy wpis → `/play`.
+BezaSpace to blog i portfolio (nie strona jednej gry). Featherclaw to pierwszy wpis → `/play`.
+Dawniej: Nestspace (ta sama strona, nowa nazwa marki).
 
 1. Otwórz `/edit` (link **Edit** na stronie głównej).
 2. Zaloguj się kontem **admin** (to samo SQLite auth co w lobby Featherclaw).

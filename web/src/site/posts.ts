@@ -22,7 +22,7 @@ export const SEED_POSTS: SitePost[] = [
     excerpt:
       'Ptasia rada przy jednym stole — social deduction w mono, na LAN i w sieci.',
     href: '/play',
-    body: 'Pierwszy wpis na Nestspace: wejdź do lobby i zagraj. To jedna z gier — kolejne wpisy i eksperymenty pojawią się w feedzie.',
+    body: 'Pierwszy wpis na BezaSpace: wejdź do lobby i zagraj. To jedna z gier — kolejne wpisy i eksperymenty pojawią się w feedzie.',
     words: 48,
     published: true,
   },

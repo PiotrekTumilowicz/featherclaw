@@ -846,7 +846,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nestspace-auth-form-css'
+  const BUILD_STAMP = 'v2-bezaspace'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -1954,7 +1954,7 @@ function App() {
           </div>
           <div className="account-row">
             <a className="account-home-link" href="/" role="menuitem">
-              ← Wstecz · Nestspace
+              ← Wstecz · BezaSpace
             </a>
           </div>
           {TABLE_VARIANTS.length > 1 && (
@@ -2037,7 +2037,7 @@ function App() {
         {accountMenu}
         {confirmModal}
         <div className="lobby-screen tavern v2-lobby">
-          <a className="lobby-back" href="/" aria-label="Wstecz do Nestspace">
+          <a className="lobby-back" href="/" aria-label="Wstecz do BezaSpace">
             ← Wstecz
           </a>
           <header className="lobby-hero">

@@ -505,7 +505,7 @@ const server = http.createServer((req, res) => {
         return;
       }
 
-      // Nestspace posts — public list; write = admin (SQLite auth na Pi)
+      // BezaSpace posts — public list; write = admin (SQLite auth na Pi)
       if (pathname === "/api/posts" && req.method === "GET") {
         const admin = requireAdmin(req);
         if (admin.ok) {

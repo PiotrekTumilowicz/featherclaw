@@ -279,7 +279,7 @@ export function EditPage({ onOpenHome }: Props) {
           <h2 id="edit-help">Jak dodać post</h2>
           <p>
             Zaloguj się kontem <strong>admin</strong> (to samo co na stronie
-            głównej i w grze). Możesz też wejść już zalogowany z Nestspace
+            głównej i w grze). Możesz też wejść już zalogowany z BezaSpace
             (Zaloguj w nagłówku). Wpisz tytuł i treść, opcjonalnie link do gry
             (np. <code>/play</code>). Publikowane wpisy lądują na stronie
             głównej. Plik runtime: <code>data/posts.json</code> na serwerze —

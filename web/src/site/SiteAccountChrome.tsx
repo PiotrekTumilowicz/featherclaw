@@ -18,7 +18,7 @@ type Props = {
 }
 
 /**
- * Logowanie / konto w chrome Nestspace (`/`), bez wchodzenia w `/play`.
+ * Logowanie / konto w chrome BezaSpace (`/`), bez wchodzenia w `/play`.
  * Ta sama sesja Bearer `fc-token` co lobby i edytor.
  */
 export function SiteAccountChrome({ onOpenEdit }: Props) {
