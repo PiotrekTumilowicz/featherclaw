@@ -263,6 +263,7 @@ export function EditPage({ onOpenHome }: Props) {
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
             <a
+              className="site-nav-link"
               href="/"
               onClick={(e) => {
                 e.preventDefault()

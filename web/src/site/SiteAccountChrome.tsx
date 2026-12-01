@@ -178,7 +178,7 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
     <div className="site-account" ref={rootRef}>
       <button
         type="button"
-        className="site-account-trigger"
+        className="site-nav-link site-account-trigger"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((o) => !o)}

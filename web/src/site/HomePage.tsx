@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-nestspace-login-btn-css'
+const BUILD_HINT = 'v2-nestspace-nav-unify'
 
 type Props = {
   onOpenPlay?: () => void
@@ -68,12 +68,13 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             {SITE_NAME}
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
-            <a href="#wpisy">Wpisy</a>
-            <a href="#o">O stronie</a>
-            <a href="/play" onClick={goPlay}>
+            <a className="site-nav-link" href="#wpisy">
+              Wpisy
+            </a>
+            <a className="site-nav-link" href="/play" onClick={goPlay}>
               Featherclaw
             </a>
-            <a href="/edit" onClick={goEdit}>
+            <a className="site-nav-link" href="/edit" onClick={goEdit}>
               Edit
             </a>
             <SiteAccountChrome onOpenEdit={onOpenEdit} />
