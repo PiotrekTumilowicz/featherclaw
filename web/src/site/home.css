@@ -233,9 +233,15 @@
 }
 
 .site-account-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.45rem;
+}
+
+.site-account-actions .site-btn {
+  width: 100%;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.55rem;
 }
 
 .site-hero {
@@ -280,7 +286,19 @@
   margin-top: 0.25rem;
 }
 
-.site-btn {
+/* Site buttons must beat global index.css `button` arcade chrome
+   (sweep ::after, hard shadow, hover invert/glitch) — hero uses <a>,
+   auth/edit forms use <button>. */
+.site-btn,
+.site-root button.site-btn,
+.site-root button.site-btn:hover:not(:disabled),
+.site-root button.site-btn:focus-visible,
+.site-root button.site-btn:active:not(:disabled) {
+  --btn-shift: 0px;
+  appearance: none;
+  position: static;
+  isolation: auto;
+  overflow: visible;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -288,6 +306,8 @@
   padding: 0.35rem 0.9rem;
   border: 1px solid var(--site-cream);
   border-radius: 4px;
+  background: transparent;
+  color: var(--site-cream);
   font: inherit;
   font-size: 0.72rem;
   font-weight: 600;
@@ -295,20 +315,89 @@
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  animation: none;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 
-.site-btn.filled {
+.site-root button.site-btn::after,
+.site-root button.site-btn:hover:not(:disabled)::after,
+.site-root button.site-btn:active:not(:disabled)::after {
+  content: none;
+  display: none;
+  animation: none;
+}
+
+.site-btn.filled,
+.site-root button.site-btn.filled {
   background: var(--site-cream);
   color: var(--site-ink);
 }
 
-.site-btn.outline {
+.site-btn.outline,
+.site-root button.site-btn.outline {
   background: transparent;
   color: var(--site-cream);
 }
 
-.site-btn:hover {
-  filter: brightness(1.06);
+.site-btn:hover,
+.site-root button.site-btn:hover:not(:disabled) {
+  border-color: #fff;
+  background: color-mix(in srgb, var(--site-cream) 5%, transparent);
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  animation: none;
+  letter-spacing: 0.08em;
+}
+
+.site-root button.site-btn.filled:hover:not(:disabled) {
+  background: #fff;
+  color: var(--site-ink);
+  border-color: #fff;
+}
+
+.site-btn:focus,
+.site-root button.site-btn:focus {
+  outline: none;
+}
+
+.site-btn:focus-visible,
+.site-root button.site-btn:focus-visible {
+  outline: 1px solid var(--site-line);
+  outline-offset: 2px;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  letter-spacing: 0.08em;
+}
+
+.site-btn:active,
+.site-root button.site-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--site-cream) 8%, transparent);
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  animation: none;
+  letter-spacing: 0.08em;
+}
+
+.site-root button.site-btn.filled:active:not(:disabled) {
+  background: #fff;
+  color: var(--site-ink);
+}
+
+.site-btn:disabled,
+.site-root button.site-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .site-about {

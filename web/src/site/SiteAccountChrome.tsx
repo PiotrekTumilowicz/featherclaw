@@ -251,7 +251,7 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
                     <p className="site-edit-notice">{pwNotice}</p>
                   ) : null}
                   <button
-                    className="site-btn filled"
+                    className="site-btn outline"
                     type="submit"
                     disabled={pwBusy}
                   >
@@ -298,7 +298,7 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
               {error ? <p className="site-edit-error">{error}</p> : null}
               <div className="site-account-actions">
                 <button
-                  className="site-btn filled"
+                  className="site-btn outline"
                   type="submit"
                   disabled={busy}
                 >
