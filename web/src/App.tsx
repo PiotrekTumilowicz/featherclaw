@@ -846,7 +846,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-bezaspace-roaming-cat'
+  const BUILD_STAMP = 'v2-bezaspace-sweet-roaming-cat'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'

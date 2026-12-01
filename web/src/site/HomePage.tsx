@@ -11,7 +11,7 @@ import { RoamingCat } from './RoamingCat'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-roaming-cat'
+const BUILD_HINT = 'v2-bezaspace-sweet-roaming-cat'
 
 type Props = {
   onOpenPlay?: () => void
