@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Featherclaw scene preview</title>
+  <link rel="stylesheet" href="/src/index.css" />
+  <link rel="stylesheet" href="/src/councilScene.css" />
+  <style>
+    body{margin:0;background:#0c0e12;color:#e8e2d6;font-family:ui-monospace,monospace}
+    .toolbar{display:flex;flex-wrap:wrap;gap:.4rem;padding:.5rem;border-bottom:1px solid #e8e2d633;align-items:center}
+    .toolbar button{min-height:2.4rem;padding:.35rem .7rem;border:2px solid #e8e2d6;background:#0c0e12;color:#e8e2d6;cursor:pointer}
+    .toolbar button.active{background:#3d6b6e}
+    #frame{width:100%;height:calc(100dvh - 3.2rem);margin:0 auto}
+    #frame.phone{width:390px;height:780px;margin:.6rem auto;border:2px solid #d4a04a}
+    .shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#0c0e12}
+    .top{padding:.4rem .75rem;border-bottom:1px solid #e8e2d644}
+    .strip{padding:.25rem .75rem;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+    .dock{min-height:3.4rem;padding:.5rem;border-top:1px solid #e8e2d644;display:flex;gap:.5rem}
+    .dock .primary{flex:1;min-height:3rem;border:2px solid #e8e2d6;background:#1a2224;color:#e8e2d6;text-transform:uppercase}
+    .seat-avatar{display:block;width:100%;height:100%;border-radius:50%;background:#16181e center/cover no-repeat}
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" data-n="1">1</button>
+    <button type="button" data-n="5" class="active">5</button>
+    <button type="button" data-n="8">8</button>
+    <button type="button" data-n="10">10</button>
+    <button type="button" data-n="12">12</button>
+    <button type="button" data-mode="lobby" class="active">Lobby</button>
+    <button type="button" data-mode="live">Po starcie</button>
+    <button type="button" data-mode="pick">Lider wybiera</button>
+    <button type="button" data-mode="role">Karta roli</button>
+    <button type="button" data-view="desk" class="active">Desktop</button>
+    <button type="button" data-view="phone">Phone</button>
+    <button type="button" data-palette="roost" class="active">Roost</button>
+    <button type="button" data-palette="pwc-light">PWC Light</button>
+    <span id="meta"></span>
+  </div>
+  <div id="frame" class="tablelink table-shell council">
+    <div class="shell">
+      <div>
+        <header class="top"><strong>FEATHERCLAW</strong> · pokój PREVIEW</header>
+        <p class="strip" id="strip">Zbieranie stada · 5/5 ptaków</p>
+      </div>
+      <div class="council-scene roost-stage-slot live" id="scene">
+        <div class="council-stage n-few" id="stage" style="--n:5">
+          <div class="nest-stack">
+            <img class="layer-table-inner table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/dno.png" alt="" />
+            <img class="layer-table table-variant-nest" src="/src/assets/seats/fantasy-v1/scene/tables/obrecz.png" alt="" />
+            <div class="council-seats" id="seats"></div>
+            <div class="council-core" id="core"></div>
+          </div>
+          <img class="layer-wing-one" id="wing" hidden alt="" />
+          <div class="council-role-rail" id="rail"></div>
+        </div>
+      </div>
+      <div class="dock"><button type="button" class="primary" id="dockbtn">Start</button></div>
+    </div>
+  </div>
+  <script>
+    const HOOD = '/src/assets/seats/fantasy-v1/koncepty/ukryty-ptak.png'
+    const RING = '/ui/seat-ring.png'
+    const WING = '/wing-one.png'
+    let n = 5, mode = 'lobby', view = 'desk', palette = 'roost'
+
+    function councilOtherAngle(i, count) {
+      if (count <= 0) return 180
+      if (count === 1) return 180
+      const start = count >= 8 ? 78 : count >= 4 ? 88 : 95
+      const end = count >= 8 ? 282 : count >= 4 ? 272 : 265
+      return start + ((end - start) * i) / (count - 1)
+    }
+
+    function render() {
+      const stage = document.getElementById('stage')
+      const seats = document.getElementById('seats')
+      const others = Math.max(n - 1, 0)
+      stage.style.setProperty('--table-top', '52%')
+      stage.style.setProperty('--table-height', 'min(84cqh, 90%)')
+      stage.style.setProperty('--seats-top', '22%')
+      stage.style.setProperty('--self-bottom', '10%')
+      stage.style.setProperty('--core-top', '46%')
+      stage.style.setProperty('--table-top-mobile', '50%')
+      stage.style.setProperty('--table-height-mobile', 'min(86cqh, 92%)')
+      stage.style.setProperty('--seats-top-mobile', '24%')
+      stage.style.setProperty('--self-bottom-mobile', '10%')
+      stage.style.setProperty('--core-top-mobile', '46%')
+      stage.style.setProperty('--n', String(Math.max(n, 2)))
+      stage.classList.remove('n-few','n-mid','n-many')
+      stage.classList.add(n <= 5 ? 'n-few' : n <= 8 ? 'n-mid' : 'n-many')
+      seats.innerHTML = ''
+      stage.querySelectorAll('.council-seat-self').forEach((el) => el.remove())
+      function addSeat(name, a, opts) {
+        const el = document.createElement('div')
+        el.className = 'council-seat' + (opts.you ? ' is-you' : '')
+        if (opts.lead) el.classList.add('arranging')
+        if (opts.picked) el.classList.add('picked','on-sortie')
+        el.style.setProperty('--a', a + 'deg')
+        el.innerHTML =
+          '<span class="council-seat-frame">' +
+          '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
+          '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
+          '</span>' +
+          '<span class="council-seat-name">'+name+'</span>' +
+          (opts.you ? '<span class="council-seat-tag you">TY</span>' : '') +
+          (opts.lead ? '<span class="council-seat-tag lead">LIDER</span>' : '') +
+          (opts.picked ? '<span class="council-seat-tag fly">WYBRANY</span>' : '')
+        seats.appendChild(el)
+      }
+      for (let i = 0; i < others; i++) {
+        addSeat('Ptak'+(i+2), councilOtherAngle(i, others), {
+          lead: mode === 'pick' && i === 0,
+          picked: mode === 'pick' && i === 1,
+        })
+      }
+      stage.querySelectorAll('.council-seat-rail').forEach((el) => el.remove())
+      if (n > 6) {
+        const rail = document.createElement('div')
+        rail.className = 'council-seat-rail'
+        rail.setAttribute('role', 'list')
+        for (let i = 0; i < others; i++) {
+          const item = document.createElement('button')
+          item.type = 'button'
+          item.className = 'council-seat-rail-item'
+          item.setAttribute('role', 'listitem')
+          item.innerHTML =
+            '<span class="council-seat-rail-avatar">' +
+            '<img class="seat-avatar public-hood" src="'+HOOD+'" alt="" />' +
+            '<img class="council-seat-ring" src="'+RING+'" alt="" />' +
+            '</span>' +
+            '<span class="council-seat-rail-name">Ptak'+(i+2)+'</span>'
+          rail.appendChild(item)
+        }
+        stage.querySelector('.nest-stack').appendChild(rail)
+      }
+      const core = document.getElementById('core')
+      document.getElementById('scene').classList.toggle('lobby', mode==='lobby')
+      document.getElementById('scene').classList.toggle('live', mode!=='lobby')
+      if (mode === 'lobby') {
+        core.innerHTML = ''
+        document.getElementById('strip').textContent = 'Zbieranie stada · '+n+'/5 ptaków'
+        document.getElementById('dockbtn').textContent = n>=5 ? 'Start' : 'Start ('+n+'/5)'
+      } else if (mode === 'live' || mode === 'role') {
+        core.innerHTML = '<span class="council-core-kicker">Wylot 1/5</span><strong class="council-core-title">Lider układa skład</strong>'
+        document.getElementById('strip').textContent = 'Skład wylotu · wylot 1/5 · stado '+n
+        document.getElementById('dockbtn').textContent = 'Czekaj'
+      } else {
+        core.innerHTML = '<span class="council-core-kicker">Wylot 1/5</span><strong class="council-core-title">Lider wybiera 2 ptaki</strong><span class="council-core-meta">1/2</span>'
+        document.getElementById('strip').textContent = 'Skład wylotu · wylot 1/5'
+        document.getElementById('dockbtn').textContent = 'Wyślij wylot'
+      }
+
+      const wing = document.getElementById('wing')
+      if (mode === 'lobby') {
+        wing.hidden = true
+        wing.removeAttribute('src')
+      } else {
+        wing.hidden = false
+        wing.src = WING
+      }
+
+      const rail = document.getElementById('rail')
+      if (mode === 'lobby') {
+        rail.innerHTML = '<p class="role-rail-nick">TEST1<span class="role-rail-you"> · Ty</span></p><p class="role-rail-wait">Rola zostanie przydzielona po rozpoczęciu gry</p>'
+      } else {
+        rail.innerHTML = '<p class="role-rail-nick">TEST1<span class="role-rail-you"> · Ty</span></p><p class="role-rail-summary"><strong>WRÓBEL</strong><span class="side-good">Jasna strona</span><span class="role-rail-know">nie znasz tożsamości pozostałych graczy</span></p><div class="role-rail-actions"><button type="button" class="role-rail-peek">Zobacz kartę</button></div>'
+      }
+
+      let sheet = document.getElementById('role-sheet')
+      if (!sheet) {
+        sheet = document.createElement('div')
+        sheet.id = 'role-sheet'
+        document.getElementById('stage').appendChild(sheet)
+      }
+      if (mode === 'role') {
+        sheet.innerHTML = '<div style="position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(12,14,18,.92);pointer-events:auto"><div style="width:min(16rem,80%);padding:1.2rem;border:2px solid #e8e2d6;text-align:center;display:grid;gap:.6rem;justify-items:center;color:#e8e2d6"><strong style="letter-spacing:.08em">WRÓBEL</strong><span style="opacity:.8">STADO · JASNA STRONA</span><p style="margin:0;font-size:.75rem;opacity:.85">Brak wizji — ufaj stadu.</p><button type="button" style="min-height:2.6rem;border:2px solid #e8e2d6;background:#e8e2d6;color:#0c0e12;font-weight:700;padding:.4rem .8rem">Rozumiem — do gniazda</button></div></div>'
+        sheet.hidden = false
+      } else {
+        sheet.innerHTML = ''
+        sheet.hidden = true
+      }
+
+      document.getElementById('meta').textContent =
+        n+' graczy · '+mode+' · '+(others)+' + Ty przy stole · '+palette
+      document.getElementById('scene').classList.toggle('mode-pick', mode==='pick')
+      document.documentElement.dataset.palette = palette
+    }
+
+    document.querySelectorAll('[data-n]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-n]').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active'); n=Number(btn.dataset.n); render()
+    })
+    document.querySelectorAll('[data-mode]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-mode]').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active'); mode=btn.dataset.mode; render()
+    })
+    document.querySelectorAll('[data-view]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active'); view=btn.dataset.view
+      document.getElementById('frame').classList.toggle('phone', view==='phone')
+      render()
+    })
+    document.querySelectorAll('[data-palette]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-palette]').forEach(b=>b.classList.remove('active'))
+      btn.classList.add('active'); palette=btn.dataset.palette
+      render()
+    })
+    render()
+  </script>
+</body>
+</html>

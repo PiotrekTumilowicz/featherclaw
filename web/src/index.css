@@ -1,111 +1,553 @@
+/* Lokalny mono — czytelny, bez „klockowego” pixel fontu */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-600.ttf') format('truetype');
+}
+
+/*
+  Roost (default): ciemne tło, jasne stado, czerwone cienie.
+  UI line = cream; evil = czerwony akcent (wizja / role).
+*/
+:root,
+[data-palette='roost'] {
+  --gb-bg: #12141a;
+  --gb-fg: #e8e2d6;
+  --gb-evil: #d4453a;
+  --gb-good: #e8e2d6;
+  --asset-tint: none;
+}
+
+/* Mono PNG: odcień z palety (--gb-fg). */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --v2-tint-color: var(--gb-fg);
+  --v2-tint-opacity: 0.9;
+}
+/* 2-kolor pastel (miększe tła / mniej „neon”) */
+[data-palette='gris'] {
+  --gb-bg: #2c2c30;
+  --gb-fg: #d8d4ce;
+  --gb-evil: #d4453a;
+  --gb-good: #d8d4ce;
+}
+[data-palette='gameboy'] {
+  --gb-bg: #2a4030;
+  --gb-fg: #c5d99a;
+  --gb-evil: #c45a4a;
+  --gb-good: #c5d99a;
+}
+[data-palette='starboard'] {
+  --gb-bg: #243848;
+  --gb-fg: #a8d8ea;
+  --gb-evil: #e07070;
+  --gb-good: #a8d8ea;
+}
+[data-palette='goop'] {
+  --gb-bg: #2e3c2e;
+  --gb-fg: #c8d98a;
+  --gb-evil: #d06050;
+  --gb-good: #c8d98a;
+}
+[data-palette='urine'] {
+  --gb-bg: #2a4048;
+  --gb-fg: #e8d890;
+  --gb-evil: #d06050;
+  --gb-good: #e8d890;
+}
+[data-palette='grape'] {
+  --gb-bg: #322840;
+  --gb-fg: #d4b8e0;
+  --gb-evil: #e07080;
+  --gb-good: #d4b8e0;
+}
+[data-palette='coffee'] {
+  --gb-bg: #3a3028;
+  --gb-fg: #e0c8b0;
+  --gb-evil: #d06050;
+  --gb-good: #e0c8b0;
+}
+[data-palette='chewed'] {
+  --gb-bg: #3a3034;
+  --gb-fg: #f0c0c4;
+  --gb-evil: #d05060;
+  --gb-good: #f0c0c4;
+}
+[data-palette='tamagato'] {
+  --gb-bg: #eef2e8;
+  --gb-fg: #5a7060;
+  --gb-evil: #b04040;
+  --gb-good: #5a7060;
+}
+/* Commodore 64 — pastelowy niebieski */
+[data-palette='c64'] {
+  --gb-bg: #4a4a7a;
+  --gb-fg: #c8c4f0;
+  --gb-evil: #e07070;
+  --gb-good: #c8c4f0;
+}
+/* PWC — złagodzony pomarańcz */
+[data-palette='pwc-light'] {
+  --gb-bg: #f7f3ef;
+  --gb-fg: #d4895a;
+  --gb-evil: #c04040;
+  --gb-good: #d4895a;
+}
+[data-palette='pwc-dark'] {
+  --gb-bg: #2a2826;
+  --gb-fg: #e0a070;
+  --gb-evil: #d05040;
+  --gb-good: #e0a070;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+:root {
+  --bg: var(--gb-bg);
+  --bg-panel: var(--gb-bg);
+  --text: var(--gb-fg);
+  --text-dim: var(--gb-fg);
+  --text-h: var(--gb-fg);
+  --accent: var(--gb-fg);
+  --border: var(--gb-fg);
+  --ok: var(--gb-fg);
+  --evil: var(--gb-evil, #d4453a);
+  --good: var(--gb-good, var(--gb-fg));
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* jedna linia sekcji w całej grze */
+  --fc-divider: 2px solid color-mix(in srgb, var(--border) 28%, transparent);
+  --fc-divider-strong: 2px solid var(--border);
+  /* grayscale nest layers -> toned per theme while preserving texture */
+  --table-variant-nest-filter: sepia(0.52) saturate(1.9) hue-rotate(160deg)
+    brightness(0.88) contrast(1.16);
+  --table-variant-nest-inner-filter: sepia(0.44) saturate(1.6) hue-rotate(166deg)
+    brightness(0.96) contrast(1.08);
+  /* legacy vars (center card removed) — keep cream/ink, no teal */
+  --nest-core-bg: color-mix(in srgb, var(--gb-bg) 88%, transparent);
+  --nest-core-border: color-mix(in srgb, var(--gb-fg) 46%, transparent);
+  --nest-floor-fill: color-mix(in srgb, #3a4a52 35%, #b0c0c6);
+  --scene-bg-opacity: 0.72;
+  --scene-bg-filter: saturate(0.9) brightness(0.78) contrast(1.05);
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+[data-palette='roost'],
+[data-palette='gris'],
+[data-palette='gameboy'],
+[data-palette='c64'],
+[data-palette='starboard'],
+[data-palette='goop'],
+[data-palette='urine'],
+[data-palette='grape'],
+[data-palette='coffee'],
+[data-palette='chewed'] {
+  --table-variant-nest-filter: sepia(0.53) saturate(1.85) hue-rotate(162deg)
+    brightness(0.9) contrast(1.16);
+  --table-variant-nest-inner-filter: sepia(0.46) saturate(1.65)
+    hue-rotate(168deg) brightness(0.98) contrast(1.08);
+  --nest-core-bg: color-mix(in srgb, #10242b 58%, transparent);
+  --nest-core-border: color-mix(in srgb, #b0d6e8 42%, transparent);
+  --nest-floor-fill: color-mix(in srgb, #34444c 35%, #a8b8be);
+  --scene-bg-opacity: 0.7;
+  --scene-bg-filter: saturate(0.88) brightness(0.76) contrast(1.06);
+}
+
+[data-palette='pwc-light'] {
+  --table-variant-nest-filter: sepia(0.5) saturate(1.4) hue-rotate(150deg)
+    brightness(1.12) contrast(1.05);
+  --table-variant-nest-inner-filter: sepia(0.34) saturate(1.05)
+    hue-rotate(152deg) brightness(1.14) contrast(0.98);
+  --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
+  --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
+  --nest-floor-fill: color-mix(in srgb, #f0ebe4 55%, #9aa8ae);
+  --scene-bg-opacity: 0.82;
+  --scene-bg-filter: saturate(0.92) brightness(1.02) contrast(1.02);
+}
+
+[data-palette='pwc-dark'] {
+  --table-variant-nest-filter: sepia(0.55) saturate(1.95) hue-rotate(164deg)
+    brightness(0.9) contrast(1.18);
+  --table-variant-nest-inner-filter: sepia(0.46) saturate(1.6) hue-rotate(170deg)
+    brightness(0.94) contrast(1.08);
+  --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
+  --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
+  --nest-floor-fill: color-mix(in srgb, #3a4448 35%, #a4b0b6);
+  --scene-bg-opacity: 0.7;
+  --scene-bg-filter: saturate(0.9) brightness(0.74) contrast(1.06);
+}
+
+[data-palette='tamagato'] {
+  --table-variant-nest-filter: sepia(0.46) saturate(1.25) hue-rotate(136deg)
+    brightness(1.08) contrast(1.03);
+  --table-variant-nest-inner-filter: sepia(0.32) saturate(0.92)
+    hue-rotate(144deg) brightness(1.1) contrast(0.96);
+  --nest-core-bg: color-mix(in srgb, #dbe7cf 62%, #214043 38%);
+  --nest-core-border: color-mix(in srgb, #204e56 58%, transparent);
+  --nest-floor-fill: color-mix(in srgb, #e2ebd8 55%, #8a9e96);
+  --scene-bg-opacity: 0.8;
+  --scene-bg-filter: saturate(0.9) brightness(1.0) contrast(1.02);
+}
+
+html[data-art-variant='v2'] {
+  /* Tint przez mix-blend (V2TintedAsset) — bez płaskiego sepia na całości */
+  --table-variant-nest-filter: none;
+  --table-variant-nest-inner-filter: none;
+  --v2-tint-color: color-mix(in srgb, var(--gb-fg) 88%, var(--gb-bg) 12%);
+  --v2-tint-opacity: 1;
+  --v2-nest-brightness: 1.1;
+  --v2-hood-brightness: 1.05;
+  /* Las czytelny w ciemnych motywach — drzewa nadal rozpoznawalne */
+  --scene-bg-opacity: 0.88;
+  --scene-bg-filter: saturate(0.82) brightness(0.86) contrast(1.06);
+}
+
+html[data-art-variant='v2'][data-palette='pwc-light'],
+html[data-art-variant='v2'][data-palette='tamagato'] {
+  --scene-bg-opacity: 0.92;
+  --scene-bg-filter: saturate(0.9) brightness(1.02) contrast(1.03);
+  /* Jasne tła: mocniejszy wash, by obręcz i kaptur nie ginęły */
+  --v2-tint-color: color-mix(in srgb, var(--gb-fg) 82%, #1a1a1a 18%);
+  --v2-tint-opacity: 0.95;
+  --v2-nest-brightness: 0.92;
+  --v2-hood-brightness: 0.96;
+}
+
+html[data-art-variant='v2'][data-palette='roost'],
+html[data-art-variant='v2'][data-palette='gris'] {
+  --v2-tint-opacity: 0.82;
+}
+
+html[data-art-variant='v2'][data-palette='gameboy'],
+html[data-art-variant='v2'][data-palette='goop'] {
+  --v2-tint-opacity: 0.92;
+}
+
+html[data-art-variant='v2'][data-palette='starboard'],
+html[data-art-variant='v2'][data-palette='c64'] {
+  --v2-tint-opacity: 0.93;
+}
+
+html[data-art-variant='v2'][data-palette='grape'],
+html[data-art-variant='v2'][data-palette='chewed'],
+html[data-art-variant='v2'][data-palette='pwc-dark'],
+html[data-art-variant='v2'][data-palette='coffee'],
+html[data-art-variant='v2'][data-palette='urine'] {
+  --v2-tint-opacity: 0.92;
+}
+
+* {
   box-sizing: border-box;
 }
 
-body {
+html,
+body,
+#root {
   margin: 0;
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+body {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text);
+  /* pełny viewport — ten sam klimat poza wąskim canvasem */
+  background:
+    radial-gradient(
+      ellipse 75% 50% at 50% 12%,
+      color-mix(in srgb, var(--border) 12%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 50% 40% at 8% 85%,
+      color-mix(in srgb, #3a2a1c 22%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 45% 38% at 92% 78%,
+      color-mix(in srgb, #1a2830 35%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 95% 90% at 50% 50%,
+      var(--bg) 30%,
+      color-mix(in srgb, var(--bg) 70%, #000) 100%
+    );
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+h3 {
+  font-family: var(--mono);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  font-size: clamp(1.5rem, 6vw, 2rem);
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+  font-size: 1.1rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  --btn-shift: 4px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  color: var(--text-h);
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow:
+    var(--btn-shift) var(--btn-shift) 0 0 var(--border),
+    0 0 0 0 var(--border);
+  transition:
+    color 60ms steps(2, end),
+    background-color 60ms steps(2, end),
+    box-shadow 60ms steps(2, end),
+    transform 60ms steps(2, end),
+    letter-spacing 60ms steps(2, end);
+}
+
+/* pas skanujący przy hover — arcade wipe */
+button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    var(--border) 45%,
+    var(--border) 55%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+button:hover:not(:disabled)::after {
+  animation: btn-sweep 280ms steps(4, end) forwards;
+}
+
+@keyframes btn-sweep {
+  to {
+    transform: translateX(120%);
   }
 }
-p {
-  margin: 0;
+
+button:hover:not(:disabled),
+select:hover {
+  background: var(--border);
+  color: var(--bg);
+  letter-spacing: 0.14em;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--border),
+    2px 2px 0 0 var(--border);
+  transform: translate(2px, 2px);
+  animation: btn-glitch 220ms steps(2, end);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
+@keyframes btn-glitch {
+  0% {
+    transform: translate(2px, 2px);
+  }
+  25% {
+    transform: translate(-2px, 3px);
+  }
+  50% {
+    transform: translate(3px, -1px);
+  }
+  75% {
+    transform: translate(-1px, 2px);
+  }
+  100% {
+    transform: translate(2px, 2px);
+  }
+}
+
+button:active:not(:disabled) {
+  animation: none;
+  letter-spacing: 0.04em;
+  box-shadow: inset 3px 3px 0 0 color-mix(in srgb, var(--border) 35%, transparent);
+  transform: translate(var(--btn-shift), var(--btn-shift));
+}
+
+/* cichy przycisk — bez glitch / sweep / cienia (np. „Kod ręcznie”) */
+button.quiet,
+button.quiet:hover:not(:disabled),
+button.quiet:active:not(:disabled),
+button.quiet:focus-visible {
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  letter-spacing: 0.06em;
+  transition: opacity 120ms linear;
+  background: transparent;
+  color: var(--border);
+  border-color: transparent;
+  overflow: visible;
+}
+
+button.quiet::after,
+button.quiet:hover:not(:disabled)::after {
+  content: none;
+  display: none;
+  animation: none;
+}
+
+button.quiet:hover:not(:disabled) {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+input {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  padding: 0.3rem 0.5rem;
   color: var(--text-h);
+  transition: box-shadow 80ms steps(2, end);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+input:hover {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+input:focus {
+  box-shadow: inset 3px 0 0 0 var(--border);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  color: var(--text-h);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* CRT na CAŁYM ekranie (także poza canvasem 48rem) */
+body::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0,
+      rgba(0, 0, 0, 0) 1px,
+      rgba(0, 0, 0, 0.24) 1px,
+      rgba(0, 0, 0, 0.24) 2px
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent 2px,
+      rgba(0, 0, 0, 0.06) 2px,
+      rgba(0, 0, 0, 0.06) 3px
+    );
+  opacity: 0.62;
+}
+
+body::after {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  /* vintage: mocno ciemne rogi całego viewportu */
+  background:
+    radial-gradient(
+      ellipse 70% 64% at 50% 45%,
+      transparent 36%,
+      rgba(0, 0, 0, 0.14) 62%,
+      rgba(0, 0, 0, 0.34) 82%,
+      rgba(0, 0, 0, 0.52) 100%
+    );
+  box-shadow:
+    inset 0 0 82px 28px rgba(0, 0, 0, 0.28),
+    inset 0 0 140px 52px rgba(0, 0, 0, 0.16),
+    inset 0 0 2px 1px rgba(0, 0, 0, 0.32);
+  animation: crt-soft-flicker 4.8s steps(2, end) infinite;
+}
+
+@keyframes crt-soft-flicker {
+  0%,
+  88%,
+  100% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.86;
+  }
+  93% {
+    opacity: 0.96;
+  }
+  96% {
+    opacity: 0.9;
+  }
+}
+
+html[data-crt='off'] body::before,
+html[data-crt='off'] body::after {
+  display: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

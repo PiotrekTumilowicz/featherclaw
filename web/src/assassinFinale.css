@@ -1,0 +1,422 @@
+/* —— Finał Kruka: mono Featherclaw (cream/ink), bez alien beige/teal —— */
+.assassin-finale {
+  --af-cream: var(--gb-fg, #e8e2d6);
+  --af-ink: var(--gb-bg, #12141a);
+  --af-evil: var(--gb-evil, #d4453a);
+  --af-veil: color-mix(in srgb, var(--af-ink) 88%, #000);
+  pointer-events: none;
+}
+
+.assassin-finale-choose {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  padding: 0.65rem 0.7rem 5.2rem;
+  pointer-events: none;
+}
+
+.assassin-finale-choose.is-assassin {
+  align-content: center;
+  padding-bottom: 5.5rem;
+}
+
+.assassin-raven-panel {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: end;
+  width: min(34rem, 100%);
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0.65rem 0.75rem;
+  background: color-mix(in srgb, var(--af-ink) 94%, var(--af-cream) 6%);
+  border: 2px solid color-mix(in srgb, var(--af-cream) 72%, transparent);
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--af-cream) 18%, #000);
+  border-radius: 2px;
+}
+
+.assassin-raven-art {
+  width: 100%;
+  max-height: 10.5rem;
+  object-fit: contain;
+  object-position: left bottom;
+  transform: translateX(-120%);
+  animation: assassin-raven-in 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  image-rendering: auto;
+  user-select: none;
+  pointer-events: none;
+  filter: grayscale(0.15) contrast(1.05);
+}
+
+.assassin-finale.reduce-motion .assassin-raven-art {
+  animation: none;
+  transform: none;
+}
+
+@keyframes assassin-raven-in {
+  to {
+    transform: translateX(0);
+  }
+}
+
+.assassin-choose-copy {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--af-cream);
+  min-width: 0;
+}
+
+.assassin-instruction {
+  margin: 0;
+  font-size: clamp(0.78rem, 2.4vw, 0.95rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.assassin-hint,
+.assassin-await {
+  margin: 0;
+  font-size: 0.72rem;
+  opacity: 0.88;
+}
+
+.assassin-confirm-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.assassin-confirm-row p {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.assassin-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.assassin-confirm-btn {
+  min-height: 2.6rem;
+}
+
+.assassin-target-list {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 6.5rem;
+  overflow: auto;
+}
+
+.assassin-target-btn {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 2px solid var(--af-cream);
+  background: var(--af-ink);
+  color: var(--af-cream);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.assassin-target-btn.is-pending,
+.assassin-target-btn[aria-pressed='true'] {
+  background: var(--af-cream);
+  border-color: var(--af-cream);
+  color: var(--af-ink);
+}
+
+.assassin-target-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.assassin-wait-banner {
+  pointer-events: none;
+  justify-self: center;
+  width: min(28rem, 100%);
+  padding: 0.7rem 1rem;
+  background: color-mix(in srgb, var(--af-ink) 92%, transparent);
+  border: 2px solid color-mix(in srgb, var(--af-cream) 55%, transparent);
+  color: var(--af-cream);
+  text-align: center;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.assassin-wait-banner p {
+  margin: 0;
+}
+
+/* —— Strike —— */
+.assassin-finale-strike,
+.assassin-finale-result {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.assassin-strike-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in srgb, var(--af-evil) 42%, transparent),
+    var(--af-veil) 72%
+  );
+  opacity: 0;
+  animation: assassin-veil-in 480ms ease forwards;
+  pointer-events: none;
+}
+
+.assassin-strike-veil.soft {
+  opacity: 0.92;
+  animation: none;
+  background: color-mix(in srgb, var(--af-ink) 90%, #000);
+}
+
+.assassin-finale.reduce-motion .assassin-strike-veil {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes assassin-veil-in {
+  from {
+    opacity: 0;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.assassin-strike-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.assassin-slash-wrap {
+  position: relative;
+  width: min(16rem, 72vw);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.assassin-slash-half {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.assassin-slash-half img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.assassin-slash-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.86;
+  mix-blend-mode: screen;
+  animation: assassin-overlay-flash 420ms ease-out forwards;
+}
+
+.assassin-slash-half.top {
+  clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%);
+  animation: assassin-half-a 700ms ease-out 180ms forwards;
+  opacity: 1;
+}
+
+.assassin-slash-half.bottom {
+  clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%);
+  animation: assassin-half-b 700ms ease-out 180ms forwards;
+  opacity: 1;
+}
+
+.assassin-finale.reduce-motion .assassin-slash-half.top,
+.assassin-finale.reduce-motion .assassin-slash-half.bottom {
+  animation: none;
+}
+
+@keyframes assassin-half-a {
+  to {
+    transform: translate(-3%, -4%) rotate(-2deg);
+  }
+}
+
+@keyframes assassin-half-b {
+  to {
+    transform: translate(3%, 5%) rotate(2deg);
+  }
+}
+
+.assassin-slash-line {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--af-cream),
+    transparent
+  );
+  transform: rotate(-15deg) scaleX(0);
+  transform-origin: center;
+  animation: assassin-slash-flash 420ms ease-out forwards;
+  pointer-events: none;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--af-cream) 40%, transparent);
+}
+
+.assassin-finale.reduce-motion .assassin-slash-line {
+  animation: none;
+  transform: rotate(-15deg) scaleX(1);
+  opacity: 0.7;
+}
+
+@keyframes assassin-slash-flash {
+  0% {
+    transform: rotate(-15deg) scaleX(0);
+    opacity: 0;
+  }
+  35% {
+    transform: rotate(-15deg) scaleX(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-15deg) scaleX(1);
+    opacity: 0.35;
+  }
+}
+
+@keyframes assassin-overlay-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  30% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.32;
+    transform: scale(1.01);
+  }
+}
+
+.assassin-slash-neutral {
+  display: grid;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--af-cream) 55%, transparent);
+  background: color-mix(in srgb, var(--af-ink) 88%, transparent);
+}
+
+.assassin-neutral-mark {
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--af-cream);
+  opacity: 0.85;
+}
+
+.assassin-strike-caption {
+  margin: 0;
+  color: var(--af-cream);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* —— Result dialog —— */
+.assassin-result-dialog {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  width: min(22rem, calc(100% - 1.5rem));
+  padding: 1rem 1.1rem 1.05rem;
+  background: color-mix(in srgb, var(--af-ink) 94%, var(--af-cream) 6%);
+  border: 2px solid var(--af-cream);
+  color: var(--af-cream);
+  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--af-cream) 22%, #000);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.assassin-result-dialog h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.assassin-result-dialog p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.assassin-result-meta,
+.assassin-result-winner {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.assassin-result-close {
+  margin-top: 0.25rem;
+  min-height: 2.6rem;
+}
+
+@media (max-width: 520px) {
+  .assassin-raven-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .assassin-raven-art {
+    max-height: 7.5rem;
+    object-position: center bottom;
+  }
+
+  .assassin-choose-copy {
+    justify-items: center;
+  }
+
+  .assassin-target-list {
+    justify-content: center;
+  }
+
+  .assassin-finale-choose {
+    align-content: end;
+    padding-bottom: 5.8rem;
+  }
+}
