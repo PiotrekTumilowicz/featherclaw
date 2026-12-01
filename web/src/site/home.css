@@ -31,7 +31,7 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  /* True black silhouette — readable as darker ink in the side gutters. */
+  /* Body is true black; faint cream edge so the silhouette reads on ink. */
   color: #000;
 }
 
@@ -50,7 +50,11 @@
   left: -5rem;
   width: 4rem;
   height: 2.5rem;
-  opacity: 0.72;
+  opacity: 0.9;
+  /* Soft 1px cream rim — not a glow stack; keeps black body legible on ink. */
+  filter: drop-shadow(1px 0 0 rgb(232 226 214 / 0.28))
+    drop-shadow(-1px 0 0 rgb(232 226 214 / 0.28))
+    drop-shadow(0 1px 0 rgb(232 226 214 / 0.22));
   animation: site-cat-cross 38s linear infinite;
   will-change: left;
 }
