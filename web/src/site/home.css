@@ -527,6 +527,8 @@
   padding: 1rem 1.1rem;
   display: grid;
   gap: 0.45rem;
+  /* Opaque so the roaming cat stays behind text, not through it. */
+  background: color-mix(in srgb, var(--site-ink) 94%, var(--site-cream) 6%);
 }
 
 .site-about h2,
@@ -582,12 +584,14 @@
   gap: 0.45rem;
   text-decoration: none;
   color: inherit;
+  /* Opaque panel — cat may pass underneath without washing the copy. */
+  background: color-mix(in srgb, var(--site-ink) 94%, var(--site-cream) 6%);
   transition: border-color 120ms ease, background 120ms ease;
 }
 
 .site-post:hover {
   border-color: var(--site-cream);
-  background: color-mix(in srgb, var(--site-cream) 5%, transparent);
+  background: color-mix(in srgb, var(--site-ink) 88%, var(--site-cream) 12%);
 }
 
 .site-post-meta {
