@@ -128,8 +128,9 @@
     brightness(0.88) contrast(1.16);
   --table-variant-nest-inner-filter: sepia(0.44) saturate(1.6) hue-rotate(166deg)
     brightness(0.96) contrast(1.08);
-  --nest-core-bg: color-mix(in srgb, #0f1f25 60%, transparent);
-  --nest-core-border: color-mix(in srgb, #b8d5e6 46%, transparent);
+  /* legacy vars (center card removed) — keep cream/ink, no teal */
+  --nest-core-bg: color-mix(in srgb, var(--gb-bg) 88%, transparent);
+  --nest-core-border: color-mix(in srgb, var(--gb-fg) 46%, transparent);
   --nest-floor-fill: color-mix(in srgb, #3a4a52 35%, #b0c0c6);
   --scene-bg-opacity: 0.72;
   --scene-bg-filter: saturate(0.9) brightness(0.78) contrast(1.05);

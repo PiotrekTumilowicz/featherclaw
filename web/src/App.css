@@ -737,6 +737,27 @@
   gap: var(--space-2);
 }
 
+.moment-phase-line {
+  margin: 0;
+  padding: 0.28rem 0.15rem 0.1rem;
+  font-size: clamp(0.68rem, 2.2vw, 0.78rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text, #e8e2d6) 82%, transparent);
+  text-align: center;
+}
+
+.account-home-link {
+  display: inline-block;
+  margin-top: 0.15rem;
+  color: var(--text, #e8e2d6);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 .moment-strip {
   margin: 0;
   padding: 0.15rem 0;

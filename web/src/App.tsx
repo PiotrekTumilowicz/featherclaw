@@ -18,7 +18,10 @@ import {
   sceneBackgroundForArt,
 } from './sceneAssets'
 
-/** Szary mono PNG → odcień z --gb-fg (mix-blend color + maska alpha). */
+/**
+ * Szary mono PNG → wash z --v2-tint-color.
+ * Public seats lock to roost cream via .seat-avatar-tint (palette chrome only).
+ */
 function V2TintedAsset({
   src,
   className,
@@ -651,16 +654,12 @@ const PALETTES = [
 ] as const
 
 type PaletteId = (typeof PALETTES)[number]['id']
-const ART_VARIANTS = [
-  { id: 'v2', label: 'Mono V2' },
-  { id: 'v1', label: 'Classic' },
-] as const
-type ArtVariant = (typeof ART_VARIANTS)[number]['id']
-const NEST_STYLES = [
-  { id: 'tlo', label: 'Tło' },
-  { id: 'none', label: 'Bez gniazda' },
-] as const satisfies ReadonlyArray<{ id: NestStyleId; label: string }>
-type NestStyle = (typeof NEST_STYLES)[number]['id']
+/** Produkt: tylko Mono V2. Classic (v1) usunięty z opcji. */
+type ArtVariant = ArtVariantId
+const ART_VARIANT: ArtVariant = 'v2'
+/** Produkt: tylko bez gniazda — tło PNG usunięte z pickera. */
+type NestStyle = NestStyleId
+const NEST_STYLE: NestStyle = 'none'
 const TABLE_VARIANTS = [
   {
     id: 'nest',
@@ -840,34 +839,22 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-ui-moment-typewriter'
+  const BUILD_STAMP = 'v2-site-redesign-ui-cleanup'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
   })
-  const [artVariant, setArtVariant] = useState<ArtVariant>(() => {
-    /* Jednorazowo: scena V2 (las + kaptury) jako domyślna zamiast Classic. */
-    if (localStorage.getItem('fc-art-v2-default') !== '3') {
-      localStorage.setItem('fc-art-v2-default', '3')
-      localStorage.setItem('fc-art-variant', 'v2')
-      return 'v2'
-    }
-    const saved = localStorage.getItem('fc-art-variant')?.toLowerCase()
-    return saved && ART_VARIANTS.some((v) => v.id === saved)
-      ? (saved as ArtVariant)
-      : 'v2'
-  })
-  const [nestStyle, setNestStyle] = useState<NestStyle>(() => {
-    /* Jednorazowo: tylko tło + bez gniazda; brak preferencji → none; zapisane tlo/none zostają. */
-    if (localStorage.getItem('fc-nest-tlo-none-default') !== '1') {
-      localStorage.setItem('fc-nest-tlo-none-default', '1')
-      const migrated = migrateNestStyleId(localStorage.getItem('fc-nest-style'))
-      localStorage.setItem('fc-nest-style', migrated)
-      localStorage.removeItem('fc-asset-tint')
-      return migrated
-    }
-    return migrateNestStyleId(localStorage.getItem('fc-nest-style'))
-  })
+  /* Lock: Mono V2 only — migrate Classic away from localStorage. */
+  const artVariant: ArtVariant = ART_VARIANT
+  const nestStyle: NestStyle = NEST_STYLE
+  useEffect(() => {
+    localStorage.setItem('fc-art-variant', ART_VARIANT)
+    localStorage.setItem('fc-art-v2-default', '4')
+    const migratedNest = migrateNestStyleId(localStorage.getItem('fc-nest-style'))
+    localStorage.setItem('fc-nest-style', migratedNest)
+    localStorage.setItem('fc-nest-none-only', '1')
+    localStorage.removeItem('fc-asset-tint')
+  }, [])
   const [tableVariant, setTableVariant] = useState<TableVariant>(() => {
     const saved = localStorage.getItem('fc-table-variant')?.toLowerCase()
     const migrated = saved === 'nest' ? 'nest' : null
@@ -1047,7 +1034,6 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.artVariant = artVariant
-    localStorage.setItem('fc-art-variant', artVariant)
   }, [artVariant])
 
   useEffect(() => {
@@ -1057,7 +1043,6 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.nestStyle = nestStyle
-    localStorage.setItem('fc-nest-style', nestStyle)
   }, [nestStyle])
 
   useEffect(() => {
@@ -1857,65 +1842,21 @@ function App() {
               ))}
             </div>
           </div>
-          <div className="account-row" role="group" aria-label="Wariant grafiki">
+          <div className="account-row" role="group" aria-label="Grafika">
             <span className="account-row-label">Grafika</span>
-            <div className="palette-swatches table-swatches">
-              {ART_VARIANTS.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  className={[
-                    'palette-swatch',
-                    'table-swatch',
-                    artVariant === v.id ? 'is-active' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  aria-pressed={artVariant === v.id}
-                  onClick={() => setArtVariant(v.id)}
-                  title={`Styl ${v.label}`}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            {artVariant === 'v2' ? (
-              <small className="account-hint">
-                V2 placeholder: {V2_PLACEHOLDER_ROLES.map((r) => roleLabel(r)).join(', ')}
-              </small>
-            ) : null}
-            {artVariant === 'v2' ? (
-              <div
-                className="account-row"
-                role="group"
-                aria-label="Styl gniazda"
-              >
-                <span className="account-row-label">Gniazdo</span>
-                <div className="palette-swatches table-swatches">
-                  {NEST_STYLES.map((n) => (
-                    <button
-                      key={n.id}
-                      type="button"
-                      className={[
-                        'palette-swatch',
-                        'table-swatch',
-                        nestStyle === n.id ? 'is-active' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      aria-pressed={nestStyle === n.id}
-                      onClick={() => setNestStyle(n.id)}
-                      title={`Gniazdo ${n.label}`}
-                    >
-                      {n.label}
-                    </button>
-                  ))}
-                </div>
-                <small className="account-hint">
-                  Tło = PNG gniazda; Bez gniazda = tylko CSS
-                </small>
-              </div>
-            ) : null}
+            <small className="account-hint">
+              Mono V2 · bez gniazda. Paleta barwi chrome UI; kaptury przy
+              stole zostają roost mono (tint motywów był zawodny).
+            </small>
+            <small className="account-hint">
+              Placeholder ról:{' '}
+              {V2_PLACEHOLDER_ROLES.map((r) => roleLabel(r)).join(', ')}
+            </small>
+          </div>
+          <div className="account-row">
+            <a className="account-home-link" href="/">
+              ← Strona główna
+            </a>
           </div>
           {TABLE_VARIANTS.length > 1 && (
             <div className="account-row" role="group" aria-label="Wariant stołu">
@@ -2372,6 +2313,11 @@ function App() {
             {gameStarted ? (
               <>
                 {phaseTitle}
+                {showPropose && need > 0
+                  ? ` · wybierz ${picked.length}/${need}`
+                  : need > 0 && proposed.size > 0
+                    ? ` · skład ${proposed.size}/${need}`
+                    : ''}
                 {need ? ` · wylot ${(game?.missionIndex ?? 0) + 1}/5` : ''}
                 {` · stado ${roostPlayers.length}${roomMax ? `/${roomMax}` : ''}`}
               </>
@@ -2382,6 +2328,21 @@ function App() {
               </>
             )}
           </p>
+          {gameStarted ? (
+            <p className="moment-phase-line" role="status">
+              {phaseInstruction({
+                gameStarted,
+                phase: game?.phase,
+                need,
+                amLeader,
+                leaderName: game?.players?.find((x) => x.id === leaderId)?.name,
+                showPropose,
+                inTeamVote,
+                inMission,
+                inAssassin,
+              })}
+            </p>
+          ) : null}
           {notice ? (
             <TypewriterNotice
               text={notice}
@@ -2742,33 +2703,7 @@ function App() {
               )
             })()}
 
-            {/* Lobby: środek pusty — „Zbieranie stada” jest w pasku nad sceną.
-                W grze: krótka instrukcja fazy. */}
-            {gameStarted ? (
-              <div className="council-core">
-                <strong className="council-core-title">
-                  {phaseInstruction({
-                    gameStarted,
-                    phase: game?.phase,
-                    need,
-                    amLeader,
-                    leaderName: game?.players?.find((x) => x.id === leaderId)
-                      ?.name,
-                    showPropose,
-                    inTeamVote,
-                    inMission,
-                    inAssassin,
-                  })}
-                </strong>
-                {need > 0 && (showPropose || proposed.size > 0) ? (
-                  <span className="council-core-meta">
-                    {showPropose
-                      ? `${picked.length}/${need}`
-                      : `${proposed.size}/${need}`}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
+            {/* Środek nestu pusty — instrukcja w moment strip / dock (bez karty v1). */}
             </div>
           </div>
         </div>
