@@ -1,10 +1,62 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
+import { EditPage } from './site/EditPage.tsx'
+import { HomePage } from './site/HomePage.tsx'
+
+function pathIsPlay(pathname: string): boolean {
+  return pathname === '/play' || pathname.startsWith('/play/')
+}
+
+function pathIsEdit(pathname: string): boolean {
+  return pathname === '/edit' || pathname.startsWith('/edit/')
+}
+
+function navigate(to: string) {
+  if (window.location.pathname === to) return
+  window.history.pushState({}, '', to)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+function Root() {
+  const [path, setPath] = useState(
+    () => window.location.pathname || '/',
+  )
+
+  useEffect(() => {
+    const onPop = () => setPath(window.location.pathname || '/')
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  useEffect(() => {
+    document.title = pathIsPlay(path)
+      ? 'Featherclaw'
+      : pathIsEdit(path)
+        ? `${SITE_NAME} · edit`
+        : SITE_META_TITLE
+  }, [path])
+
+  if (pathIsPlay(path)) {
+    return <App />
+  }
+
+  if (pathIsEdit(path)) {
+    return <EditPage onOpenHome={() => navigate('/')} />
+  }
+
+  return (
+    <HomePage
+      onOpenPlay={() => navigate('/play')}
+      onOpenEdit={() => navigate('/edit')}
+    />
+  )
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Root />
   </StrictMode>,
 )

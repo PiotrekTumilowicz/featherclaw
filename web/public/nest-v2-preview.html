@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="pl" data-palette="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>DEV · Featherclaw nest</title>
+  <style>
+    :root {
+      --bg: #12141a;
+      --bg-scene: #12141a;
+      --fg: #e8e2d6;
+      --ink: #0e0e0e;
+      --muted: #9a9a9a;
+      --line: #e8e2d6;
+      --panel: #121212;
+      --seat: 22cqw;
+      --seat-scale: 1.12;
+      --need: 2;
+      --forest: none;
+      --forest-dim: transparent;
+      --asset-tint: none;
+      --v2-tint-color: var(--fg);
+      --v2-tint-opacity: 0.9;
+      --nest-aspect: 1312 / 1199;
+    }
+    html[data-palette='dark'] {
+      --bg: #12141a; --bg-scene: #12141a; --fg: #e8e2d6; --line: #e8e2d6;
+      --v2-tint-color: #e8e2d6; --v2-tint-opacity: 0.82;
+    }
+    html[data-palette='light'] {
+      --bg: #eef2e8;
+      --bg-scene: #eef2e8;
+      --fg: #5a7060;
+      --ink: #f5f3ef;
+      --muted: #555;
+      --line: #5a7060;
+      --panel: #f4f2ee;
+      --forest-dim: transparent;
+      --v2-tint-color: color-mix(in srgb, #5a7060 82%, #1a1a1a 18%);
+      --v2-tint-opacity: 0.95;
+    }
+    html[data-palette='gameboy'] {
+      --bg: #2a4030; --bg-scene: #2a4030; --fg: #c5d99a; --line: #c5d99a;
+      --v2-tint-color: #c5d99a; --v2-tint-opacity: 0.92;
+    }
+    html[data-palette='pwc-light'] {
+      --bg: #f7f3ef; --bg-scene: #f7f3ef; --fg: #d4895a; --line: #d4895a; --ink: #f7f3ef;
+      --v2-tint-color: color-mix(in srgb, #d4895a 82%, #1a1a1a 18%); --v2-tint-opacity: 0.95;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #050505; color: var(--fg);
+      font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
+
+    .dev {
+      flex: 0 0 auto;
+      display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;
+      padding: 0.35rem 0.5rem; background: #3a2010; border-bottom: 2px solid #e8a060;
+      color: #ffd29a; font-size: 0.62rem; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .dev button {
+      border: 1px solid #e8a060; background: transparent; color: #ffd29a;
+      font: inherit; text-transform: uppercase; min-height: 1.65rem; padding: 0 0.45rem; cursor: pointer;
+    }
+    .dev button.on { background: #e8a060; color: #1a1008; }
+    .dev .grp { display: inline-flex; gap: 0.2rem; margin-left: 0.25rem; }
+
+    .stage {
+      flex: 1 1 auto;
+      width: min(390px, 100%);
+      margin: 0 auto;
+      min-height: 0;
+      background: var(--bg);
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+      border-inline: 2px solid color-mix(in srgb, var(--line) 45%, transparent);
+      transition: width 0.2s ease;
+    }
+    /* Desktop: szersza scena, większe gniazdo i avatary */
+    html[data-layout='desktop'] .stage {
+      width: min(900px, 96vw);
+      border-inline-width: 3px;
+    }
+    html[data-layout='desktop'] {
+      --seat-scale: 1.48;
+    }
+
+    .top {
+      display: grid; grid-template-columns: 2.35rem 1fr 2.35rem; align-items: center;
+      gap: 0.3rem; padding: 0.45rem 0.55rem 0.25rem; border-bottom: 2px solid var(--line);
+    }
+    .top h1 { margin: 0; text-align: center; font-size: 1.1rem; letter-spacing: 0.12em; font-weight: 800; }
+    .ico {
+      width: 2.15rem; height: 2.15rem; border: 2px solid var(--line); border-radius: 0.28rem;
+      display: grid; place-items: center; font-size: 0.95rem;
+    }
+
+    .missions {
+      display: flex; justify-content: center; align-items: center; gap: 0.55rem;
+      padding: 0.4rem 0.35rem 0.45rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+    }
+    .missions span {
+      width: 1.55rem; height: 1.55rem;
+      border: 0;
+      border-radius: 0;
+      display: grid; place-items: center;
+      font-size: 0.78rem; font-weight: 900;
+      position: relative;
+      color: #111;
+      background:
+        url('/nest-v2-preview-assets/ui/znacznik-misji-crop.png') center / contain no-repeat;
+      image-rendering: pixelated;
+      filter: var(--asset-tint);
+      text-shadow: none;
+    }
+    .missions span + span::before {
+      content: '';
+      position: absolute;
+      right: calc(100% + 1px);
+      width: 0.45rem; height: 2px;
+      background: color-mix(in srgb, var(--line) 80%, #888);
+    }
+    .missions span.on {
+      color: #111;
+      filter: var(--asset-tint) brightness(1.08) contrast(1.15);
+      transform: scale(1.06);
+    }
+
+    .scene {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg-scene);
+      display: grid;
+      place-items: center;
+      padding: 0.35rem 0.45rem 1.5rem;
+      container-type: size;
+      isolation: isolate;
+    }
+    /* lekki blur + winieta nad lasem (czytelność UI) */
+    .scene::before {
+      content: '';
+      position: absolute;
+      inset: -6%;
+      background:
+        radial-gradient(ellipse 78% 62% at 50% 46%,
+          transparent 40%,
+          rgba(0, 0, 0, 0.35) 100%);
+      filter: blur(10px);
+      opacity: 0.9;
+      z-index: 0;
+      pointer-events: none;
+    }
+    /* CRT: scanlines + lekka winieta */
+    .scene::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0) 0 2px,
+          rgba(0, 0, 0, 0.14) 2px 3px
+        ),
+        radial-gradient(ellipse 85% 75% at 50% 45%,
+          transparent 55%,
+          rgba(0, 0, 0, 0.28) 100%);
+      mix-blend-mode: multiply;
+      opacity: 0.9;
+    }
+    html[data-palette='light'] .scene::after {
+      mix-blend-mode: multiply;
+      opacity: 0.55;
+    }
+
+    /*
+      Scena:
+      - gniazdo < full-bleed, naturalny aspect, contain (bez croopu)
+      - inset zostawia rant na hoody
+      - --seat z odstępów poziomych w rzędzie
+    */
+    .nest {
+      position: relative;
+      container-type: size;
+      width: min(88cqw, calc(100cqh * 0.7 * 1312 / 1199), 30rem);
+      aspect-ratio: var(--nest-aspect, 1312 / 1199);
+      max-width: 100%;
+      max-height: 70%;
+      z-index: 1;
+      align-self: center;
+      margin: 0;
+    }
+    html[data-layout='desktop'] .nest {
+      width: min(72cqw, calc(100cqh * 0.72 * 1312 / 1199), 30rem);
+      max-height: 72%;
+    }
+    html[data-nest-style='none'] .nest {
+      width: min(90cqw, calc(100cqh * 0.68 * 1600 / 1200), 30rem);
+      max-height: 66%;
+    }
+    html[data-layout='desktop'][data-nest-style='none'] .nest {
+      width: min(78cqw, calc(100cqh * 0.7 * 1600 / 1200), 30rem);
+      max-height: 68%;
+    }
+    html[data-nest-style='none'] .nest::before {
+      content: '';
+      position: absolute;
+      z-index: 0;
+      inset: 6% 4%;
+      pointer-events: none;
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          ellipse 72% 68% at 50% 48%,
+          color-mix(in srgb, var(--fg) 6%, transparent) 0%,
+          transparent 58%
+        ),
+        radial-gradient(
+          ellipse 88% 84% at 50% 50%,
+          transparent 62%,
+          color-mix(in srgb, var(--fg) 14%, transparent) 72%,
+          color-mix(in srgb, var(--fg) 8%, transparent) 82%,
+          transparent 92%
+        );
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--fg) 18%, transparent),
+        inset 0 0 2.2rem color-mix(in srgb, var(--bg) 35%, transparent);
+      opacity: 0.85;
+    }
+    .nest-art-wrap.is-css-only img,
+    .nest-art-wrap.is-css-only .v2-tinted-wash,
+    .nest-art-wrap.is-css-only::after {
+      display: none !important;
+    }
+    html[data-layout='desktop'] .scene {
+      padding: 0.45rem 0.75rem 1.7rem;
+    }
+
+    .nest-art-wrap {
+      position: absolute;
+      inset: 8% 6% 10%;
+      z-index: 1;
+      pointer-events: none;
+      isolation: isolate;
+    }
+    .nest-art-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      opacity: 0.32;
+      filter: brightness(0.96) contrast(0.82) saturate(0.7);
+    }
+    .v2-tinted-wash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: var(--v2-tint-color, var(--fg));
+      opacity: var(--v2-tint-opacity, 1);
+      mix-blend-mode: color;
+      -webkit-mask-image: var(--v2-tint-mask);
+      mask-image: var(--v2-tint-mask);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+    .nest-art-wrap::after,
+    .hood-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: color-mix(in srgb, var(--v2-tint-color, var(--fg)) 35%, transparent);
+      mix-blend-mode: soft-light;
+      opacity: 0.85;
+      -webkit-mask-image: var(--v2-tint-mask);
+      mask-image: var(--v2-tint-mask);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+
+    .players {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible;
+    }
+
+    .bird {
+      --x: 50%; --y: 50%;
+      position: absolute;
+      left: var(--x); top: var(--y);
+      width: calc(var(--seat) * var(--seat-scale));
+      transform: translate(-50%, -42%);
+      border: 0; background: transparent; padding: 0; margin: 0;
+      pointer-events: auto; cursor: pointer;
+      border-radius: 0;
+      display: grid;
+      justify-items: center;
+      gap: 0.1rem;
+      transition: filter 0.12s ease, transform 0.12s ease, width 0.15s ease;
+    }
+    .bird .hood-wrap {
+      position: relative;
+      display: block;
+      width: 100%;
+      isolation: isolate;
+      line-height: 0;
+    }
+    .bird img {
+      position: relative;
+      z-index: 1;
+      display: block; width: 100%; height: auto;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+    /* miękki cień pod avatarem */
+    .bird::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -4%;
+      width: 78%;
+      height: 22%;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at center,
+        rgba(0, 0, 0, 0.62) 0%,
+        rgba(0, 0, 0, 0.28) 42%,
+        transparent 74%);
+      filter: blur(2px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    html[data-palette='light'] .bird::after {
+      background: radial-gradient(ellipse at center,
+        rgba(0, 0, 0, 0.32) 0%,
+        rgba(0, 0, 0, 0.12) 45%,
+        transparent 74%);
+    }
+
+    /* Wybór = obrys sylwetki avatara (bez kwadratu) */
+    .bird.picked {
+      transform: translate(-50%, -42%) scale(1.04);
+      z-index: 30 !important;
+    }
+    .bird .name.is-self {
+      border-width: 3px;
+      font-weight: 900;
+    }
+    .bird.picked img {
+      filter:
+        drop-shadow(0 0 0.5px var(--fg))
+        drop-shadow(1.5px 0 0 var(--fg))
+        drop-shadow(-1.5px 0 0 var(--fg))
+        drop-shadow(0 1.5px 0 var(--fg))
+        drop-shadow(0 -1.5px 0 var(--fg))
+        drop-shadow(2.5px 0 0 color-mix(in srgb, var(--fg) 70%, transparent))
+        drop-shadow(-2.5px 0 0 color-mix(in srgb, var(--fg) 70%, transparent))
+        drop-shadow(0 2.5px 0 color-mix(in srgb, var(--fg) 70%, transparent))
+        drop-shadow(0 -2.5px 0 color-mix(in srgb, var(--fg) 70%, transparent))
+        brightness(1.08);
+    }
+    .bird:focus-visible img {
+      filter:
+        drop-shadow(0 0 0.5px var(--fg))
+        drop-shadow(1.5px 0 0 var(--fg))
+        drop-shadow(-1.5px 0 0 var(--fg))
+        drop-shadow(0 1.5px 0 var(--fg))
+        drop-shadow(0 -1.5px 0 var(--fg));
+    }
+    .bird:focus-visible {
+      outline: none;
+    }
+
+    .bird .name {
+      position: relative;
+      left: auto; top: auto;
+      transform: none;
+      min-width: 62%;
+      max-width: 105%;
+      min-height: 1.15rem;
+      padding: 0.22rem 0.4rem;
+      border: 2px solid color-mix(in srgb, var(--fg) 70%, transparent);
+      border-radius: 0;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      color: var(--fg);
+      font-size: clamp(0.52rem, calc(var(--seat) * var(--seat-scale) * 0.125), 0.88rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.05;
+      pointer-events: none;
+    }
+    .bird .name.is-picked {
+      border-color: var(--fg);
+      background: color-mix(in srgb, var(--bg) 72%, var(--fg) 28%);
+    }
+
+    .status {
+      position: absolute; z-index: 5;
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      text-align: center; font-weight: 900; letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: clamp(0.5rem, 2.6cqw, 0.7rem);
+      color: var(--fg);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      border: 2px solid color-mix(in srgb, var(--fg) 65%, transparent);
+      box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fg) 20%, #000);
+      padding: 0.22rem 0.3rem 0.28rem;
+      min-width: 0;
+      width: min(28cqw, 7.5rem);
+      border-radius: 0;
+    }
+    /* Lobby-like: ukryj status gdy ?lobby=1 (środek pusty jak w live) */
+    html[data-lobby='1'] .status,
+    html[data-lobby='1'] #status { display: none !important; }
+    .status::after {
+      content: '';
+      display: block;
+      width: 1.15rem; height: 1.15rem;
+      margin: 0.35rem auto 0;
+      background:
+        url('/nest-v2-preview-assets/ui/znacznik-misji-crop.png') center / contain no-repeat;
+      filter: grayscale(1) brightness(0.85);
+      image-rendering: pixelated;
+    }
+    .status small {
+      display: block; margin-top: 0.18rem;
+      font-size: 0.52em; letter-spacing: 0.07em; opacity: 0.78; font-weight: 800;
+      color: color-mix(in srgb, var(--fg) 80%, transparent);
+    }
+
+    .role {
+      margin: 0.22rem 0.5rem 0.18rem;
+      padding: 0.5rem 0.65rem;
+      border: 2px solid var(--line);
+      border-radius: 0.4rem;
+      background: var(--panel);
+      display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; align-items: center;
+    }
+    .role .mark {
+      width: 1.4rem; height: 1.4rem; border: 2px solid var(--line);
+      display: grid; place-items: center; font-size: 0.8rem;
+    }
+    .role h2 { margin: 0; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .role p {
+      margin: 0.15rem 0 0; font-size: 0.55rem; letter-spacing: 0.03em;
+      text-transform: uppercase; color: var(--muted); line-height: 1.3;
+    }
+
+    .action {
+      margin: 0 0.5rem 0.5rem;
+      width: calc(100% - 1rem);
+      min-height: 2.85rem;
+      border: 3px solid var(--line);
+      border-radius: 0.4rem;
+      background: var(--panel);
+      color: var(--fg);
+      font: inherit; font-size: 1.1rem; font-weight: 900;
+      letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+    }
+    .action:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="dev">
+    <strong>DEV</strong>
+    <span>gniazdo · paleta</span>
+    <span class="grp" id="layouts" aria-label="Layout">
+      <button type="button" id="lay-mobile" class="on">Mobile</button>
+      <button type="button" id="lay-desk">Desktop</button>
+    </span>
+    <span class="grp" id="counts" aria-label="Liczba graczy"></span>
+    <span class="grp" id="nests" aria-label="Gniazdo">
+      <button type="button" id="nest-tlo" hidden>Tło</button>
+      <button type="button" id="nest-none" class="on">Bez gniazda</button>
+    </span>
+    <span class="grp" id="palettes" aria-label="Paleta">
+      <button type="button" id="pal-dark" class="on">Roost</button>
+      <button type="button" id="pal-gameboy">GB</button>
+      <button type="button" id="pal-light">Tama</button>
+      <button type="button" id="pal-pwc-light">PWC</button>
+    </span>
+    <span class="grp" id="hoods" aria-label="Awatar">
+      <button type="button" id="hood-ref" class="on">Awatar ref</button>
+      <button type="button" id="hood-old">Ukryty stary</button>
+    </span>
+  </div>
+
+  <div class="stage">
+    <header class="top">
+      <div class="ico" aria-hidden>≡</div>
+      <h1>FEATHERCLAW</h1>
+      <div class="ico" aria-hidden>⚙</div>
+    </header>
+    <div class="missions" aria-label="Wyloty">
+      <span class="on">1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+    </div>
+
+    <section class="scene">
+      <div class="nest" id="nest">
+        <span class="nest-art-wrap" id="nest-art-wrap">
+          <img id="nest-art" src="/nest-v2-preview-assets/gniazdo-v2-tlo.png" alt="" />
+          <span class="v2-tinted-wash" id="nest-wash" aria-hidden="true"></span>
+        </span>
+        <div class="players" id="players"></div>
+        <div class="status" id="status">
+          WYLOT 1 / 5
+          <small id="hint">Wybierz 2 ptaki</small>
+        </div>
+      </div>
+    </section>
+
+    <div class="role">
+      <div class="mark" aria-hidden>🪶</div>
+      <div>
+        <h2>Rola prywatna</h2>
+        <p>Zostanie przydzielona po rozpoczęciu gry</p>
+      </div>
+    </div>
+    <button type="button" class="action" id="action" disabled>Wybierz</button>
+  </div>
+
+  <script type="module">
+    const HOOD_REF = '/nest-v2-preview-assets/awatar-referencja.png'
+    const HOOD_OLD = '/nest-v2-preview-assets/ukryty-gracz.png'
+    const NESTS = {
+      tlo: { src: '/nest-v2-preview-assets/gniazdo-v2-tlo.png', aspect: '1312 / 1199' },
+      none: { src: null, aspect: '1600 / 1200', cssOnly: true },
+    }
+    let hoodSrc = HOOD_REF
+    let nestStyle = 'none'
+    const NEED = 2
+
+    function syncNestArt() {
+      const cfg = NESTS[nestStyle] || NESTS.none
+      const img = document.getElementById('nest-art')
+      const wrap = document.getElementById('nest-art-wrap')
+      document.documentElement.dataset.nestStyle = nestStyle
+      document.documentElement.style.setProperty('--nest-aspect', cfg.aspect)
+      if (cfg.cssOnly || !cfg.src) {
+        img.removeAttribute('src')
+        img.style.display = 'none'
+        wrap.style.removeProperty('--v2-tint-mask')
+        wrap.classList.add('is-css-only')
+      } else {
+        img.style.display = ''
+        img.src = cfg.src
+        wrap.style.setProperty('--v2-tint-mask', `url("${cfg.src}")`)
+        wrap.classList.remove('is-css-only')
+      }
+    }
+    syncNestArt()
+
+    /* index 0 = TY na dole; dalej kolejność przy stole */
+    const NAMES = [
+      'Piter', 'Jaskółka', 'Kruk', 'Gąsior',
+      'Sroka', 'Kawka',
+      'Czapla', 'Wróbel',
+      'Dudek', 'Bażant',
+    ]
+
+    /** Foremny wielokąt / elipsa; kąt 0 = dół (także przy n=1). */
+    function polygonSlots(n, oval, wide) {
+      const dense = n >= 9
+      const mid = n >= 6
+      const rx = wide
+        ? (dense ? 40 : mid ? 38 : 36)
+        : oval
+          ? (dense ? 38 : mid ? 36 : 34)
+          : (dense ? 36 : mid ? 34 : 32)
+      const ry = wide
+        ? (dense ? 30 : mid ? 28 : 26)
+        : oval
+          ? (dense ? 34 : mid ? 32 : 30)
+          : (dense ? 32 : mid ? 30 : 28)
+      const cx = 50
+      const cy = 48
+      return Array.from({ length: Math.max(1, n) }, (_, i) => {
+        const angle = n <= 1 ? 0 : (2 * Math.PI * i) / n
+        return {
+          x: cx + rx * Math.sin(angle),
+          y: cy + ry * Math.cos(angle),
+        }
+      })
+    }
+
+    function seatsFor(count) {
+      const n = Math.max(1, Math.min(10, count))
+      const wide = nestStyle === 'none'
+      const oval = document.documentElement.dataset.layout !== 'desktop' || wide
+      const slots = polygonSlots(n, oval, wide)
+      const seatCqw = n <= 5 ? 28 : n <= 8 ? 18 : 14
+      document.documentElement.style.setProperty(
+        '--seat-scale',
+        n >= 9 ? '0.78' : n >= 6 ? '0.92' : '1.05',
+      )
+      return {
+        seatCqw,
+        seats: slots.map((s, i) => ({
+          name: NAMES[i] || `P${i + 1}`,
+          x: s.x,
+          y: s.y,
+          self: i === 0,
+        })),
+      }
+    }
+
+    let playerCount = 5
+    const picked = new Set()
+
+    function render() {
+      const { seatCqw, seats } = seatsFor(playerCount)
+      document.documentElement.style.setProperty('--seat', seatCqw + 'cqw')
+
+      const birds = document.getElementById('players')
+      const hint = document.getElementById('hint')
+      const action = document.getElementById('action')
+      birds.replaceChildren()
+
+      for (const name of [...picked]) {
+        if (!seats.some((s) => s.name === name)) picked.delete(name)
+      }
+
+      seats.forEach((s) => {
+        const on = picked.has(s.name)
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'bird' + (on ? ' picked' : '') + (s.self ? ' is-self' : '')
+        b.style.setProperty('--x', s.x + '%')
+        b.style.setProperty('--y', s.y + '%')
+        b.style.zIndex = String(20 + Math.round(s.y))
+        b.setAttribute('aria-pressed', on ? 'true' : 'false')
+        b.setAttribute(
+          'aria-label',
+          s.name + (s.self ? ' (TY)' : '') + (on ? ', wybrany' : ''),
+        )
+        const label = s.self ? `TY · ${s.name}` : s.name
+        b.innerHTML =
+          `<span class="hood-wrap" style="--v2-tint-mask:url(&quot;${hoodSrc}&quot;)">` +
+          `<img src="${hoodSrc}" alt="" draggable="false" />` +
+          `<span class="v2-tinted-wash" aria-hidden="true"></span></span>` +
+          `<span class="name${on ? ' is-picked' : ''}${s.self ? ' is-self' : ''}">${label}</span>`
+        b.onclick = () => {
+          if (on) picked.delete(s.name)
+          else if (picked.size < NEED) picked.add(s.name)
+          render()
+        }
+        birds.appendChild(b)
+      })
+
+      const n = picked.size
+      hint.textContent =
+        n >= NEED ? `Wybrane ${n}/${NEED} · potwierdź` : `Wybierz ${NEED} ptaki · ${n}/${NEED}`
+      action.disabled = n < NEED
+
+      document.querySelectorAll('#counts button').forEach((btn) => {
+        btn.classList.toggle('on', Number(btn.dataset.n) === playerCount)
+      })
+    }
+
+    const counts = document.getElementById('counts')
+    for (let n = 1; n <= 10; n++) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.dataset.n = String(n)
+      btn.textContent = String(n)
+      btn.onclick = () => {
+        playerCount = n
+        picked.clear()
+        render()
+      }
+      counts.appendChild(btn)
+    }
+
+    function setLayout(mode) {
+      document.documentElement.dataset.layout = mode
+      document.getElementById('lay-mobile').classList.toggle('on', mode === 'mobile')
+      document.getElementById('lay-desk').classList.toggle('on', mode === 'desktop')
+    }
+    document.getElementById('lay-mobile').onclick = () => setLayout('mobile')
+    document.getElementById('lay-desk').onclick = () => setLayout('desktop')
+    setLayout(window.matchMedia('(min-width: 720px)').matches ? 'desktop' : 'mobile')
+
+    function setPalette(id) {
+      document.documentElement.dataset.palette = id
+      ;['dark', 'gameboy', 'light', 'pwc-light'].forEach((k) => {
+        document.getElementById('pal-' + k).classList.toggle('on', k === id)
+      })
+    }
+    document.getElementById('pal-dark').onclick = () => setPalette('dark')
+    document.getElementById('pal-gameboy').onclick = () => setPalette('gameboy')
+    document.getElementById('pal-light').onclick = () => setPalette('light')
+    document.getElementById('pal-pwc-light').onclick = () => setPalette('pwc-light')
+
+    function setNest(id) {
+      nestStyle = id === 'none' ? 'none' : 'tlo'
+      ;['tlo', 'none'].forEach((k) => {
+        document.getElementById('nest-' + k).classList.toggle('on', k === nestStyle)
+      })
+      syncNestArt()
+      render()
+    }
+    /* nest-tlo removed from product */
+    document.getElementById('nest-none').onclick = () => setNest('none')
+
+    function setHood(kind) {
+      hoodSrc = kind === 'old' ? HOOD_OLD : HOOD_REF
+      document.getElementById('hood-ref').classList.toggle('on', kind !== 'old')
+      document.getElementById('hood-old').classList.toggle('on', kind === 'old')
+      render()
+    }
+    document.getElementById('hood-ref').onclick = () => setHood('ref')
+    document.getElementById('hood-old').onclick = () => setHood('old')
+
+    const boot = new URLSearchParams(location.search)
+    const bootPal = boot.get('palette')
+    const bootNest = boot.get('nest')
+    const bootLay = boot.get('layout')
+    const bootN = Number(boot.get('n'))
+    if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
+    else setPalette('dark')
+    if (bootNest) setNest(bootNest === 'none' ? 'none' : 'tlo')
+    else setNest('none')
+    if (bootLay === 'mobile' || bootLay === 'desktop') setLayout(bootLay)
+    if (Number.isFinite(bootN) && bootN >= 1 && bootN <= 10) playerCount = bootN
+    if (boot.get('lobby') === '1') document.documentElement.dataset.lobby = '1'
+    render()
+  </script>
+</body>
+</html>
