@@ -1,0 +1,27 @@
+# Featherclaw — LAN/Pi deploy (Etap E)
+# Build web → copy dist → run API+WS+static on :3000
+#
+# Użycie na Pi (gdy SSH działa):
+#   cd ~/featherclaw && docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Cloudflare Tunnel (domena piotrtumilowicz.pl) — osobno:
+#   cloudflared tunnel create featherclaw
+#   cloudflared tunnel route dns featherclaw piotrtumilowicz.pl
+#   # ingress → http://localhost:3000
+
+services:
+  featherclaw:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - FC_MIN_PLAYERS=${FC_MIN_PLAYERS:-5}
+    volumes:
+      - featherclaw-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  featherclaw-data:

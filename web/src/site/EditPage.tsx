@@ -1,0 +1,411 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { SITE_NAME } from './brand'
+import type { SitePost } from './posts'
+import './home.css'
+
+const TOKEN_KEY = 'fc_token'
+
+type Props = {
+  onOpenHome?: () => void
+}
+
+type Draft = {
+  id?: string
+  title: string
+  excerpt: string
+  body: string
+  href: string
+  date: string
+  slug: string
+  published: boolean
+}
+
+const emptyDraft = (): Draft => ({
+  title: '',
+  excerpt: '',
+  body: '',
+  href: '',
+  date: new Date().toISOString().slice(0, 10),
+  slug: '',
+  published: true,
+})
+
+function authHeaders(): HeadersInit {
+  const t = localStorage.getItem(TOKEN_KEY)
+  const h: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (t) h.Authorization = `Bearer ${t}`
+  return h
+}
+
+export function EditPage({ onOpenHome }: Props) {
+  const [posts, setPosts] = useState<SitePost[]>([])
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [nick, setNick] = useState('')
+  const [password, setPassword] = useState('')
+  const [account, setAccount] = useState<string | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const goHome = () => {
+    if (onOpenHome) onOpenHome()
+    else window.location.href = '/'
+  }
+
+  const refreshMe = useCallback(async () => {
+    const t = localStorage.getItem(TOKEN_KEY)
+    if (!t) {
+      setAccount(null)
+      setIsAdmin(false)
+      return
+    }
+    try {
+      const res = await fetch('/api/me', { headers: authHeaders() })
+      if (!res.ok) {
+        localStorage.removeItem(TOKEN_KEY)
+        setAccount(null)
+        setIsAdmin(false)
+        return
+      }
+      const data = (await res.json()) as {
+        user?: { name?: string; isAdmin?: boolean }
+      }
+      setAccount(data.user?.name ?? null)
+      setIsAdmin(Boolean(data.user?.isAdmin))
+    } catch {
+      setAccount(null)
+      setIsAdmin(false)
+    }
+  }, [])
+
+  const refreshPosts = useCallback(async () => {
+    try {
+      const res = await fetch('/api/posts', { headers: authHeaders() })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as { posts?: SitePost[] }
+      setPosts(Array.isArray(data.posts) ? data.posts : [])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'błąd ładowania')
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshMe().then(() => refreshPosts())
+  }, [refreshMe, refreshPosts])
+
+  async function login(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: nick, password }),
+      })
+      const data = (await res.json()) as {
+        token?: string
+        user?: { name?: string; isAdmin?: boolean }
+        error?: string
+      }
+      if (!res.ok || !data.token) {
+        setError(data.error ?? 'logowanie nieudane')
+        return
+      }
+      localStorage.setItem(TOKEN_KEY, data.token)
+      setAccount(data.user?.name ?? nick)
+      setIsAdmin(Boolean(data.user?.isAdmin))
+      setPassword('')
+      await refreshPosts()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'błąd sieci')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function editPost(p: SitePost) {
+    setDraft({
+      id: p.id,
+      title: p.title,
+      excerpt: p.excerpt ?? '',
+      body: p.body ?? '',
+      href: p.href ?? '',
+      date: p.date,
+      slug: p.slug,
+      published: p.published !== false,
+    })
+    setNotice(null)
+    setError(null)
+  }
+
+  async function saveDraft(e: FormEvent) {
+    e.preventDefault()
+    if (!isAdmin) {
+      setError('tylko admin może zapisywać')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    const payload = {
+      title: draft.title,
+      excerpt: draft.excerpt,
+      body: draft.body,
+      href: draft.href,
+      date: draft.date,
+      slug: draft.slug,
+      published: draft.published,
+    }
+    try {
+      const res = await fetch(
+        draft.id ? `/api/posts/${encodeURIComponent(draft.id)}` : '/api/posts',
+        {
+          method: draft.id ? 'PUT' : 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        },
+      )
+      const data = (await res.json()) as { error?: string; post?: SitePost }
+      if (!res.ok) {
+        setError(data.error ?? `HTTP ${res.status}`)
+        return
+      }
+      setNotice(draft.id ? 'Zapisano zmiany.' : 'Dodano wpis.')
+      setDraft(emptyDraft())
+      await refreshPosts()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'błąd sieci')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removePost(id: string | undefined) {
+    if (!id || !isAdmin) return
+    if (!window.confirm('Usunąć ten wpis?')) return
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/posts/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setError(data.error ?? `HTTP ${res.status}`)
+        return
+      }
+      if (draft.id === id) setDraft(emptyDraft())
+      setNotice('Usunięto.')
+      await refreshPosts()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'błąd sieci')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="site-root">
+      <div className="site-shell site-edit">
+        <header className="site-top">
+          <p className="site-brand">
+            <span className="site-brand-mark" aria-hidden>
+              ~
+            </span>
+            {SITE_NAME}
+            <span className="site-brand-sub"> / edit</span>
+          </p>
+          <nav className="site-nav" aria-label="Nawigacja">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault()
+                goHome()
+              }}
+            >
+              Wstecz
+            </a>
+          </nav>
+        </header>
+
+        <section className="site-about" aria-labelledby="edit-help">
+          <h2 id="edit-help">Jak dodać post</h2>
+          <p>
+            Zaloguj się kontem <strong>admin</strong> (to samo co w grze).
+            Wpisz tytuł i treść, opcjonalnie link do gry (np.{' '}
+            <code>/play</code>). Publikowane wpisy lądują na stronie głównej.
+            Plik runtime: <code>data/posts.json</code> na serwerze — bez
+            rebuildu.
+          </p>
+        </section>
+
+        {!account ? (
+          <form className="site-edit-form" onSubmit={login}>
+            <h3>Logowanie</h3>
+            <label>
+              Nick
+              <input
+                value={nick}
+                autoComplete="username"
+                onChange={(e) => setNick(e.target.value)}
+              />
+            </label>
+            <label>
+              Hasło
+              <input
+                type="password"
+                value={password}
+                autoComplete="current-password"
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            {error ? <p className="site-edit-error">{error}</p> : null}
+            <button className="site-btn filled" type="submit" disabled={busy}>
+              Zaloguj
+            </button>
+          </form>
+        ) : (
+          <p className="site-edit-status">
+            Zalogowany: {account}
+            {isAdmin ? ' · admin' : ' · bez praw edycji'}
+          </p>
+        )}
+
+        {account && isAdmin ? (
+          <form className="site-edit-form" onSubmit={saveDraft}>
+            <h3>{draft.id ? 'Edytuj wpis' : 'Nowy wpis'}</h3>
+            <label>
+              Tytuł
+              <input
+                required
+                value={draft.title}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, title: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Excerpt
+              <textarea
+                rows={2}
+                value={draft.excerpt}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, excerpt: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Body
+              <textarea
+                rows={4}
+                value={draft.body}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, body: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Link (opcjonalnie, np. /play)
+              <input
+                value={draft.href}
+                placeholder="/play"
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, href: e.target.value }))
+                }
+              />
+            </label>
+            <div className="site-edit-row">
+              <label>
+                Data
+                <input
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, date: e.target.value }))
+                  }
+                />
+              </label>
+              <label>
+                Slug
+                <input
+                  value={draft.slug}
+                  placeholder="auto"
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, slug: e.target.value }))
+                  }
+                />
+              </label>
+            </div>
+            <label className="site-edit-check">
+              <input
+                type="checkbox"
+                checked={draft.published}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, published: e.target.checked }))
+                }
+              />
+              Opublikowany
+            </label>
+            {error ? <p className="site-edit-error">{error}</p> : null}
+            {notice ? <p className="site-edit-notice">{notice}</p> : null}
+            <div className="site-hero-actions">
+              <button className="site-btn filled" type="submit" disabled={busy}>
+                {draft.id ? 'Zapisz' : 'Dodaj'}
+              </button>
+              {draft.id ? (
+                <button
+                  className="site-btn outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setDraft(emptyDraft())}
+                >
+                  Anuluj
+                </button>
+              ) : null}
+            </div>
+          </form>
+        ) : null}
+
+        <section className="site-feed" aria-labelledby="edit-list">
+          <div className="site-feed-head">
+            <h2 id="edit-list">Wpisy</h2>
+            <p className="site-feed-meta">{posts.length}</p>
+          </div>
+          {posts.map((p) => (
+            <article key={p.id ?? p.slug} className="site-post site-post-static">
+              <p className="site-post-meta">
+                <span>@{p.slug}</span>
+                <span>{p.date}</span>
+                <span>{p.published === false ? 'draft' : 'live'}</span>
+                {p.href ? <span>{p.href}</span> : null}
+              </p>
+              <h3>{p.title}</h3>
+              {p.excerpt ? <p>{p.excerpt}</p> : null}
+              {isAdmin ? (
+                <div className="site-hero-actions">
+                  <button
+                    type="button"
+                    className="site-btn outline"
+                    onClick={() => editPost(p)}
+                  >
+                    Edytuj
+                  </button>
+                  <button
+                    type="button"
+                    className="site-btn outline"
+                    onClick={() => void removePost(p.id)}
+                  >
+                    Usuń
+                  </button>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </section>
+      </div>
+    </div>
+  )
+}
