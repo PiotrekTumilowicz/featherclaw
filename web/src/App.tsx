@@ -839,7 +839,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-site-redesign-ui-cleanup'
+  const BUILD_STAMP = 'v2-nestspace-posts-backnav'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -1854,8 +1854,8 @@ function App() {
             </small>
           </div>
           <div className="account-row">
-            <a className="account-home-link" href="/">
-              ← Strona główna
+            <a className="account-home-link" href="/" role="menuitem">
+              ← Wstecz · Nestspace
             </a>
           </div>
           {TABLE_VARIANTS.length > 1 && (
@@ -1938,6 +1938,9 @@ function App() {
         {accountMenu}
         {confirmModal}
         <div className="lobby-screen tavern v2-lobby">
+          <a className="lobby-back" href="/" aria-label="Wstecz do Nestspace">
+            ← Wstecz
+          </a>
           <header className="lobby-hero">
             <img
               className="lobby-herald"

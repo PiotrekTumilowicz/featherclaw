@@ -58,6 +58,32 @@
   z-index: 1;
 }
 
+.lobby-screen.tavern.v2-lobby .lobby-back {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--fc-cream, #e8e2d6) 45%, transparent);
+  border-radius: 4px;
+  color: var(--fc-cream, #e8e2d6);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--fc-ink, #0c0e12) 72%, transparent);
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-back:hover,
+.lobby-screen.tavern.v2-lobby .lobby-back:focus-visible {
+  border-color: var(--fc-cream, #e8e2d6);
+  color: #fff;
+}
+
 .lobby-screen.tavern.v2-lobby .lobby-hero {
   width: min(28rem, 100%);
   display: grid;

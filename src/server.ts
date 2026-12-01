@@ -30,6 +30,14 @@ import {
   type StatsPatch,
 } from "./auth.js";
 import { dbPath } from "./db.js";
+import {
+  createPost,
+  deletePost,
+  listAllPosts,
+  listPublishedPosts,
+  postsFilePath,
+  updatePost,
+} from "./postsStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
@@ -50,10 +58,20 @@ function json(
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     ...extraHeaders,
   });
   res.end(payload);
+}
+
+function requireAdmin(req: http.IncomingMessage) {
+  const user = userFromToken(bearerToken(req));
+  if (!user) return { ok: false as const, status: 401, error: "nie zalogowany" };
+  const pub = publicUser(user);
+  if (!pub.isAdmin) {
+    return { ok: false as const, status: 403, error: "tylko admin" };
+  }
+  return { ok: true as const, user, pub };
 }
 
 function readJson(
@@ -361,7 +379,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     });
     res.end();
     return;
@@ -451,6 +469,105 @@ const server = http.createServer((req, res) => {
         }
         const updated = resetUserStats(user.id);
         json(res, 200, { user: publicUser(updated!) });
+        return;
+      }
+
+      // Nestspace posts — public list; write = admin (SQLite auth na Pi)
+      if (pathname === "/api/posts" && req.method === "GET") {
+        const admin = requireAdmin(req);
+        if (admin.ok) {
+          json(res, 200, {
+            posts: listAllPosts(),
+            store: postsFilePath(),
+            admin: true,
+          });
+          return;
+        }
+        json(res, 200, {
+          posts: listPublishedPosts(),
+          admin: false,
+        });
+        return;
+      }
+
+      if (pathname === "/api/posts" && req.method === "POST") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const body = await readJson(req);
+        const createInput: Parameters<typeof createPost>[0] = {
+          title: String(body.title ?? ""),
+          published:
+            body.published === undefined ? true : Boolean(body.published),
+        };
+        if (body.excerpt !== undefined) createInput.excerpt = String(body.excerpt);
+        if (body.body !== undefined) createInput.body = String(body.body);
+        if (body.href !== undefined) createInput.href = String(body.href);
+        if (body.date !== undefined) createInput.date = String(body.date);
+        if (body.slug !== undefined) createInput.slug = String(body.slug);
+        if (body.words !== undefined && body.words !== null) {
+          createInput.words = Number(body.words);
+        }
+        const result = createPost(createInput);
+        if (!result.ok) {
+          json(res, 400, { error: result.error });
+          return;
+        }
+        json(res, 201, { post: result.post });
+        return;
+      }
+
+      if (pathname.startsWith("/api/posts/") && req.method === "PUT") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const id = decodeURIComponent(pathname.slice("/api/posts/".length));
+        if (!id) {
+          json(res, 400, { error: "brak id" });
+          return;
+        }
+        const body = await readJson(req);
+        const patch: Parameters<typeof updatePost>[1] = {};
+        if (body.title !== undefined) patch.title = String(body.title);
+        if (body.excerpt !== undefined) patch.excerpt = String(body.excerpt);
+        if (body.body !== undefined) patch.body = String(body.body);
+        if (body.href !== undefined) patch.href = String(body.href);
+        if (body.date !== undefined) patch.date = String(body.date);
+        if (body.slug !== undefined) patch.slug = String(body.slug);
+        if (body.words !== undefined && body.words !== null) {
+          patch.words = Number(body.words);
+        }
+        if (body.published !== undefined) patch.published = Boolean(body.published);
+        const result = updatePost(id, patch);
+        if (!result.ok) {
+          json(res, 400, { error: result.error });
+          return;
+        }
+        json(res, 200, { post: result.post });
+        return;
+      }
+
+      if (pathname.startsWith("/api/posts/") && req.method === "DELETE") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const id = decodeURIComponent(pathname.slice("/api/posts/".length));
+        if (!id) {
+          json(res, 400, { error: "brak id" });
+          return;
+        }
+        const result = deletePost(id);
+        if (!result.ok) {
+          json(res, 404, { error: result.error });
+          return;
+        }
+        json(res, 200, { ok: true });
         return;
       }
 

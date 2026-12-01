@@ -2,10 +2,16 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { SITE_NAME } from './site/brand.ts'
+import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
 
 function pathIsPlay(pathname: string): boolean {
   return pathname === '/play' || pathname.startsWith('/play/')
+}
+
+function pathIsEdit(pathname: string): boolean {
+  return pathname === '/edit' || pathname.startsWith('/edit/')
 }
 
 function navigate(to: string) {
@@ -28,14 +34,25 @@ function Root() {
   useEffect(() => {
     document.title = pathIsPlay(path)
       ? 'Featherclaw'
-      : 'Piotr Tumilowicz'
+      : pathIsEdit(path)
+        ? `${SITE_NAME} · edit`
+        : SITE_NAME
   }, [path])
 
   if (pathIsPlay(path)) {
     return <App />
   }
 
-  return <HomePage onOpenPlay={() => navigate('/play')} />
+  if (pathIsEdit(path)) {
+    return <EditPage onOpenHome={() => navigate('/')} />
+  }
+
+  return (
+    <HomePage
+      onOpenPlay={() => navigate('/play')}
+      onOpenEdit={() => navigate('/edit')}
+    />
+  )
 }
 
 createRoot(document.getElementById('root')!).render(

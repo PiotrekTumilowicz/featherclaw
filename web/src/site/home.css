@@ -33,9 +33,24 @@
 .site-brand {
   margin: 0;
   font-size: clamp(1.15rem, 3.2vw, 1.45rem);
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 600;
+}
+
+.site-brand-mark {
+  margin-right: 0.28em;
+  color: var(--site-dim);
+  font-weight: 400;
+}
+
+.site-brand-sub {
+  margin-left: 0.35em;
+  font-size: 0.72em;
+  letter-spacing: 0.08em;
+  color: var(--site-dim);
+  font-weight: 400;
+  text-transform: lowercase;
 }
 
 .site-nav {
@@ -75,13 +90,14 @@
   color: var(--site-dim);
 }
 
-.site-hero h2 {
+.site-hero-title,
+.site-hero h1 {
   margin: 0;
-  font-size: clamp(1.35rem, 4vw, 1.85rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(1.55rem, 5vw, 2.1rem);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .site-hero-lead {
@@ -138,7 +154,9 @@
   gap: 0.45rem;
 }
 
+.site-about h2,
 .site-about h3,
+.site-feed-head h2,
 .site-feed-head h3 {
   margin: 0;
   font-size: 0.72rem;
@@ -146,6 +164,12 @@
   text-transform: uppercase;
   color: var(--site-dim);
   font-weight: 600;
+}
+
+.site-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--site-dim);
 }
 
 .site-about p {
@@ -202,11 +226,112 @@
   gap: 0.35rem 0.75rem;
 }
 
+.site-post h3,
 .site-post h4 {
   margin: 0;
   font-size: 1.05rem;
   letter-spacing: 0.04em;
   font-weight: 600;
+}
+
+.site-post-static {
+  cursor: default;
+}
+
+.site-post-static:hover {
+  border-color: var(--site-line);
+  background: transparent;
+}
+
+.site-edit {
+  gap: 1.1rem;
+}
+
+.site-edit-form {
+  border: 1px solid var(--site-line);
+  border-radius: 8px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.site-edit-form h3 {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--site-dim);
+}
+
+.site-edit-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--site-dim);
+}
+
+.site-edit-form input,
+.site-edit-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--site-line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--site-ink) 88%, var(--site-cream) 12%);
+  color: var(--site-cream);
+  font: inherit;
+  font-size: 0.86rem;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0.45rem 0.55rem;
+}
+
+.site-edit-form input:focus,
+.site-edit-form textarea:focus {
+  outline: 1px solid var(--site-cream);
+  border-color: var(--site-cream);
+}
+
+.site-edit-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+.site-edit-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  grid-template-columns: none !important;
+}
+
+.site-edit-check input {
+  width: auto;
+}
+
+.site-edit-status {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--site-dim);
+}
+
+.site-edit-error {
+  margin: 0;
+  color: #e8a0a0;
+  font-size: 0.8rem;
+}
+
+.site-edit-notice {
+  margin: 0;
+  color: color-mix(in srgb, var(--site-cream) 80%, #8fbc8f);
+  font-size: 0.8rem;
+}
+
+.site-about code,
+.site-edit-form code {
+  font-size: 0.92em;
+  color: #fff;
 }
 
 .site-post p {
@@ -247,5 +372,9 @@
   .site-hero-actions {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .site-edit-row {
+    grid-template-columns: 1fr;
   }
 }
