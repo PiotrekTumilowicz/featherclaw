@@ -77,25 +77,55 @@
   position: relative;
 }
 
+/* Quiet mono trigger — nav-weight text; no underline / glow / CTA box. */
 .site-account-trigger {
   appearance: none;
+  margin: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--site-cream);
   font: inherit;
   font-size: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 1px;
+  text-decoration: none;
   cursor: pointer;
   padding: 0;
+  line-height: inherit;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  transition: color 120ms ease;
 }
 
 .site-account-trigger:hover,
 .site-account-trigger[aria-expanded='true'] {
   color: #fff;
+  background: transparent;
+  text-decoration: none;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+.site-account-trigger:focus {
+  outline: none;
+  text-decoration: none;
+}
+
+.site-account-trigger:focus-visible {
+  outline: 1px solid var(--site-line);
+  outline-offset: 3px;
+  text-decoration: none;
+}
+
+.site-account-trigger:active {
+  color: #fff;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+  text-decoration: none;
 }
 
 .site-account-panel {

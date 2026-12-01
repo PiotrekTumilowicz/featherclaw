@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-nestspace-site-login'
+const BUILD_HINT = 'v2-nestspace-login-btn-css'
 
 type Props = {
   onOpenPlay?: () => void
