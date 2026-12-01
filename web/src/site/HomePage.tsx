@@ -64,7 +64,7 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
           <p className="site-brand" aria-label={SITE_NAME}>
             <img
               className="site-brand-logo"
-              src="/pixel-cat.svg"
+              src="/pixel-cat.svg?v=side"
               alt=""
               width={28}
               height={28}
