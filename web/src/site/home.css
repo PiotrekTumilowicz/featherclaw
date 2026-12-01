@@ -6,6 +6,8 @@
   --site-dim: color-mix(in srgb, var(--site-cream) 55%, transparent);
   --site-line: color-mix(in srgb, var(--site-cream) 38%, transparent);
   --site-pad: clamp(1rem, 3vw, 1.75rem);
+  position: relative;
+  isolation: isolate;
   min-height: 100%;
   background: var(--site-ink);
   color: var(--site-cream);
@@ -13,11 +15,94 @@
 }
 
 .site-shell {
+  position: relative;
+  z-index: 1;
   max-width: 52rem;
   margin: 0 auto;
   padding: var(--site-pad);
   display: grid;
   gap: 1.25rem;
+}
+
+/* —— Roaming black pixel cat (bg ambience; never steals clicks) —— */
+.site-roaming-cat {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* True black silhouette — readable as darker ink in the side gutters. */
+  color: #000;
+}
+
+.site-roaming-cat-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Mid-lower band so the walk peeks beside the centered shell. */
+  top: 42%;
+  height: 3.5rem;
+}
+
+.site-roaming-cat-walker {
+  position: absolute;
+  top: 0;
+  left: -5rem;
+  width: 4rem;
+  height: 2.5rem;
+  opacity: 0.72;
+  animation: site-cat-cross 38s linear infinite;
+  will-change: left;
+}
+
+.site-roaming-cat-frame {
+  position: absolute;
+  inset: 0;
+  width: 4rem;
+  height: 2.5rem;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  opacity: 0;
+  animation: site-cat-walk 0.64s linear infinite;
+}
+
+.site-roaming-cat-frame--0 {
+  animation-delay: 0s;
+}
+.site-roaming-cat-frame--1 {
+  animation-delay: 0.16s;
+}
+.site-roaming-cat-frame--2 {
+  animation-delay: 0.32s;
+}
+.site-roaming-cat-frame--3 {
+  animation-delay: 0.48s;
+}
+
+@keyframes site-cat-walk {
+  0%,
+  24.999% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes site-cat-cross {
+  from {
+    left: -5rem;
+  }
+  to {
+    left: calc(100% + 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-roaming-cat {
+    display: none;
+  }
 }
 
 .site-top {
