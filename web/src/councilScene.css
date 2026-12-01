@@ -249,6 +249,16 @@
   --seat: clamp(2.9rem, 17cqw, 5.4rem);
 }
 
+/*
+  Public seats: lock tint to roost cream.
+  Palette mix-blend was unreliable across themes (looked like “does nothing”);
+  chrome UI still follows --gb-*; hoods stay honest mono roost.
+*/
+.seat-avatar-tint {
+  --v2-tint-color: #e8e2d6;
+  --v2-tint-opacity: 0.88;
+}
+
 .council-scene.art-v2 .council-seat-frame .seat-avatar-tint {
   width: 100% !important;
   height: 100% !important;
@@ -817,53 +827,9 @@ button.council-seat::after {
   white-space: nowrap;
 }
 
+/* Center overlay removed — instrukcja w moment strip / dock (bez v1 teal card). */
 .council-core {
-  /* środek pierścienia — awatary na mniejszym okręgu nie zasłaniają */
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(11.5rem, 42%);
-  max-width: 42%;
-  padding: 0.4rem 0.55rem;
-  text-align: center;
-  display: grid;
-  gap: 0.12rem;
-  justify-items: center;
-  pointer-events: none;
-  color: var(--fc-cream);
-  background: var(--nest-core-bg, color-mix(in srgb, var(--fc-ink) 88%, transparent));
-  border: 2px solid
-    var(--nest-core-border, color-mix(in srgb, var(--fc-cream) 55%, transparent));
-  box-shadow: 2px 2px 0 0 color-mix(in srgb, var(--fc-cream) 14%, #000);
-}
-
-.council-scene.art-v2 .council-core {
-  width: min(8rem, 24%);
-  max-width: 24%;
-  z-index: 4;
-  padding: 0.25rem 0.35rem;
-  font-size: 0.92em;
-}
-
-/* Lobby: bez boxa na środku — pasek „Zbieranie stada” już to mówi; nie nachodzi na ptaki */
-.council-scene.lobby .council-core,
-.council-scene.art-v2.lobby .council-core {
-  display: none;
-}
-
-.council-core-title {
-  font-size: clamp(0.65rem, 2.6cqw, 0.82rem);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-}
-
-.council-core-meta {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--fc-amber);
+  display: none !important;
 }
 
 /* Panel roli: osobna sekcja w gridzie table-shell (nie absolute w scenie) */
@@ -1289,25 +1255,6 @@ button.role-rail-peek::after {
     padding: 0.18rem 0.28rem;
     border: 2px solid var(--fc-cream);
     background: color-mix(in srgb, var(--fc-ink) 88%, transparent);
-  }
-
-  .council-core {
-    top: 48%;
-    width: min(14rem, 62%);
-    padding: 0.55rem 0.65rem;
-    z-index: 3;
-    background: color-mix(in srgb, var(--fc-ink) 72%, transparent);
-    border: 2px solid color-mix(in srgb, var(--fc-cream) 55%, transparent);
-    box-shadow: none;
-    font-size: 1.05rem;
-    font-weight: 800;
-  }
-
-  .council-scene.art-v2 .council-core {
-    background: color-mix(in srgb, var(--fc-ink) 78%, transparent);
-    border: 2px solid var(--fc-cream);
-    box-shadow: none;
-    text-shadow: none;
   }
 
   .table-shell.council .table-dock {

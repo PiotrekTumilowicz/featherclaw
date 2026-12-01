@@ -93,25 +93,14 @@ export const SCENE = {
 
 export type TableVariantId = 'nest'
 export type ArtVariantId = 'v1' | 'v2'
-/** Live picker: tylko tło (PNG) lub bez gniazda (CSS). Stare id mapowane w UI. */
-export type NestStyleId = 'tlo' | 'none'
+/** Live: tylko bez gniazda. Stare id (tło / oval / …) → none. */
+export type NestStyleId = 'none'
 
-/** Stare localStorage / URL → aktualny styl. Brak / invalid → none (domyślne). */
-export function migrateNestStyleId(raw: string | null | undefined): NestStyleId {
-  const id = raw?.toLowerCase()
-  if (id === 'none') return 'none'
-  if (id === 'tlo') return 'tlo'
-  /* Stare id pickera → tło (nie nadpisuj wyboru bitmapy). */
-  if (
-    id === 'subtelne' ||
-    id === 'referencja' ||
-    id === 'owal' ||
-    id === 'oval' ||
-    id === 'spokojne'
-  ) {
-    return 'tlo'
-  }
-  /* Brak preferencji lub nieznany id → bez gniazda. */
+/** localStorage / legacy → zawsze `none` (tło usunięte z produktu). */
+export function migrateNestStyleId(
+  raw?: string | null | undefined,
+): NestStyleId {
+  void raw
   return 'none'
 }
 
@@ -125,16 +114,15 @@ export function nestRimForVariant(variant: TableVariantId): string {
   return councilNestImg
 }
 
-/** Gniazdo: V2 tło PNG albo `none` → null (CSS-only). Classic = fantasy obręcz. */
+/** Gniazdo live: zawsze CSS-only (bez PNG tła). Classic obręcz tylko dla art v1. */
 export function nestRimForArt(
   artVariant: ArtVariantId,
   tableVariant: TableVariantId = 'nest',
   nestStyle: NestStyleId = 'none',
 ): string | null {
-  if (artVariant === 'v2') {
-    if (nestStyle === 'none') return null
-    return nestV2TloImg
-  }
+  void nestStyle
+  void nestV2TloImg
+  if (artVariant === 'v2') return null
   return nestRimForVariant(tableVariant)
 }
 

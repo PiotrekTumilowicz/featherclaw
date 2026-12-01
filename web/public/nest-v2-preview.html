@@ -485,7 +485,7 @@
     </span>
     <span class="grp" id="counts" aria-label="Liczba graczy"></span>
     <span class="grp" id="nests" aria-label="Gniazdo">
-      <button type="button" id="nest-tlo">Tło</button>
+      <button type="button" id="nest-tlo" hidden>Tło</button>
       <button type="button" id="nest-none" class="on">Bez gniazda</button>
     </span>
     <span class="grp" id="palettes" aria-label="Paleta">
@@ -714,7 +714,7 @@
       syncNestArt()
       render()
     }
-    document.getElementById('nest-tlo').onclick = () => setNest('tlo')
+    /* nest-tlo removed from product */
     document.getElementById('nest-none').onclick = () => setNest('none')
 
     function setHood(kind) {
