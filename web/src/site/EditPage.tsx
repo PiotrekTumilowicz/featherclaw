@@ -274,19 +274,6 @@ export function EditPage({ onOpenHome }: Props) {
           </nav>
         </header>
 
-        <section className="site-about" aria-labelledby="edit-help">
-          <h2 id="edit-help">Jak dodać post</h2>
-          <p>
-            Zaloguj się kontem <strong>admin</strong> (to samo co na stronie
-            głównej i w grze). Możesz też wejść już zalogowany z Nestspace
-            (Zaloguj w nagłówku). Wpisz tytuł i treść, opcjonalnie link do gry
-            (np. <code>/play</code>). Publikowane wpisy lądują na stronie
-            głównej. Plik runtime: <code>data/posts.json</code> na serwerze —
-            bez rebuildu. Hasło zmienisz poniżej, w menu konta na{' '}
-            <code>/</code> albo na <code>/play</code>.
-          </p>
-        </section>
-
         {!account ? (
           <form className="site-edit-form" onSubmit={login}>
             <h3>Logowanie</h3>
@@ -384,7 +371,7 @@ export function EditPage({ onOpenHome }: Props) {
               />
             </label>
             <label>
-              Body
+              Treść
               <textarea
                 rows={4}
                 value={draft.body}
@@ -394,7 +381,7 @@ export function EditPage({ onOpenHome }: Props) {
               />
             </label>
             <label>
-              Link (opcjonalnie, np. /play)
+              Link
               <input
                 value={draft.href}
                 placeholder="/play"
