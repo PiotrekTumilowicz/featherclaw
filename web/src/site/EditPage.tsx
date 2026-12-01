@@ -3,7 +3,21 @@ import { SITE_NAME } from './brand'
 import type { SitePost } from './posts'
 import './home.css'
 
-const TOKEN_KEY = 'fc_token'
+/** Wspólny klucz z lobby (`App.tsx`); migracja ze starego `fc_token`. */
+const TOKEN_KEY = 'fc-token'
+const LEGACY_TOKEN_KEY = 'fc_token'
+
+function readToken(): string | null {
+  const current = localStorage.getItem(TOKEN_KEY)
+  if (current) return current
+  const legacy = localStorage.getItem(LEGACY_TOKEN_KEY)
+  if (legacy) {
+    localStorage.setItem(TOKEN_KEY, legacy)
+    localStorage.removeItem(LEGACY_TOKEN_KEY)
+    return legacy
+  }
+  return null
+}
 
 type Props = {
   onOpenHome?: () => void
@@ -31,7 +45,7 @@ const emptyDraft = (): Draft => ({
 })
 
 function authHeaders(): HeadersInit {
-  const t = localStorage.getItem(TOKEN_KEY)
+  const t = readToken()
   const h: Record<string, string> = { 'Content-Type': 'application/json' }
   if (t) h.Authorization = `Bearer ${t}`
   return h
@@ -47,6 +61,12 @@ export function EditPage({ onOpenHome }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pwCurrent, setPwCurrent] = useState('')
+  const [pwNew, setPwNew] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
+  const [pwError, setPwError] = useState<string | null>(null)
+  const [pwNotice, setPwNotice] = useState<string | null>(null)
+  const [pwBusy, setPwBusy] = useState(false)
 
   const goHome = () => {
     if (onOpenHome) onOpenHome()
@@ -54,7 +74,7 @@ export function EditPage({ onOpenHome }: Props) {
   }
 
   const refreshMe = useCallback(async () => {
-    const t = localStorage.getItem(TOKEN_KEY)
+    const t = readToken()
     if (!t) {
       setAccount(null)
       setIsAdmin(false)
@@ -64,6 +84,7 @@ export function EditPage({ onOpenHome }: Props) {
       const res = await fetch('/api/me', { headers: authHeaders() })
       if (!res.ok) {
         localStorage.removeItem(TOKEN_KEY)
+        localStorage.removeItem(LEGACY_TOKEN_KEY)
         setAccount(null)
         setIsAdmin(false)
         return
@@ -114,6 +135,7 @@ export function EditPage({ onOpenHome }: Props) {
         return
       }
       localStorage.setItem(TOKEN_KEY, data.token)
+      localStorage.removeItem(LEGACY_TOKEN_KEY)
       setAccount(data.user?.name ?? nick)
       setIsAdmin(Boolean(data.user?.isAdmin))
       setPassword('')
@@ -122,6 +144,47 @@ export function EditPage({ onOpenHome }: Props) {
       setError(err instanceof Error ? err.message : 'błąd sieci')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function changePassword(e: FormEvent) {
+    e.preventDefault()
+    setPwBusy(true)
+    setPwError(null)
+    setPwNotice(null)
+    if (!pwCurrent || !pwNew) {
+      setPwError('podaj obecne i nowe hasło')
+      setPwBusy(false)
+      return
+    }
+    if (pwNew !== pwConfirm) {
+      setPwError('potwierdzenie nie pasuje')
+      setPwBusy(false)
+      return
+    }
+    try {
+      const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          currentPassword: pwCurrent,
+          newPassword: pwNew,
+          confirmPassword: pwConfirm,
+        }),
+      })
+      const data = (await res.json()) as { error?: string; ok?: boolean }
+      if (!res.ok) {
+        setPwError(data.error ?? `HTTP ${res.status}`)
+        return
+      }
+      setPwCurrent('')
+      setPwNew('')
+      setPwConfirm('')
+      setPwNotice('Hasło zmienione.')
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'błąd sieci')
+    } finally {
+      setPwBusy(false)
     }
   }
 
@@ -238,7 +301,8 @@ export function EditPage({ onOpenHome }: Props) {
             Wpisz tytuł i treść, opcjonalnie link do gry (np.{' '}
             <code>/play</code>). Publikowane wpisy lądują na stronie głównej.
             Plik runtime: <code>data/posts.json</code> na serwerze — bez
-            rebuildu.
+            rebuildu. Hasło zmienisz poniżej albo w menu konta na{' '}
+            <code>/play</code>.
           </p>
         </section>
 
@@ -268,10 +332,51 @@ export function EditPage({ onOpenHome }: Props) {
             </button>
           </form>
         ) : (
-          <p className="site-edit-status">
-            Zalogowany: {account}
-            {isAdmin ? ' · admin' : ' · bez praw edycji'}
-          </p>
+          <>
+            <p className="site-edit-status">
+              Zalogowany: {account}
+              {isAdmin ? ' · admin' : ' · bez praw edycji'}
+            </p>
+            <form className="site-edit-form" onSubmit={changePassword}>
+              <h3>Zmiana hasła</h3>
+              <label>
+                Obecne hasło
+                <input
+                  type="password"
+                  value={pwCurrent}
+                  autoComplete="current-password"
+                  onChange={(e) => setPwCurrent(e.target.value)}
+                />
+              </label>
+              <label>
+                Nowe hasło
+                <input
+                  type="password"
+                  value={pwNew}
+                  autoComplete="new-password"
+                  onChange={(e) => setPwNew(e.target.value)}
+                />
+              </label>
+              <label>
+                Potwierdź nowe
+                <input
+                  type="password"
+                  value={pwConfirm}
+                  autoComplete="new-password"
+                  onChange={(e) => setPwConfirm(e.target.value)}
+                />
+              </label>
+              {pwError ? <p className="site-edit-error">{pwError}</p> : null}
+              {pwNotice ? <p className="site-edit-notice">{pwNotice}</p> : null}
+              <button
+                className="site-btn filled"
+                type="submit"
+                disabled={pwBusy}
+              >
+                Zapisz hasło
+              </button>
+            </form>
+          </>
         )}
 
         {account && isAdmin ? (

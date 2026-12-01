@@ -2090,6 +2090,18 @@ html[data-art-variant='v2'] .role-art,
   letter-spacing: 0;
 }
 
+.auth-notice {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+
+.pw-form {
+  padding: 0.2rem 0 0.35rem;
+}
+
 .account-stats {
   display: grid;
   gap: 0.25rem;

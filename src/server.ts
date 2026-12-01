@@ -21,6 +21,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   bumpUserStats,
+  changePassword,
   loginUser,
   logoutSession,
   publicUser,
@@ -440,6 +441,38 @@ const server = http.createServer((req, res) => {
           return;
         }
         json(res, 200, { user: publicUser(user) });
+        return;
+      }
+
+      // Zmiana hasła — Bearer + obecne + nowe (+ confirm). Bez logowania plaintext.
+      if (pathname === "/api/change-password" && req.method === "POST") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const body = await readJson(req);
+        const currentPassword = String(
+          body.currentPassword ?? body.oldPassword ?? "",
+        );
+        const newPassword = String(body.newPassword ?? "");
+        const confirmPassword = String(
+          body.confirmPassword ?? body.newPasswordConfirm ?? "",
+        );
+        if (!currentPassword || !newPassword) {
+          json(res, 400, { error: "podaj obecne i nowe hasło" });
+          return;
+        }
+        if (confirmPassword && confirmPassword !== newPassword) {
+          json(res, 400, { error: "potwierdzenie nie pasuje" });
+          return;
+        }
+        const result = changePassword(user.id, currentPassword, newPassword);
+        if (!result.ok) {
+          json(res, 400, { error: result.error });
+          return;
+        }
+        json(res, 200, { ok: true });
         return;
       }
 

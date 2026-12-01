@@ -835,11 +835,18 @@ function App() {
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
   const [authBusy, setAuthBusy] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
+  const [pwCurrent, setPwCurrent] = useState('')
+  const [pwNew, setPwNew] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
+  const [pwError, setPwError] = useState<string | null>(null)
+  const [pwNotice, setPwNotice] = useState<string | null>(null)
+  const [pwBusy, setPwBusy] = useState(false)
   const [crtOn, setCrtOn] = useState(() => {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nestspace-posts-backnav'
+  const BUILD_STAMP = 'v2-change-password'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
@@ -1696,6 +1703,45 @@ function App() {
     setAccount(null)
     setIsAdmin(false)
     setAuthError(null)
+    setPwOpen(false)
+    setPwCurrent('')
+    setPwNew('')
+    setPwConfirm('')
+    setPwError(null)
+    setPwNotice(null)
+  }
+
+  async function submitChangePassword() {
+    setPwBusy(true)
+    setPwError(null)
+    setPwNotice(null)
+    if (!pwCurrent || !pwNew) {
+      setPwError('podaj obecne i nowe hasło')
+      setPwBusy(false)
+      return
+    }
+    if (pwNew !== pwConfirm) {
+      setPwError('potwierdzenie nie pasuje')
+      setPwBusy(false)
+      return
+    }
+    const res = await api('/api/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        currentPassword: pwCurrent,
+        newPassword: pwNew,
+        confirmPassword: pwConfirm,
+      }),
+    })
+    setPwBusy(false)
+    if (!res.ok) {
+      setPwError(String(res.data.error ?? 'błąd zmiany hasła'))
+      return
+    }
+    setPwCurrent('')
+    setPwNew('')
+    setPwConfirm('')
+    setPwNotice('Hasło zmienione.')
   }
 
   function adminDeleteRoom(id: string) {
@@ -1762,9 +1808,62 @@ function App() {
             {account ? `Zalogowany: ${account}` : 'Gość'}
           </p>
           {account ? (
-            <button type="button" role="menuitem" onClick={() => void logout()}>
-              Wyloguj
-            </button>
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setPwOpen((o) => !o)
+                  setPwError(null)
+                  setPwNotice(null)
+                }}
+              >
+                Zmień hasło {pwOpen ? '▲' : '▼'}
+              </button>
+              {pwOpen ? (
+                <div className="auth-form pw-form">
+                  <label>
+                    Obecne hasło
+                    <input
+                      type="password"
+                      value={pwCurrent}
+                      autoComplete="current-password"
+                      onChange={(e) => setPwCurrent(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Nowe hasło
+                    <input
+                      type="password"
+                      value={pwNew}
+                      autoComplete="new-password"
+                      onChange={(e) => setPwNew(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Potwierdź nowe
+                    <input
+                      type="password"
+                      value={pwConfirm}
+                      autoComplete="new-password"
+                      onChange={(e) => setPwConfirm(e.target.value)}
+                    />
+                  </label>
+                  {pwError ? <p className="auth-error">{pwError}</p> : null}
+                  {pwNotice ? <p className="auth-notice">{pwNotice}</p> : null}
+                  <button
+                    type="button"
+                    disabled={pwBusy}
+                    onClick={() => void submitChangePassword()}
+                  >
+                    Zapisz hasło
+                  </button>
+                </div>
+              ) : null}
+              <button type="button" role="menuitem" onClick={() => void logout()}>
+                Wyloguj
+              </button>
+            </>
           ) : (
             <div className="auth-form">
               <label>
