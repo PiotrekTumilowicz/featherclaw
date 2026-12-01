@@ -1,9 +1,15 @@
 import { useEffect, useState, type MouseEvent } from 'react'
-import { SITE_DOMAIN, SITE_NAME, SITE_TAGLINE } from './brand'
+import {
+  SITE_BLURB,
+  SITE_DOMAIN,
+  SITE_FOOTER,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from './brand'
 import { SEED_POSTS, type SitePost } from './posts'
 import './home.css'
 
-const BUILD_HINT = 'nestspace-index'
+const BUILD_HINT = 'v2-nestspace-blog-portfolio'
 
 type Props = {
   onOpenPlay?: () => void
@@ -61,7 +67,8 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             {SITE_NAME}
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
-            <a href="#index">Index</a>
+            <a href="#wpisy">Wpisy</a>
+            <a href="#o">O stronie</a>
             <a href="/play" onClick={goPlay}>
               Featherclaw
             </a>
@@ -79,26 +86,32 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             </span>
             {SITE_NAME}
           </h1>
-          <p className="site-hero-lead">
-            Mały indeks gier przy stole. Mono, cream na czerni, bez
-            algorytmu. Featherclaw jest pierwszym wpisem — kolejne mogą
-            dołączyć tutaj.
-          </p>
+          <p className="site-hero-lead">{SITE_BLURB}</p>
           <div className="site-hero-actions">
-            <a className="site-btn filled" href="/play" onClick={goPlay}>
-              Otwórz Featherclaw
+            <a className="site-btn filled" href="#wpisy">
+              Przeglądaj wpisy
             </a>
-            <a className="site-btn outline" href="#index">
-              Zobacz indeks
+            <a className="site-btn outline" href="/play" onClick={goPlay}>
+              Otwórz Featherclaw
             </a>
           </div>
         </section>
 
-        <section className="site-feed" id="index" aria-labelledby="index-title">
+        <section className="site-about" id="o" aria-labelledby="about-title">
+          <h2 id="about-title">O stronie</h2>
+          <p>
+            Nestspace to osobisty blog i portfolio — miejsce na eksperymenty,
+            małe gry i mieszane notatki. Na razie playground do nauki, który
+            może urosnąć. Featherclaw to pierwszy wpis w feedzie, nie cała
+            strona.
+          </p>
+        </section>
+
+        <section className="site-feed" id="wpisy" aria-labelledby="feed-title">
           <div className="site-feed-head">
-            <h2 id="index-title">Index</h2>
+            <h2 id="feed-title">Wpisy</h2>
             <p className="site-feed-meta">
-              {posts.length} posts
+              {posts.length} w feedzie
               {loadState === 'seed' ? ' · offline seed' : null}
             </p>
           </div>
@@ -146,8 +159,11 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
         </section>
 
         <footer className="site-foot">
-          <span>{BUILD_HINT}</span>
+          <span>
+            {SITE_NAME} · {SITE_FOOTER}
+          </span>
           <span>{SITE_DOMAIN}</span>
+          <span>{BUILD_HINT}</span>
         </footer>
       </div>
     </div>

@@ -839,7 +839,7 @@ function App() {
     const saved = localStorage.getItem('fc-crt')
     return saved !== 'off'
   })
-  const BUILD_STAMP = 'v2-nestspace-posts-backnav'
+  const BUILD_STAMP = 'v2-nestspace-blog-portfolio'
   const [palette, setPalette] = useState<PaletteId>(() => {
     const saved = localStorage.getItem('fc-palette') as PaletteId | null
     return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'

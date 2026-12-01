@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { SITE_NAME } from './site/brand.ts'
+import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
 import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
 
@@ -36,7 +36,7 @@ function Root() {
       ? 'Featherclaw'
       : pathIsEdit(path)
         ? `${SITE_NAME} · edit`
-        : SITE_NAME
+        : SITE_META_TITLE
   }, [path])
 
   if (pathIsPlay(path)) {
