@@ -63,8 +63,14 @@
   text-transform: uppercase;
 }
 
-/* Shared nav item — Wpisy / Featherclaw / Edit / Zaloguj / account nick. */
-.site-nav-link {
+/* Shared nav item — Wpisy / Featherclaw / Edit / Zaloguj / account nick.
+   Button specificity must beat global App.css `button:hover` chrome. */
+.site-nav-link,
+.site-nav button.site-nav-link,
+.site-nav button.site-nav-link:hover:not(:disabled),
+.site-nav button.site-nav-link:focus-visible,
+.site-nav button.site-nav-link:active:not(:disabled),
+.site-nav button.site-nav-link[aria-expanded='true'] {
   appearance: none;
   margin: 0;
   border: 0;
@@ -83,36 +89,61 @@
   box-shadow: none;
   transform: none;
   filter: none;
+  animation: none;
+  overflow: visible;
   transition: color 120ms ease;
 }
 
 .site-nav-link:hover,
-.site-nav-link[aria-expanded='true'] {
+.site-nav-link[aria-expanded='true'],
+.site-nav button.site-nav-link:hover:not(:disabled),
+.site-nav button.site-nav-link[aria-expanded='true'] {
   color: #fff;
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
+  letter-spacing: inherit;
   box-shadow: none;
   transform: none;
   filter: none;
+  animation: none;
 }
 
-.site-nav-link:focus {
+.site-nav button.site-nav-link::after,
+.site-nav button.site-nav-link:hover:not(:disabled)::after,
+.site-nav button.site-nav-link:active:not(:disabled)::after {
+  content: none;
+  display: none;
+  animation: none;
+}
+
+.site-nav-link:focus,
+.site-nav button.site-nav-link:focus {
   outline: none;
 }
 
-.site-nav-link:focus-visible {
+.site-nav-link:focus-visible,
+.site-nav button.site-nav-link:focus-visible {
   outline: 1px solid var(--site-line);
   outline-offset: 3px;
+  color: var(--site-cream);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  letter-spacing: inherit;
+  animation: none;
 }
 
-.site-nav-link:active {
+.site-nav-link:active,
+.site-nav button.site-nav-link:active:not(:disabled) {
   color: #fff;
   background: transparent;
   box-shadow: none;
   transform: none;
   filter: none;
+  letter-spacing: inherit;
+  animation: none;
 }
 
 .site-account {
