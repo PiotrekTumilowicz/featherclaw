@@ -43,27 +43,30 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 600;
+  /* Let logo whisker stubs peek without clipping. */
+  overflow: visible;
 }
 
 /*
- * Quiet cream-on-ink CSS pixel cat beside «BezaSpace».
- * Pure CSS (box-shadow + ::after eyes) — no SVG/PNG in the header mark.
- * Integer 1px shadows scaled ×1.5 → crisp ~18px face; mirrors old favicon grid.
+ * Charming cream-on-ink CSS pixel cat beside «BezaSpace».
+ * Pure CSS (box-shadow body + ::after face) — no SVG/PNG in the header mark.
+ * 10×10 grid, integer scale(2) → crisp ~20px mascot: hollow ears, soft eyes,
+ * tiny nose, soft smile, cream whisker stubs. Still quiet — not a hero.
  */
 .cat,
 .site-logo-cat {
   --cat: var(--site-cream, #e8e2d6);
-  --cat-eye: var(--site-ink, #0c0e12);
+  --cat-face: var(--site-ink, #0c0e12);
   display: inline-block;
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
   vertical-align: middle;
-  /* Minimal quiet mark — not a hero mascot. */
-  opacity: 0.78;
+  opacity: 0.9;
   pointer-events: none;
-  overflow: hidden;
+  /* Whisker stubs peek past the box. */
+  overflow: visible;
 }
 
 .cat::before,
@@ -72,12 +75,12 @@
 .site-logo-cat::after {
   content: '';
   position: absolute;
-  left: 0;
+  left: 2px;
   top: 0;
   width: 1px;
   height: 1px;
   background: transparent;
-  transform: scale(1.5);
+  transform: scale(2);
   transform-origin: top left;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -86,15 +89,23 @@
 .cat::before,
 .site-logo-cat::before {
   box-shadow:
-    /* ears tip */
+    /* tall ear tips */
+    2px 0 0 0 var(--cat),
+    7px 0 0 0 var(--cat),
+    /* ear hollows (skip 2,1 / 7,1 → ink shows through) */
+    1px 1px 0 0 var(--cat),
     3px 1px 0 0 var(--cat),
+    6px 1px 0 0 var(--cat),
     8px 1px 0 0 var(--cat),
-    /* ears base */
+    /* ear bases → brow */
+    1px 2px 0 0 var(--cat),
     2px 2px 0 0 var(--cat),
     3px 2px 0 0 var(--cat),
+    6px 2px 0 0 var(--cat),
+    7px 2px 0 0 var(--cat),
     8px 2px 0 0 var(--cat),
-    9px 2px 0 0 var(--cat),
-    /* brow */
+    /* crown */
+    1px 3px 0 0 var(--cat),
     2px 3px 0 0 var(--cat),
     3px 3px 0 0 var(--cat),
     4px 3px 0 0 var(--cat),
@@ -102,8 +113,8 @@
     6px 3px 0 0 var(--cat),
     7px 3px 0 0 var(--cat),
     8px 3px 0 0 var(--cat),
-    9px 3px 0 0 var(--cat),
-    /* face rows */
+    /* upper face */
+    0 4px 0 0 var(--cat),
     1px 4px 0 0 var(--cat),
     2px 4px 0 0 var(--cat),
     3px 4px 0 0 var(--cat),
@@ -113,7 +124,8 @@
     7px 4px 0 0 var(--cat),
     8px 4px 0 0 var(--cat),
     9px 4px 0 0 var(--cat),
-    10px 4px 0 0 var(--cat),
+    /* eye row */
+    0 5px 0 0 var(--cat),
     1px 5px 0 0 var(--cat),
     2px 5px 0 0 var(--cat),
     3px 5px 0 0 var(--cat),
@@ -123,7 +135,9 @@
     7px 5px 0 0 var(--cat),
     8px 5px 0 0 var(--cat),
     9px 5px 0 0 var(--cat),
-    10px 5px 0 0 var(--cat),
+    /* cheeks + single cream whisker stubs */
+    -1px 6px 0 0 var(--cat),
+    0 6px 0 0 var(--cat),
     1px 6px 0 0 var(--cat),
     2px 6px 0 0 var(--cat),
     3px 6px 0 0 var(--cat),
@@ -134,7 +148,8 @@
     8px 6px 0 0 var(--cat),
     9px 6px 0 0 var(--cat),
     10px 6px 0 0 var(--cat),
-    /* chin */
+    /* solid cheek row (no bow-tie gaps) */
+    1px 7px 0 0 var(--cat),
     2px 7px 0 0 var(--cat),
     3px 7px 0 0 var(--cat),
     4px 7px 0 0 var(--cat),
@@ -142,27 +157,35 @@
     6px 7px 0 0 var(--cat),
     7px 7px 0 0 var(--cat),
     8px 7px 0 0 var(--cat),
-    9px 7px 0 0 var(--cat),
+    /* soft chin */
+    2px 8px 0 0 var(--cat),
     3px 8px 0 0 var(--cat),
     4px 8px 0 0 var(--cat),
     5px 8px 0 0 var(--cat),
     6px 8px 0 0 var(--cat),
     7px 8px 0 0 var(--cat),
-    8px 8px 0 0 var(--cat),
+    3px 9px 0 0 var(--cat),
     4px 9px 0 0 var(--cat),
     5px 9px 0 0 var(--cat),
-    6px 9px 0 0 var(--cat),
-    7px 9px 0 0 var(--cat);
+    6px 9px 0 0 var(--cat);
 }
 
-/* Eyes + mouth punched in ink so the face reads at ~18px. */
+/*
+ * Wide eyes + tiny ^ muzzle:
+ *   ·     ·
+ *     · ·
+ *    ·   ·
+ * Smile corners sit beside the nose column, never under the eyes.
+ */
 .cat::after,
 .site-logo-cat::after {
   box-shadow:
-    4px 5px 0 0 var(--cat-eye),
-    7px 5px 0 0 var(--cat-eye),
-    5px 7px 0 0 var(--cat-eye),
-    6px 7px 0 0 var(--cat-eye);
+    2px 5px 0 0 var(--cat-face),
+    7px 5px 0 0 var(--cat-face),
+    4px 6px 0 0 var(--cat-face),
+    5px 6px 0 0 var(--cat-face),
+    3px 7px 0 0 var(--cat-face),
+    6px 7px 0 0 var(--cat-face);
 }
 
 .site-brand-mark {
