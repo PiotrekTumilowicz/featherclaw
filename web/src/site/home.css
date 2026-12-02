@@ -32,6 +32,9 @@
   gap: 0.75rem 1.25rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--site-line);
+  /* Keep brand/nav stacking predictable — never paint over each other. */
+  position: relative;
+  z-index: 2;
 }
 
 .site-brand {
@@ -43,6 +46,9 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   font-weight: 600;
+  /* Soft wrap long mark on narrow phones instead of shoving nav underneath. */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .site-brand-logo {
@@ -78,6 +84,7 @@
   font-size: 0.78rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  min-width: 0;
 }
 
 /* Shared nav item — Wpisy / Featherclaw / Edit / Zaloguj / account nick.
@@ -640,6 +647,40 @@
 @media (max-width: 520px) {
   .site-shell {
     gap: 1rem;
+  }
+
+  /*
+   * Phone header: brand on its own row, nav full-width below.
+   * Fixes nav sitting left under «BezaSpace» and hiding Zaloguj.
+   */
+  .site-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .site-brand {
+    font-size: 1.05rem;
+    letter-spacing: 0.11em;
+  }
+
+  .site-nav {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.55rem 0.65rem;
+    row-gap: 0.45rem;
+  }
+
+  .site-account {
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+
+  .site-account-panel {
+    right: 0;
+    left: auto;
+    width: min(18.5rem, calc(100vw - 2 * var(--site-pad)));
   }
 
   .site-hero-actions {

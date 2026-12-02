@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-svg-cat-logo'
+const BUILD_HINT = 'v2-bezaspace-mobile-nav'
 
 type Props = {
   onOpenPlay?: () => void
