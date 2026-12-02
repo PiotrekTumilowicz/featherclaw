@@ -7,11 +7,10 @@ import {
   SITE_TAGLINE,
 } from './brand'
 import { SEED_POSTS, type SitePost } from './posts'
-import { RoamingCat } from './RoamingCat'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-cat-play-logo'
+const BUILD_HINT = 'v2-bezaspace-no-bottom-cat'
 
 type Props = {
   onOpenPlay?: () => void
@@ -60,7 +59,6 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
 
   return (
     <div className="site-root">
-      <RoamingCat />
       <div className="site-shell">
         <header className="site-top">
           <p className="site-brand" aria-label={SITE_NAME}>
