@@ -76,6 +76,11 @@
   pointer-events: auto;
 }
 
+.site-roaming-cat-hit:focus,
+.site-roaming-cat-hit:focus-visible {
+  outline: none;
+}
+
 .site-roaming-cat-hit.is-purr {
   animation: site-cat-purr 0.7s ease-out 1;
 }
