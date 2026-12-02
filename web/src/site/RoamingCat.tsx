@@ -1,10 +1,10 @@
 /**
- * Sweet cream pixel-cat ambience for BezaSpace `/`.
- * Walks a quiet loop around the page (behind content); pointer-events none.
- * prefers-reduced-motion → hidden (no walk).
+ * Sweet cream pixel-cat for BezaSpace `/`.
+ * Crawls and plays along the bottom strip (below copy); optional tap → purr.
+ * prefers-reduced-motion → quiet static sit (no walk/hop).
  */
 
-import type { ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 
 const PIXEL = 1
 
@@ -85,6 +85,52 @@ const WALK_FRAMES: string[] = [
 `.trim(),
 ]
 
+/** Loaf / sit — paws tucked. */
+const SIT_FRAME = `
+.............##.......
+............#@@#......
+...........#@pp@#.....
+..........#@####@#....
+.........#@#ew###@#...
+........#@#b#p#b#@#...
+.......#@@@@@@@@@@@#..
+......#@@@@@@@@@@@@@#.
+.....#@@##@@@@@@@##@@#
+.....#@#..@@@@@@@..#@#
+......##...#####...##.
+`.trim()
+
+/** Long stretch — front paws out, back arched low. */
+const STRETCH_FRAME = `
+................##....
+...............#@@#...
+..............#@pp@#..
+.............#@####@#.
+....##......#@#ew###@#
+...#@@#....#@#b#p#b#@#
+..#@@@######@@@@@@@@#.
+.#@@@@@@@@@@@@@@@@@@#.
+.#@@##@@@##@@@##@@@#..
+..#.#..#.#..#.#..#.#..
+`.trim()
+
+/** Bat — one paw raised toward a mote. */
+const BAT_FRAME = `
+.............##.......
+............#@@#......
+...........#@pp@#.....
+..........#@####@#....
+.........#@#ew###@#...
+...##...#@#b#p#b#@#...
+..#@@#...#@@@@@@@@#...
+..#@@@#####@@@@@@#....
+..#@#@@@@@@@@@@@#.....
+...#@@@@@@@@@@@@@#....
+....#@@##@@@##@@@#....
+......#.#@@#.####.....
+......#...#...........
+`.trim()
+
 const FRAME_W = 22
 const FRAME_H = 13
 
@@ -114,23 +160,91 @@ function frameToRects(ascii: string, keyPrefix: string): ReactElement[] {
   return rects
 }
 
-/** Decorative only — not in the accessibility tree. */
+function CatSvg({
+  ascii,
+  keyPrefix,
+  className,
+}: {
+  ascii: string
+  keyPrefix: string
+  className?: string
+}) {
+  return (
+    <svg
+      className={className}
+      viewBox={`0 0 ${FRAME_W} ${FRAME_H}`}
+      width={72}
+      height={42}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {frameToRects(ascii, keyPrefix)}
+    </svg>
+  )
+}
+
+/** Decorative cat — click/tap is a soft Easter egg, not required UX. */
 export function RoamingCat() {
+  const [purr, setPurr] = useState(false)
+  const purrTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (purrTimer.current != null) window.clearTimeout(purrTimer.current)
+    }
+  }, [])
+
+  const onPurr = useCallback(() => {
+    setPurr(true)
+    if (purrTimer.current != null) window.clearTimeout(purrTimer.current)
+    purrTimer.current = window.setTimeout(() => setPurr(false), 700)
+  }, [])
+
   return (
     <div className="site-roaming-cat" aria-hidden="true">
+      <span className="site-roaming-cat-mote" />
       <div className="site-roaming-cat-walker">
-        {WALK_FRAMES.map((frame, i) => (
-          <svg
-            key={i}
-            className={`site-roaming-cat-frame site-roaming-cat-frame--${i}`}
-            viewBox={`0 0 ${FRAME_W} ${FRAME_H}`}
-            width={88}
-            height={52}
-            shapeRendering="crispEdges"
-          >
-            {frameToRects(frame, `f${i}`)}
-          </svg>
-        ))}
+        <button
+          type="button"
+          className={
+            purr ? 'site-roaming-cat-hit is-purr' : 'site-roaming-cat-hit'
+          }
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={onPurr}
+        >
+          <span className="site-roaming-cat-pose site-roaming-cat-pose--walk">
+            {WALK_FRAMES.map((frame, i) => (
+              <CatSvg
+                key={i}
+                ascii={frame}
+                keyPrefix={`w${i}`}
+                className={`site-roaming-cat-frame site-roaming-cat-frame--${i}`}
+              />
+            ))}
+          </span>
+          <span className="site-roaming-cat-pose site-roaming-cat-pose--sit">
+            <CatSvg
+              ascii={SIT_FRAME}
+              keyPrefix="sit"
+              className="site-roaming-cat-still"
+            />
+          </span>
+          <span className="site-roaming-cat-pose site-roaming-cat-pose--stretch">
+            <CatSvg
+              ascii={STRETCH_FRAME}
+              keyPrefix="stretch"
+              className="site-roaming-cat-still"
+            />
+          </span>
+          <span className="site-roaming-cat-pose site-roaming-cat-pose--bat">
+            <CatSvg
+              ascii={BAT_FRAME}
+              keyPrefix="bat"
+              className="site-roaming-cat-still"
+            />
+          </span>
+        </button>
       </div>
     </div>
   )

@@ -259,8 +259,8 @@ export function EditPage({ onOpenHome }: Props) {
               className="site-brand-logo"
               src="/pixel-cat.svg"
               alt=""
-              width={28}
-              height={28}
+              width={18}
+              height={18}
               decoding="async"
             />
             {SITE_NAME}
