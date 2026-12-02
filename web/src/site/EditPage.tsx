@@ -255,14 +255,7 @@ export function EditPage({ onOpenHome }: Props) {
       <div className="site-shell site-edit">
         <header className="site-top">
           <p className="site-brand">
-            <img
-              className="site-brand-logo"
-              src="/pixel-cat.svg"
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-            />
+            <span className="cat site-logo-cat" aria-hidden="true" />
             {SITE_NAME}
             <span className="site-brand-sub"> / edit</span>
           </p>

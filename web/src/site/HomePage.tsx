@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-no-bottom-cat'
+const BUILD_HINT = 'v2-bezaspace-css-cat-logo'
 
 type Props = {
   onOpenPlay?: () => void
@@ -62,14 +62,7 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
       <div className="site-shell">
         <header className="site-top">
           <p className="site-brand" aria-label={SITE_NAME}>
-            <img
-              className="site-brand-logo"
-              src="/pixel-cat.svg"
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-            />
+            <span className="cat site-logo-cat" aria-hidden="true" />
             {SITE_NAME}
           </p>
           <nav className="site-nav" aria-label="Nawigacja">

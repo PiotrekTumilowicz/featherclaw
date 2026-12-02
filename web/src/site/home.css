@@ -45,14 +45,121 @@
   font-weight: 600;
 }
 
-.site-brand-logo {
-  width: 1.1rem;
-  height: 1.1rem;
+/*
+ * Quiet cream-on-ink CSS pixel cat beside «BezaSpace».
+ * Pure CSS (box-shadow + ::after eyes) — no SVG/PNG in the header mark.
+ * 12×12 grid mirrors the old favicon silhouette; stays small next to the wordmark.
+ */
+.cat,
+.site-logo-cat {
+  --cat-px: 1.5px;
+  --cat: var(--site-cream, #e8e2d6);
+  --cat-eye: var(--site-ink, #0c0e12);
+  display: inline-block;
+  position: relative;
+  width: calc(var(--cat-px) * 12);
+  height: calc(var(--cat-px) * 12);
   flex: 0 0 auto;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  /* Minimal quiet mark beside «BezaSpace» — not a hero mascot. */
+  vertical-align: middle;
+  /* Minimal quiet mark — not a hero mascot. */
   opacity: 0.78;
+  pointer-events: none;
+}
+
+.cat::before,
+.site-logo-cat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cat-px);
+  height: var(--cat-px);
+  background: transparent;
+  box-shadow:
+    /* ears tip */
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 1) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 1) 0 0 var(--cat),
+    /* ears base */
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 2) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 2) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 2) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 2) 0 0 var(--cat),
+    /* brow */
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 3) 0 0 var(--cat),
+    /* face rows */
+    calc(var(--cat-px) * 1) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 10) calc(var(--cat-px) * 4) 0 0 var(--cat),
+    calc(var(--cat-px) * 1) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 10) calc(var(--cat-px) * 5) 0 0 var(--cat),
+    calc(var(--cat-px) * 1) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    calc(var(--cat-px) * 10) calc(var(--cat-px) * 6) 0 0 var(--cat),
+    /* chin */
+    calc(var(--cat-px) * 2) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 9) calc(var(--cat-px) * 7) 0 0 var(--cat),
+    calc(var(--cat-px) * 3) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 8) calc(var(--cat-px) * 8) 0 0 var(--cat),
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 9) 0 0 var(--cat),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 9) 0 0 var(--cat),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 9) 0 0 var(--cat),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 9) 0 0 var(--cat);
+}
+
+/* Eyes + mouth punched in ink so the face reads at ~18px. */
+.cat::after,
+.site-logo-cat::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cat-px);
+  height: var(--cat-px);
+  background: transparent;
+  box-shadow:
+    calc(var(--cat-px) * 4) calc(var(--cat-px) * 5) 0 0 var(--cat-eye),
+    calc(var(--cat-px) * 7) calc(var(--cat-px) * 5) 0 0 var(--cat-eye),
+    calc(var(--cat-px) * 5) calc(var(--cat-px) * 7) 0 0 var(--cat-eye),
+    calc(var(--cat-px) * 6) calc(var(--cat-px) * 7) 0 0 var(--cat-eye);
 }
 
 .site-brand-mark {
