@@ -48,10 +48,12 @@
 }
 
 /*
- * Charming cream-on-ink CSS pixel cat beside «BezaSpace».
+ * Classic cream-on-ink CSS pixel cat beside «BezaSpace».
  * Pure CSS (box-shadow body + ::after face) — no SVG/PNG in the header mark.
- * 10×10 grid, integer scale(2) → crisp ~20px mascot: hollow ears, soft eyes,
- * tiny nose, soft smile, cream whisker stubs. Still quiet — not a hero.
+ *
+ * Flat 2×1 ear pads on a continuous wide brow, tapered chin, ^ muzzle —
+ * classic box-shadow pixel cat (NOT the tall-ear rabbit from the charm pass).
+ * Integer scale(2) → crisp ~24px mark. Still quiet — not a hero.
  */
 .cat,
 .site-logo-cat {
@@ -59,8 +61,8 @@
   --cat-face: var(--site-ink, #0c0e12);
   display: inline-block;
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
   vertical-align: middle;
   opacity: 0.9;
@@ -75,8 +77,8 @@
 .site-logo-cat::after {
   content: '';
   position: absolute;
-  left: 2px;
-  top: 0;
+  left: 0;
+  top: 2px;
   width: 1px;
   height: 1px;
   background: transparent;
@@ -89,22 +91,39 @@
 .cat::before,
 .site-logo-cat::before {
   box-shadow:
-    /* tall ear tips */
-    2px 0 0 0 var(--cat),
-    7px 0 0 0 var(--cat),
-    /* ear hollows (skip 2,1 / 7,1 → ink shows through) */
+    /* flat 2×1 ear pads on the corners — short + wide (cat), never tall stalks */
+    1px 0px 0 0 var(--cat),
+    2px 0px 0 0 var(--cat),
+    9px 0px 0 0 var(--cat),
+    10px 0px 0 0 var(--cat),
+    /* continuous brow under the pads (head starts immediately) */
+    0px 1px 0 0 var(--cat),
     1px 1px 0 0 var(--cat),
+    2px 1px 0 0 var(--cat),
     3px 1px 0 0 var(--cat),
+    4px 1px 0 0 var(--cat),
+    5px 1px 0 0 var(--cat),
     6px 1px 0 0 var(--cat),
+    7px 1px 0 0 var(--cat),
     8px 1px 0 0 var(--cat),
-    /* ear bases → brow */
+    9px 1px 0 0 var(--cat),
+    10px 1px 0 0 var(--cat),
+    11px 1px 0 0 var(--cat),
+    /* wide upper face */
+    0px 2px 0 0 var(--cat),
     1px 2px 0 0 var(--cat),
     2px 2px 0 0 var(--cat),
     3px 2px 0 0 var(--cat),
+    4px 2px 0 0 var(--cat),
+    5px 2px 0 0 var(--cat),
     6px 2px 0 0 var(--cat),
     7px 2px 0 0 var(--cat),
     8px 2px 0 0 var(--cat),
-    /* crown */
+    9px 2px 0 0 var(--cat),
+    10px 2px 0 0 var(--cat),
+    11px 2px 0 0 var(--cat),
+    /* eye row */
+    0px 3px 0 0 var(--cat),
     1px 3px 0 0 var(--cat),
     2px 3px 0 0 var(--cat),
     3px 3px 0 0 var(--cat),
@@ -113,8 +132,12 @@
     6px 3px 0 0 var(--cat),
     7px 3px 0 0 var(--cat),
     8px 3px 0 0 var(--cat),
-    /* upper face */
-    0 4px 0 0 var(--cat),
+    9px 3px 0 0 var(--cat),
+    10px 3px 0 0 var(--cat),
+    11px 3px 0 0 var(--cat),
+    /* cheeks + cream whisker stubs */
+    -1px 4px 0 0 var(--cat),
+    0px 4px 0 0 var(--cat),
     1px 4px 0 0 var(--cat),
     2px 4px 0 0 var(--cat),
     3px 4px 0 0 var(--cat),
@@ -124,8 +147,10 @@
     7px 4px 0 0 var(--cat),
     8px 4px 0 0 var(--cat),
     9px 4px 0 0 var(--cat),
-    /* eye row */
-    0 5px 0 0 var(--cat),
+    10px 4px 0 0 var(--cat),
+    11px 4px 0 0 var(--cat),
+    12px 4px 0 0 var(--cat),
+    /* muzzle band */
     1px 5px 0 0 var(--cat),
     2px 5px 0 0 var(--cat),
     3px 5px 0 0 var(--cat),
@@ -135,10 +160,8 @@
     7px 5px 0 0 var(--cat),
     8px 5px 0 0 var(--cat),
     9px 5px 0 0 var(--cat),
-    /* cheeks + single cream whisker stubs */
-    -1px 6px 0 0 var(--cat),
-    0 6px 0 0 var(--cat),
-    1px 6px 0 0 var(--cat),
+    10px 5px 0 0 var(--cat),
+    /* chin taper */
     2px 6px 0 0 var(--cat),
     3px 6px 0 0 var(--cat),
     4px 6px 0 0 var(--cat),
@@ -147,45 +170,29 @@
     7px 6px 0 0 var(--cat),
     8px 6px 0 0 var(--cat),
     9px 6px 0 0 var(--cat),
-    10px 6px 0 0 var(--cat),
-    /* solid cheek row (no bow-tie gaps) */
-    1px 7px 0 0 var(--cat),
-    2px 7px 0 0 var(--cat),
     3px 7px 0 0 var(--cat),
     4px 7px 0 0 var(--cat),
     5px 7px 0 0 var(--cat),
     6px 7px 0 0 var(--cat),
     7px 7px 0 0 var(--cat),
-    8px 7px 0 0 var(--cat),
-    /* soft chin */
-    2px 8px 0 0 var(--cat),
-    3px 8px 0 0 var(--cat),
-    4px 8px 0 0 var(--cat),
-    5px 8px 0 0 var(--cat),
-    6px 8px 0 0 var(--cat),
-    7px 8px 0 0 var(--cat),
-    3px 9px 0 0 var(--cat),
-    4px 9px 0 0 var(--cat),
-    5px 9px 0 0 var(--cat),
-    6px 9px 0 0 var(--cat);
+    8px 7px 0 0 var(--cat);
 }
 
 /*
- * Wide eyes + tiny ^ muzzle:
+ * Face on ink — eyes + tiny cat muzzle (^):
  *   ·     ·
  *     · ·
  *    ·   ·
- * Smile corners sit beside the nose column, never under the eyes.
  */
 .cat::after,
 .site-logo-cat::after {
   box-shadow:
-    2px 5px 0 0 var(--cat-face),
-    7px 5px 0 0 var(--cat-face),
+    3px 3px 0 0 var(--cat-face),
+    8px 3px 0 0 var(--cat-face),
+    5px 5px 0 0 var(--cat-face),
+    6px 5px 0 0 var(--cat-face),
     4px 6px 0 0 var(--cat-face),
-    5px 6px 0 0 var(--cat-face),
-    3px 7px 0 0 var(--cat-face),
-    6px 7px 0 0 var(--cat-face);
+    7px 6px 0 0 var(--cat-face);
 }
 
 .site-brand-mark {
