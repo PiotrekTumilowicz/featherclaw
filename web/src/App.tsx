@@ -444,9 +444,9 @@ function orderSeatsAroundSelf<T extends { id: string }>(
  * Wierzchołki foremnego wielokąta / elipsy; index 0 = dół (aktualny gracz).
  * 1 gracz = ten sam punkt dolny (nie środek).
  *
- * Why: hit targets are CSS-sized (`--seat`), but centers come from this math —
- * if rx/ry stay too small while avatars grow on phone, buttons overlap and steal taps.
- * Insight: percentage layout ≠ pixel spacing; on a ~300px nest, +4% rx is ~12px more chord.
+ * Why: phone must keep this oval — no horizontal rail. Hit targets are `--seat` in CSS,
+ * so rx/ry need enough chord that scaled avatars do not share one tap blob.
+ * Insight: % layout ≠ px gap; on a ~340px nest, +4% rx ≈ +14px between neighbors.
  */
 function getNestSeatPosition(
   index: number,
@@ -457,20 +457,22 @@ function getNestSeatPosition(
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 78 }
 
-  /* Promień zostawia miejsce na podpis pod dolnym ptakiem w obrębie sceny.
-     Mobile/oval: push slightly wider so ≤5 seats keep ~44px gaps after --seat shrink. */
   const dense = count >= 9
   const mid = count >= 6
   const ovalish = layout === 'oval' || wide
-  /* wide/oval: one ring for ≤8, slightly larger for ≥9; circle still scales mid. */
+  /* Push oval/wide out so 5–10 seats keep ≥44px chords after mobile --seat shrink. */
   const rx = wide
     ? dense
-      ? 44
-      : 42
+      ? 46
+      : mid
+        ? 44
+        : 42
     : layout === 'oval'
       ? dense
-        ? 42
-        : 40
+        ? 44
+        : mid
+          ? 42
+          : 40
       : dense
         ? 36
         : mid
@@ -478,19 +480,23 @@ function getNestSeatPosition(
           : 32
   const ry = wide
     ? dense
-      ? 34
-      : 32
+      ? 36
+      : mid
+        ? 34
+        : 32
     : layout === 'oval'
       ? dense
-        ? 36
-        : 34
+        ? 38
+        : mid
+          ? 36
+          : 34
       : dense
         ? 32
         : mid
           ? 30
           : 28
   const cx = 50
-  /* Oval/wide: slightly lower center frees top chord on short phone stages. */
+  /* Oval/wide: slightly lower center frees the top of a short phone stage. */
   const cy = ovalish ? 50 : 48
 
   /* kąt 0 = dół; rosnąco przeciwnie do wskazówek (kolejność przy stole). */
@@ -1094,12 +1100,7 @@ function App() {
     if (!seatMenuId) return
     function onDoc(e: MouseEvent) {
       const t = e.target as Element | null
-      /* Rail reuses the same menu state when the oval is hidden on phone. */
-      if (
-        t?.closest?.('.council-seat') ||
-        t?.closest?.('.council-seat-rail-item')
-      )
-        return
+      if (t?.closest?.('.council-seat')) return
       setSeatMenuId(null)
     }
     document.addEventListener('mousedown', onDoc)
@@ -2673,10 +2674,12 @@ function App() {
                       ) : null}
                     </span>
                   )
+                  /* --z from Y: lower-on-screen seats stack above (phone tap order). */
                   const style = {
                     ['--seat-x' as string]: `${seat.x}%`,
                     ['--seat-y' as string]: `${seat.y}%`,
                     ['--i' as string]: String(oi),
+                    ['--z' as string]: String(Math.round(seat.y)),
                   }
                   const onSeat = () => {
                     if (showPropose) {
@@ -2739,20 +2742,16 @@ function App() {
 
             {(() => {
               /*
-               * Why: on narrow/short stages, 6–10 nest seats share one oval and steal taps;
-               * the rail is the reliable hit surface (CSS hides the oval then).
-               * Insight: keep one interactive path — propose / assassin / host kick —
-               * otherwise lobby kick dies when `.council-seats { display: none }`.
+               * Desktop 9+ helper strip only (CSS). Phone keeps the oval — Piotr:
+               * no horizontal avatar rail on narrow screens.
                */
-              if (roostPlayers.length < 6) return null
+              if (roostPlayers.length < 9) return null
               const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
               return (
                 <div className="council-seat-rail" role="list">
                   {seated.map((p) => {
                     const isSelf = !!you && p.id === you.id
                     const pickedOn = showPropose && picked.includes(p.id)
-                    const canKick =
-                      (isHost || isAdmin) && !gameStarted && !isSelf
                     const canAssassinPick =
                       inAssassin &&
                       amAssassin &&
@@ -2761,9 +2760,7 @@ function App() {
                       assassinFinalePhase !== 'strike' &&
                       assassinFinalePhase !== 'result' &&
                       !isSelf
-                    const menuOpen = seatMenuId === p.id
-                    const interactive =
-                      showPropose || canAssassinPick || canKick
+                    const interactive = showPropose || canAssassinPick
                     return (
                       <button
                         key={`rail-${p.id}`}
@@ -2773,45 +2770,22 @@ function App() {
                           'council-seat-rail-item',
                           pickedOn ? 'is-picked' : '',
                           isSelf ? 'is-self' : '',
-                          menuOpen ? 'menu-open' : '',
                         ]
                           .filter(Boolean)
                           .join(' ')}
                         onClick={() => {
-                          if (showPropose) {
-                            setSeatMenuId(null)
-                            togglePick(p.id)
-                            return
-                          }
+                          if (showPropose) togglePick(p.id)
                           if (canAssassinPick) {
-                            setSeatMenuId(null)
                             setAssassinPendingId(p.id)
                             assassinFinalePhaseRef.current = 'choose'
                             setAssassinFinalePhase('choose')
-                            return
-                          }
-                          if (canKick) {
-                            setSeatMenuId((cur) =>
-                              cur === p.id ? null : p.id,
-                            )
                           }
                         }}
                         disabled={!interactive}
-                        aria-pressed={
-                          showPropose
-                            ? pickedOn
-                            : canKick
-                              ? menuOpen
-                              : undefined
-                        }
-                        aria-expanded={canKick ? menuOpen : undefined}
-                        aria-haspopup={canKick ? 'menu' : undefined}
                         aria-label={
                           showPropose
                             ? `Wybierz ${p.name}${isSelf ? ' (TY)' : ''}`
-                            : canKick
-                              ? `Miejsce ${p.name}. Otwórz menu usuwania`
-                              : `Miejsce ${p.name}`
+                            : `Miejsce ${p.name}`
                         }
                       >
                         <span className="council-seat-rail-avatar">
@@ -2834,22 +2808,6 @@ function App() {
                           {p.name}
                           {isSelf ? ' · TY' : ''}
                         </span>
-                        {menuOpen && canKick ? (
-                          <span className="council-seat-menu" role="menu">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="council-seat-menu-kick"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setSeatMenuId(null)
-                                kickPlayer(p.id, p.name)
-                              }}
-                            >
-                              Usuń z pokoju
-                            </button>
-                          </span>
-                        ) : null}
                       </button>
                     )
                   })}
