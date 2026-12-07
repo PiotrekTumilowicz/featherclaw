@@ -1,0 +1,506 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Pas Snów</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111412;color:#e5e6d5;font:15px system-ui}header{height:80px;border-bottom:1px solid #383e35;display:flex;align-items:center;justify-content:space-between;padding:0 40px}b,h1,h2,.tile,button,.dice{font-family:monospace}header b{font-size:25px;letter-spacing:3px;color:#dfc587}small,label{color:#a7ad99}main{padding:30px 40px;display:grid;grid-template-columns:1fr 320px;gap:24px}h1{font-size:32px;margin:6px 0 8px}p{color:#b5baa8;line-height:1.55;margin:5px 0 20px}.board{display:grid;grid-template-columns:repeat(12,1fr);background:#222a20;border:1px solid #4a5441}.tile{aspect-ratio:1.26;display:grid;place-items:center;border:1px solid #ffffff0e;color:#b9c296}.water{background:#263b44;color:#83a1ae}.wall{background:#37362c;color:#a49a76}.bridge{background:#513f2a;color:#c3a36a}.token{width:31px;height:31px;display:grid;place-items:center;background:#c9b276;color:#161a15;border:2px solid #f1db9f;font-weight:bold}.enemy{background:#6f3a35;color:#fff4dc;border-color:#ce8378}.legend{margin-top:13px;color:#a7ad99;font-size:13px}aside{padding-top:27px}.panel{padding:19px;border:1px solid #3b4437;background:#1a201a;margin-bottom:16px}h2{font-size:18px;margin:0 0 13px}.request{border-color:#806d45}.dice{display:flex;gap:9px;margin:12px 0}.dice span{padding:10px 15px;border:1px solid #6f755d;background:#30362a}button{width:100%;padding:11px;background:#d9bd7d;border:0;color:#242017;font-weight:bold;font-size:15px}.log{border-top:1px solid #384034;padding-top:9px;font-size:13px;color:#bcc2ac}
+
+[hidden]{display:none!important}header select,select{background:#242d22;color:#e5e6d5;border:1px solid #6f755d;padding:8px;font:inherit}.dice select{flex:1;min-width:0}button,select{cursor:pointer}button:disabled{opacity:.55;cursor:default}.log div+div{margin-top:7px}.log{overflow-wrap:anywhere}.tile[data-action]{cursor:pointer}.tile[data-action]:hover{outline:2px solid #d9bd7d;z-index:1}.token{width:min(31px,80%);height:auto;aspect-ratio:1}.result{margin:12px 0 0;color:#dfc587;font: bold 16px monospace}@media(max-width:780px){main{grid-template-columns:1fr;padding:20px;gap:12px}header{padding:0 20px}aside{padding-top:0}} 
+button.tile{padding:0;background:#222a20;color:#b9c296}button.tile.water{background:#263b44}button.tile.wall{background:#37362c}button.tile.bridge{background:#513f2a}.tool{display:block;width:100%;margin-bottom:10px}.rolling span{animation:tumble .55s ease both}.rolling span:nth-child(2){animation-delay:.06s}@keyframes tumble{20%{transform:translateY(-13px) rotate(-17deg)}55%{transform:translateY(3px) rotate(13deg)}80%{transform:translateY(-4px) rotate(-5deg)}}@media(prefers-reduced-motion:reduce){.rolling span{animation:none}}
+#gm{display:grid;grid-template-columns:1fr minmax(160px,1fr) auto;gap:12px;align-items:end}#gm h2{margin:0;align-self:center}#gm .tool{margin:3px 0 0}#gm p{grid-column:1/-1;margin:0;font-size:13px}@media(max-width:600px){#gm{grid-template-columns:1fr}#gm p{grid-column:auto}}#town{color:#a7ad99}#edit label{display:block;margin:10px 0}#edit input,#edit textarea,#edit select{display:block;width:100%;margin-top:4px;padding:8px;background:#242d22;color:inherit;border:1px solid #6f755d;font:inherit}#edit textarea{resize:vertical}#saved{display:block;margin-top:8px}#legend{overflow-wrap:anywhere}#log{margin-top:12px;max-height:420px;overflow:auto}#log article{padding:9px 0;border-bottom:1px solid #384034}#log article small{display:block;color:#dfc587;margin-bottom:4px}#log article div{white-space:pre-wrap}#note label{display:block;margin:10px 0}#note textarea{display:block;width:100%;margin-top:4px;padding:8px;background:#242d22;color:inherit;border:1px solid #6f755d;font:inherit}.scene-actions{display:flex;gap:8px;margin:10px 0}#scene-picker{max-width:100%}#marker-form label{display:block;margin:10px 0}#marker-form input,#marker-form select{display:block;width:100%;margin-top:4px;padding:8px;background:#242d22;color:inherit;border:1px solid #6f755d;font:inherit}.token.object{background:#80a8a6;border-color:#bdd8d0}#recipients{border:1px solid #6f755d;padding:8px;margin:12px 0}#recipients label{display:block;padding:4px}#recipients input{margin-right:8px}#turn-order{margin:8px 0;overflow-wrap:anywhere}#player-control select{max-width:100%}</style>
+<header><b>PAS SNÓW</b><label>Widok <select id="view"><option value="gm" selected>Prowadzący</option><option value="player">Gracz</option></select></label></header>
+<main><section><div class="panel" id="scenes" hidden>
+<h2>Sceny sesji</h2><label>Scena do edycji <select id="scene-picker"></select></label>
+<div class="scene-actions"><button type="button" id="new-scene">Dodaj scenę</button><button type="button" id="publish-scene">Pokaż graczom</button></div>
+<small id="live-scene"></small></div><div id="town"></div><h1 id="scene-title"></h1><p id="description"></p><div class="panel" id="gm" hidden><h2>Edytor mapy</h2>
+<label>Narzędzie<select class="tool" id="tool">
+<option value="move">Przesuń znacznik</option><option value="S">Ustaw Sowę</option><option value="K">Ustaw Kawkę</option><option value="W">Ustaw zwiadowcę</option><option value="wall">Ściana</option><option value="water">Woda</option><option value="bridge">Most</option><option value="ground">Wyczyść teren</option>
+</select></label>
+<button id="reveal">Pokaż zwiadowcę</button>
+<p id="map-hint" aria-live="polite"></p></div><div class="board"></div><div class="legend" id="legend"></div></section>
+<aside>
+<div class="panel request" id="request">
+<label id="status">PROWADZĄCY PROSI O RZUT</label><h2 id="roll-title"></h2>
+<label id="player-control" hidden>Grasz jako <select id="roll-player"></select></label>
+<fieldset id="recipients" hidden><legend>Gracze w kolejności kliknięcia</legend></fieldset>
+<p id="turn-order" aria-live="polite"></p>
+<div class="dice" id="dice"></div>
+<button id="roll">Rzuć kośćmi</button>
+<p class="result" id="result" aria-live="polite" hidden></p>
+</div>
+
+<form class="panel" id="edit" hidden>
+<h2>Edycja sceny i postaci</h2>
+<label>Miejscowość<input name="town" required maxlength="80"></label>
+<label>Nazwa sceny<input name="sceneTitle" required maxlength="80"></label>
+<label>Opis sceny<textarea name="description" rows="3"></textarea></label>
+<label>Nazwa testu<input name="rollTitle" required maxlength="80"></label>
+<label>Postać<select id="character"><option value="S">Sowa</option><option value="K">Kawka</option><option value="W">Zwiadowca</option></select></label>
+<label>Nazwa postaci<input name="characterName" required maxlength="50"></label>
+<label>Podpis na pionku<input name="markerLabel" required maxlength="3"></label>
+<label>Ekwipunek<textarea name="inventory" rows="4" placeholder="Jeden przedmiot w wierszu, np. Lina × 1"></textarea></label>
+<button>Zapisz zmiany</button>
+<small id="saved" role="status"></small>
+</form>
+<form class="panel" id="marker-form" hidden>
+<h2>Nowy pionek</h2>
+<label>Rodzaj<select name="kind"><option value="npc">Postać niezależna</option><option value="player">Postać gracza</option><option value="monster">Potwór</option><option value="object">Przedmiot</option></select></label>
+<label>Nazwa<input name="name" required maxlength="50"></label>
+<label>Podpis na mapie<input name="label" required maxlength="3"></label>
+<button>Dodaj pionek</button>
+</form>
+<div class="panel" id="inventory-panel"><h2 id="inventory-title"></h2><div class="log" id="inventory-list"></div></div>
+<div class="panel"><h2>Dziennik sesji</h2>
+<label>Filtr <select id="log-filter"><option value="">Wszystko</option><option>Scena</option><option>Mapa</option><option>Postacie</option><option>Ekwipunek</option><option>Kości</option><option>Notatki</option></select></label>
+<form id="note" hidden><label>Wpis do dziennika<textarea name="message" rows="3" required maxlength="2000"></textarea></label><label><input type="checkbox" name="private"> Tylko dla prowadzącego</label><button>Dodaj wpis</button></form>
+<div class="log" id="log" aria-live="polite"></div></div>
+</aside></main>
+<script>
+const board = document.querySelector('.board')
+const view = document.querySelector('#view')
+const gm = document.querySelector('#gm')
+const reveal = document.querySelector('#reveal')
+const button = document.querySelector('#roll')
+const status = document.querySelector('#status')
+const dice = document.querySelector('#dice')
+const result = document.querySelector('#result')
+const log = document.querySelector('#log')
+const recipients = document.querySelector('#recipients')
+const playerPicker = document.querySelector('#roll-player')
+const turnOrder = document.querySelector('#turn-order')
+const tool = document.querySelector('#tool')
+const hint = document.querySelector('#map-hint')
+const state = {
+  selected: null,
+  order: [],
+  request: null,
+  rolling: false,
+  dice: [6, 20],
+  result: '',
+}
+const symbols = { wall: '▪', water: '≈', bridge: '═', ground: '' }
+const names = { S: 'Sowa', K: 'Kawka', W: 'Zwiadowca' }
+const labels = { S: 'S', K: 'K', W: 'W' }
+const inventories = { S: ['Latarnia × 1', 'Lina × 1'], K: [], W: [] }
+const kinds = { S: 'player', K: 'player', W: 'monster' }
+const scenes = [{
+  info: { town: 'Cichobrzeg', sceneTitle: 'Most przy młynie',
+    description: 'Z drugiej strony mostu dochodzi szczęk metalu.', rollTitle: 'Spostrzegawczość' },
+  positions: { S: '4,4', K: '3,5', W: '9,3' },
+  terrain: new Map(), river: true, revealed: false,
+}, {
+  info: { town: 'Cichobrzeg', sceneTitle: 'Opuszczony młyn',
+    description: 'Kamienne żarna stoją nieruchomo. Z poddasza dobiega szelest.', rollTitle: 'Nasłuchiwanie' },
+  positions: { S: '2,5', K: '3,5' },
+  terrain: new Map([['4,2', 'wall'], ['5,2', 'wall'], ['6,2', 'wall']]), river: false, revealed: false,
+}]
+let editingScene = 0
+let liveScene = 0
+let scene = scenes[0].info
+const currentScene = () => scenes[view.value === 'gm' ? editingScene : liveScene]
+const scenePicker = document.querySelector('#scene-picker')
+const publish = document.querySelector('#publish-scene')
+const markerForm = document.querySelector('#marker-form')
+let markerId = 0
+
+function renderScenePicker() {
+  const gmView = view.value === 'gm'
+  document.querySelector('#scenes').hidden = !gmView
+  markerForm.hidden = !gmView
+  scenePicker.replaceChildren()
+  scenes.forEach(({info}, index) => {
+    scenePicker.add(new Option(info.sceneTitle + (index === liveScene ? ' (na żywo)' : ''), index))
+  })
+  scenePicker.value = editingScene
+  publish.disabled = editingScene === liveScene
+  document.querySelector('#live-scene').textContent = 'Gracze widzą: ' + scenes[liveScene].info.sceneTitle
+}
+
+function refreshScene() {
+  scene = currentScene().info
+  state.selected = null
+  fillEditor()
+  render()
+}
+
+scenePicker.onchange = () => {
+  editingScene = Number(scenePicker.value)
+  refreshScene()
+}
+document.querySelector('#new-scene').onclick = () => {
+  scenes.push({
+    info: { town: scene.town, sceneTitle: 'Nowa scena ' + (scenes.length + 1), description: '', rollTitle: 'Test' },
+    positions: {}, terrain: new Map(), river: false, revealed: false,
+  })
+  editingScene = scenes.length - 1
+  refreshScene()
+  edit.elements.sceneTitle.focus()
+  edit.elements.sceneTitle.select()
+}
+publish.onclick = () => {
+  liveScene = editingScene
+  state.request = null
+  state.result = ''
+  addLog('Scena', 'Pokazano scenę „' + scene.sceneTitle + '” w miejscowości „' + scene.town + '”.')
+  render()
+}
+markerForm.onsubmit = (event) => {
+  event.preventDefault()
+  const data = new FormData(markerForm)
+  const name = data.get('name').trim()
+  const label = data.get('label').trim()
+  if (!name || !label) return
+  const key = 'marker-' + (++markerId)
+  names[key] = name
+  labels[key] = label
+  kinds[key] = data.get('kind')
+  inventories[key] = []
+  character.add(new Option(name, key))
+  tool.add(new Option('Ustaw pionek: ' + name, key))
+  character.value = key
+  tool.value = key
+  markerForm.reset()
+  refreshScene()
+  hint.textContent = 'Kliknij wolne pole, aby ustawić pionek „' + name + '”.'
+}
+const edit = document.querySelector('#edit')
+const character = document.querySelector('#character')
+const saved = document.querySelector('#saved')
+
+function fillEditor() {
+  for (const [key, value] of Object.entries(scene)) edit.elements[key].value = value
+  const key = character.value
+  edit.elements.characterName.value = names[key]
+  edit.elements.markerLabel.value = labels[key]
+  edit.elements.inventory.value = inventories[key].join('\n')
+}
+
+function renderDetails(isGM) {
+  document.querySelector('#town').textContent = scene.town
+  document.querySelector('#scene-title').textContent = scene.sceneTitle
+  document.querySelector('#description').textContent = scene.description
+  document.querySelector('#roll-title').textContent = scene.rollTitle
+  for (const key of Object.keys(names)) {
+    character.querySelector('option[value="' + key + '"]').textContent = names[key]
+    tool.querySelector('option[value="' + key + '"]').textContent = 'Ustaw pionek: ' + names[key]
+  }
+  reveal.hidden = !currentScene().positions.W
+  reveal.textContent = (currentScene().revealed ? 'Ukryj: ' : 'Pokaż: ') + names.W
+  const key = isGM ? character.value : playerPicker.value
+  document.querySelector('#inventory-title').textContent = 'Ekwipunek · ' + names[key]
+  const list = document.querySelector('#inventory-list')
+  list.replaceChildren()
+  for (const item of inventories[key].length ? inventories[key] : ['Brak przedmiotów']) {
+    const row = document.createElement('div')
+    row.textContent = item
+    list.append(row)
+  }
+  document.querySelector('#legend').textContent = Object.keys(names)
+    .filter(key => currentScene().positions[key] && (key !== 'W' || isGM || currentScene().revealed))
+    .map(key => labels[key] + ' · ' + names[key]).concat(['≈ · Woda', '═ · Most']).join(' / ')
+}
+
+character.onchange = () => {
+  const key = character.value
+  edit.elements.characterName.value = names[key]
+  edit.elements.markerLabel.value = labels[key]
+  edit.elements.inventory.value = inventories[key].join('\n')
+  saved.textContent = ''
+  renderDetails(true)
+}
+
+edit.onsubmit = (event) => {
+  event.preventDefault()
+  const key = character.value
+  const data = new FormData(edit)
+  const before = { ...scene }
+  const oldName = names[key]
+  const oldLabel = labels[key]
+  const oldInventory = inventories[key].join(', ')
+  for (const name of Object.keys(scene)) {
+    scene[name] = data.get(name).trim() || (name === 'description' ? '' : scene[name])
+  }
+  names[key] = data.get('characterName').trim() || names[key]
+  labels[key] = data.get('markerLabel').trim() || labels[key]
+  inventories[key] = data.get('inventory').split('\n').map(item => item.trim()).filter(Boolean)
+  const fieldNames = { town: 'Miejscowość', sceneTitle: 'Scena', description: 'Opis sceny', rollTitle: 'Nazwa testu' }
+  for (const field of Object.keys(scene)) {
+    if (before[field] !== scene[field]) addLog('Scena', fieldNames[field] + ' · ' + (before[field] || '—') + ' → ' + (scene[field] || '—'))
+  }
+  const hiddenEnemy = key === 'W' && !currentScene().revealed
+  if (oldName !== names[key] || oldLabel !== labels[key]) {
+    addLog('Postacie', oldName + ' [' + oldLabel + '] → ' + names[key] + ' [' + labels[key] + ']', gmName, hiddenEnemy)
+  }
+  const inventory = inventories[key].join(', ')
+  if (oldInventory !== inventory) addLog('Ekwipunek', names[key] + ' · ' + (oldInventory || 'pusty') + ' → ' + (inventory || 'pusty'), gmName, key !== 'S')
+  fillEditor()
+  render()
+  saved.textContent = 'Zapisano w bieżącej sesji.'
+}
+const sides = [4, 6, 8, 10, 12, 20, 100]
+const entries = []
+const logFilter = document.querySelector('#log-filter')
+const note = document.querySelector('#note')
+const clock = new Intl.DateTimeFormat('pl', { timeStyle: 'medium' })
+
+function renderLog() {
+  const gmView = view.value === 'gm'
+  note.hidden = !gmView
+  log.replaceChildren()
+  for (const entry of entries) {
+    if ((!gmView && entry.private) || (logFilter.value && entry.category !== logFilter.value)) continue
+    const row = document.createElement('article')
+    const meta = document.createElement('small')
+    meta.textContent = [entry.time, entry.category, entry.author, entry.private ? 'prywatny' : ''].filter(Boolean).join(' · ')
+    const body = document.createElement('div')
+    body.textContent = entry.message
+    row.append(meta, body)
+    log.append(row)
+  }
+  if (!log.children.length) log.textContent = 'Brak wpisów w tym widoku.'
+}
+
+function addLog(category, message, author = gmName, privateEntry = view.value === 'gm' && editingScene !== liveScene) {
+  privateEntry ||= view.value === 'gm' && editingScene !== liveScene
+  entries.unshift({ category, message, author, private: privateEntry, time: clock.format(new Date()) })
+  renderLog()
+  saveSession()
+}
+
+logFilter.onchange = renderLog
+note.onsubmit = (event) => {
+  event.preventDefault()
+  const message = note.elements.message.value.trim()
+  if (!message) return
+  addLog('Notatki', message, gmName, note.elements.private.checked)
+  note.reset()
+}
+
+const coordinate = key => '(' + key.split(',').map(value => Number(value) + 1).join(', ') + ')'
+
+function editCell(key, marker, terrain) {
+  const action = tool.value
+  if (Object.hasOwn(symbols, action)) {
+    if (marker && (action === 'wall' || action === 'water')) {
+      hint.textContent = 'Najpierw przesuń znacznik z tego pola.'
+      return
+    }
+    if (terrain !== action) {
+      currentScene().terrain.set(key, action)
+      const terrainNames = { ground: 'ziemia', wall: 'ściana', water: 'woda', bridge: 'most' }
+      addLog('Mapa', 'Pole ' + coordinate(key) + ' · ' + terrainNames[terrain] + ' → ' + terrainNames[action])
+    }
+  } else if (action === 'move' && marker) {
+    state.selected = state.selected === marker ? null : marker
+  } else {
+    const piece = action === 'move' ? state.selected : action
+    if (!piece) return
+    if ((marker && marker !== piece) || terrain === 'water' || terrain === 'wall') {
+      hint.textContent = 'Wybierz wolne pole na ziemi lub moście.'
+      return
+    }
+    const previous = currentScene().positions[piece]
+    currentScene().positions[piece] = key
+    if (previous !== key) addLog('Mapa', names[piece] + ' · ' + (previous ? coordinate(previous) + ' → ' : 'ustawiono na ') + coordinate(key), gmName, piece === 'W' && !currentScene().revealed)
+    state.selected = null
+  }
+  renderBoard()
+  saveSession()
+  board.querySelector('[data-cell="' + key + '"]')?.focus()
+}
+
+function renderBoard() {
+  board.replaceChildren()
+  const isGM = view.value === 'gm'
+  const tokens = Object.fromEntries(Object.entries(currentScene().positions).map(([name, key]) => [key, name]))
+  hint.textContent = tool.value === 'move'
+    ? state.selected ? 'Wybrano: ' + names[state.selected] + '. Wskaż pole docelowe.' : 'Kliknij znacznik, a potem pole docelowe.'
+    : 'Kliknij pole, aby użyć wybranego narzędzia.'
+
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) {
+    const key = [x, y].join(',')
+    const river = currentScene().river && (x === 6 || x === 7)
+    const wall = currentScene().river && ((y === 1 && x >= 1 && x <= 4) || (x === 1 && y === 2))
+    const terrain = currentScene().terrain.get(key) ?? (river ? (y === 4 ? 'bridge' : 'water') : wall ? 'wall' : 'ground')
+    const cell = document.createElement(isGM ? 'button' : 'div')
+    cell.className = 'tile ' + terrain
+    cell.dataset.cell = key
+    cell.textContent = symbols[terrain]
+    const marker = tokens[key]
+    if (marker && (marker !== 'W' || currentScene().revealed || isGM)) {
+      const token = document.createElement('span')
+      token.textContent = labels[marker]
+      token.title = names[marker]
+      token.className = 'token' + (kinds[marker] === 'monster' ? ' enemy' : kinds[marker] === 'object' ? ' object' : '')
+      if (marker === 'W' && !currentScene().revealed) token.style.opacity = '.45'
+      if (marker === state.selected) token.style.outline = '2px solid #fff'
+      cell.replaceChildren(token)
+    }
+    if (isGM) {
+      cell.type = 'button'
+      cell.dataset.action = ''
+      cell.setAttribute('aria-label', 'Pole ' + (x + 1) + ', ' + (y + 1) + (marker ? ' · ' + names[marker] : ''))
+      cell.onclick = () => editCell(key, marker, terrain)
+    }
+    board.append(cell)
+  }
+}
+
+function renderRoll(isGM) {
+  const players = Object.keys(names).filter(key => kinds[key] === 'player')
+  const previousPlayer = playerPicker.value
+  playerPicker.replaceChildren(...players.map(key => new Option(names[key], key)))
+  playerPicker.value = players.includes(previousPlayer) ? previousPlayer : players[0]
+  playerPicker.disabled = state.rolling
+  document.querySelector('#player-control').hidden = isGM
+  recipients.hidden = !isGM
+  for (const label of recipients.querySelectorAll('label')) label.remove()
+  for (const key of players) {
+    const label = document.createElement('label')
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked = state.order.includes(key)
+    checkbox.disabled = Boolean(state.request)
+    checkbox.onchange = () => {
+      state.order = checkbox.checked ? [...state.order, key] : state.order.filter(item => item !== key)
+      renderRoll(true)
+    }
+    const position = state.order.indexOf(key)
+    label.append(checkbox, (position < 0 ? '' : (position + 1) + '. ') + names[key])
+    recipients.append(label)
+  }
+
+  const request = state.request
+  const active = request?.queue[0]
+  status.textContent = active ? 'Tura: ' + names[active] : isGM ? 'Zlecenie rzutu' : 'Brak aktywnego rzutu'
+  turnOrder.textContent = (request?.queue ?? (isGM ? state.order : [])).map(key => names[key]).join(' → ')
+  document.querySelector('#roll-title').textContent = request?.title ?? scene.rollTitle
+  button.textContent = isGM ? (active ? 'Rzut w toku' : 'Zleć rzut') : 'Rzuć kośćmi'
+  button.disabled = state.rolling || (isGM
+    ? editingScene !== liveScene || Boolean(active) || !state.order.length
+    : !active || active !== playerPicker.value)
+  view.disabled = state.rolling
+  result.hidden = !state.result
+  result.textContent = state.result
+  dice.replaceChildren()
+  const editable = isGM && !active
+  const displayedDice = request?.dice ?? state.dice
+  displayedDice.forEach((value, index) => {
+    if (!editable && !value) return
+    const control = document.createElement(editable ? 'select' : 'span')
+    if (editable) {
+      control.setAttribute('aria-label', 'Kość ' + (index + 1))
+      const options = index === 1 ? [0, ...sides] : sides
+      for (const size of options) control.add(new Option(size ? 'k' + size : 'Bez drugiej kości', size))
+      control.value = value
+      control.onchange = () => { state.dice[index] = Number(control.value); saveSession() }
+    } else {
+      control.textContent = 'k' + value
+    }
+    dice.append(control)
+  })
+}
+
+function render() {
+  const isGM = view.value === 'gm'
+  gm.hidden = !isGM
+  edit.hidden = !isGM
+  renderRoll(isGM)
+  renderDetails(isGM)
+  renderScenePicker()
+  renderLog()
+  saveSession()
+  renderBoard()
+}
+playerPicker.onchange = () => { renderRoll(false); renderDetails(false) }
+view.onchange = refreshScene
+tool.onchange = () => { state.selected = null; renderBoard() }
+reveal.onclick = () => {
+  currentScene().revealed = !currentScene().revealed
+  if (currentScene().revealed) addLog('Mapa', 'Odsłonięto postać ' + names.W + ' na polu ' + coordinate(currentScene().positions.W) + '.')
+  else addLog('Mapa', 'Ukryto postać: ' + names.W + '.', gmName, true)
+  render()
+}
+button.onclick = () => {
+  if (state.rolling) return
+  if (view.value === 'gm') {
+    if (state.request || !state.order.length || editingScene !== liveScene) return
+    state.request = { title: scene.rollTitle, dice: state.dice.filter(Boolean), queue: [...state.order] }
+    state.result = ''
+    addLog('Kości', 'Zlecono: ' + state.request.title + ' · ' + state.order.map(key => names[key]).join(' → ') +
+      ' · ' + state.request.dice.map(size => 'k' + size).join(' + '))
+    render()
+    return
+  }
+
+  const request = state.request
+  const active = request?.queue[0]
+  if (!active || active !== playerPicker.value) return
+  const rolls = request.dice.map(size => ({ size, value: 1 + Math.floor(Math.random() * size) }))
+  const values = rolls.map(({size, value}) => 'k' + size + ': ' + value)
+  const sum = rolls.reduce((total, die) => total + die.value, 0)
+  state.rolling = true
+  render()
+  dice.classList.add('rolling')
+  const finish = () => {
+    dice.classList.remove('rolling')
+    state.result = names[active] + ' · ' + values.join(' · ') + (rolls.length > 1 ? ' · suma: ' + sum : '')
+    request.queue.shift()
+    if (!request.queue.length) state.request = null
+    state.rolling = false
+    addLog('Kości', request.title + ' · ' + values.join(' · ') + (rolls.length > 1 ? ' · suma: ' + sum : ''), names[active])
+    render()
+  }
+  setTimeout(finish, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650)
+}
+const gmName = 'Prowadzący'
+const storageKey = 'pas-snow-makieta-v1'
+
+function saveSession() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      scenes: scenes.map(item => ({ ...item, terrain: [...item.terrain] })),
+      editingScene, liveScene, names, labels, kinds, inventories, entries, markerId,
+      roll: { order: state.order, request: state.request, dice: state.dice, result: state.result },
+    }))
+  } catch {
+    // The local file can still be used with storage disabled.
+  }
+}
+
+function restoreSession() {
+  try {
+    const savedSession = JSON.parse(localStorage.getItem(storageKey))
+    if (!savedSession?.scenes?.length) return false
+    scenes.splice(0, scenes.length, ...savedSession.scenes.map(item => ({ ...item, terrain: new Map(item.terrain) })))
+    editingScene = savedSession.editingScene
+    liveScene = savedSession.liveScene
+    for (const [target, source] of [[names, 'names'], [labels, 'labels'], [kinds, 'kinds'], [inventories, 'inventories']]) {
+      Object.assign(target, savedSession[source])
+    }
+    const previousRoll = savedSession.roll
+    if (previousRoll) {
+      state.dice = previousRoll.dice
+      state.result = previousRoll.result
+      state.order = previousRoll.order ?? []
+      state.request = previousRoll.request ?? null
+    }
+    const oldGmName = 'Kon' + 'rad'
+    entries.push(...savedSession.entries.map(entry => ({
+      ...entry,
+      author: entry.author === oldGmName ? gmName : entry.author,
+      message: entry.category === 'Notatki'
+        ? entry.message
+        : entry.message.replace(new RegExp('^' + oldGmName + ' '), gmName + ' '),
+    })))
+    markerId = savedSession.markerId
+    for (const key of Object.keys(names).filter(key => key.startsWith('marker-'))) {
+      character.add(new Option(names[key], key))
+      tool.add(new Option('Ustaw pionek: ' + names[key], key))
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+if (!restoreSession()) addLog('Scena', 'Otwarto scenę „' + scene.sceneTitle + '”.')
+refreshScene()
+</script></html>

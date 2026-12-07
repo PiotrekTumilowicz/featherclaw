@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
 import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
 import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
@@ -12,6 +13,10 @@ function pathIsPlay(pathname: string): boolean {
 
 function pathIsEdit(pathname: string): boolean {
   return pathname === '/edit' || pathname.startsWith('/edit/')
+}
+
+function pathIsPasSnow(pathname: string): boolean {
+  return pathname === '/pas-snow' || pathname.startsWith('/pas-snow/')
 }
 
 function navigate(to: string) {
@@ -36,7 +41,9 @@ function Root() {
       ? 'Featherclaw'
       : pathIsEdit(path)
         ? `${SITE_NAME} · edit`
-        : SITE_META_TITLE
+        : pathIsPasSnow(path)
+          ? 'Pas Snów'
+          : SITE_META_TITLE
   }, [path])
 
   if (pathIsPlay(path)) {
@@ -47,10 +54,15 @@ function Root() {
     return <EditPage onOpenHome={() => navigate('/')} />
   }
 
+  if (pathIsPasSnow(path)) {
+    return <PasSnowPage onOpenHome={() => navigate('/')} />
+  }
+
   return (
     <HomePage
       onOpenPlay={() => navigate('/play')}
       onOpenEdit={() => navigate('/edit')}
+      onOpenPasSnow={() => navigate('/pas-snow')}
     />
   )
 }

@@ -15,9 +15,10 @@ const BUILD_HINT = 'v2-bezaspace-mobile-nav'
 type Props = {
   onOpenPlay?: () => void
   onOpenEdit?: () => void
+  onOpenPasSnow?: () => void
 }
 
-export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
+export function HomePage({ onOpenPlay, onOpenEdit, onOpenPasSnow }: Props) {
   const [posts, setPosts] = useState<SitePost[]>(SEED_POSTS)
   const [loadState, setLoadState] = useState<'loading' | 'live' | 'seed'>(
     'loading',
@@ -57,6 +58,12 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
     onOpenEdit()
   }
 
+  function goPasSnow(e: MouseEvent) {
+    if (!onOpenPasSnow) return
+    e.preventDefault()
+    onOpenPasSnow()
+  }
+
   return (
     <div className="site-root">
       <div className="site-shell">
@@ -78,6 +85,9 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             </a>
             <a className="site-nav-link" href="/play" onClick={goPlay}>
               Featherclaw
+            </a>
+            <a className="site-nav-link" href="/pas-snow" onClick={goPasSnow}>
+              Pas Snów
             </a>
             <a className="site-nav-link" href="/edit" onClick={goEdit}>
               Edit
@@ -129,7 +139,14 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             posts.map((post) => {
               const href = post.href || '#'
               const isPlay = href === '/play' || href.startsWith('/play/')
+              const isPasSnow =
+                href === '/pas-snow' || href.startsWith('/pas-snow/')
               const clickable = Boolean(post.href)
+              const onPostClick = isPlay
+                ? goPlay
+                : isPasSnow
+                  ? goPasSnow
+                  : undefined
               const inner = (
                 <>
                   <p className="site-post-meta">
@@ -157,7 +174,7 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
                   key={post.id ?? post.slug}
                   className="site-post"
                   href={href}
-                  onClick={isPlay ? goPlay : undefined}
+                  onClick={onPostClick}
                 >
                   {inner}
                 </a>

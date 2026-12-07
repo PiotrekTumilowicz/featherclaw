@@ -1,0 +1,460 @@
+/* Style z makiety — scoped pod .pas-snow-root (motywy BezaSpace później). */
+
+.pas-snow-page {
+  min-height: 100dvh;
+  background: #111412;
+}
+
+.pas-snow-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px;
+  border-bottom: 1px solid #383e35;
+  background: #161b16;
+  color: #a7ad99;
+  font: 13px system-ui, sans-serif;
+}
+
+.pas-snow-chrome a {
+  color: #dfc587;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.pas-snow-chrome a:hover {
+  text-decoration: underline;
+}
+
+.pas-snow-root,
+.pas-snow-root * {
+  box-sizing: border-box;
+}
+
+.pas-snow-root {
+  margin: 0;
+  background: #111412;
+  color: #e5e6d5;
+  font: 15px system-ui, sans-serif;
+}
+
+/*
+  index.css Featherclawa ustawia uppercase/arcade na h1/button globalnie.
+  Pas Snów izoluje się tutaj — bez przejmowania motywu gry (motywy później).
+*/
+.pas-snow-root h1,
+.pas-snow-root h2,
+.pas-snow-root h3 {
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+  font-weight: bold;
+}
+
+.pas-snow-root button {
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+  position: static;
+  isolation: auto;
+  overflow: visible;
+  border: 0;
+}
+
+.pas-snow-root button::after {
+  content: none;
+  display: none;
+}
+
+.pas-snow-root select,
+.pas-snow-root input,
+.pas-snow-root textarea {
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+}
+
+.pas-snow-root [hidden] {
+  display: none !important;
+}
+
+.pas-snow-root header {
+  height: 80px;
+  border-bottom: 1px solid #383e35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+.pas-snow-root b,
+.pas-snow-root h1,
+.pas-snow-root h2,
+.pas-snow-root .tile,
+.pas-snow-root button,
+.pas-snow-root .dice {
+  font-family: monospace;
+}
+
+.pas-snow-root header b {
+  font-size: 25px;
+  letter-spacing: 3px;
+  color: #dfc587;
+}
+
+.pas-snow-root small,
+.pas-snow-root label {
+  color: #a7ad99;
+}
+
+.pas-snow-root main {
+  padding: 30px 40px;
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+}
+
+.pas-snow-root h1 {
+  font-size: 32px;
+  margin: 6px 0 8px;
+}
+
+.pas-snow-root p {
+  color: #b5baa8;
+  line-height: 1.55;
+  margin: 5px 0 20px;
+}
+
+.pas-snow-root .board {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  background: #222a20;
+  border: 1px solid #4a5441;
+}
+
+.pas-snow-root .tile {
+  aspect-ratio: 1.26;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff0e;
+  color: #b9c296;
+}
+
+.pas-snow-root .water {
+  background: #263b44;
+  color: #83a1ae;
+}
+
+.pas-snow-root .wall {
+  background: #37362c;
+  color: #a49a76;
+}
+
+.pas-snow-root .bridge {
+  background: #513f2a;
+  color: #c3a36a;
+}
+
+.pas-snow-root .token {
+  width: min(31px, 80%);
+  height: auto;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: #c9b276;
+  color: #161a15;
+  border: 2px solid #f1db9f;
+  font-weight: bold;
+}
+
+.pas-snow-root .enemy {
+  background: #6f3a35;
+  color: #fff4dc;
+  border-color: #ce8378;
+}
+
+.pas-snow-root .object {
+  background: #80a8a6;
+  border-color: #bdd8d0;
+}
+
+.pas-snow-root .legend {
+  margin-top: 13px;
+  color: #a7ad99;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pas-snow-root aside {
+  padding-top: 27px;
+}
+
+.pas-snow-root .panel {
+  padding: 19px;
+  border: 1px solid #3b4437;
+  background: #1a201a;
+  margin-bottom: 16px;
+}
+
+.pas-snow-root h2 {
+  font-size: 18px;
+  margin: 0 0 13px;
+}
+
+.pas-snow-root .request {
+  border-color: #806d45;
+}
+
+.pas-snow-root .dice {
+  display: flex;
+  gap: 9px;
+  margin: 12px 0;
+}
+
+.pas-snow-root .dice span {
+  padding: 10px 15px;
+  border: 1px solid #6f755d;
+  background: #30362a;
+}
+
+.pas-snow-root button {
+  width: 100%;
+  padding: 11px;
+  background: #d9bd7d;
+  border: 0;
+  color: #242017;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pas-snow-root button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pas-snow-root header select,
+.pas-snow-root select {
+  background: #242d22;
+  color: #e5e6d5;
+  border: 1px solid #6f755d;
+  padding: 8px;
+  font: inherit;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.pas-snow-root .dice select {
+  flex: 1;
+  min-width: 0;
+}
+
+.pas-snow-root .log {
+  border-top: 1px solid #384034;
+  padding-top: 9px;
+  font-size: 13px;
+  color: #bcc2ac;
+  overflow-wrap: anywhere;
+}
+
+.pas-snow-root .log div + div {
+  margin-top: 7px;
+}
+
+.pas-snow-root .tile[data-action] {
+  cursor: pointer;
+}
+
+.pas-snow-root .tile[data-action]:hover {
+  outline: 2px solid #d9bd7d;
+  z-index: 1;
+}
+
+.pas-snow-root button.tile {
+  padding: 0;
+  background: #222a20;
+  color: #b9c296;
+}
+
+.pas-snow-root button.tile.water {
+  background: #263b44;
+}
+
+.pas-snow-root button.tile.wall {
+  background: #37362c;
+}
+
+.pas-snow-root button.tile.bridge {
+  background: #513f2a;
+}
+
+.pas-snow-root .tool {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.pas-snow-root .rolling span {
+  animation: pas-snow-tumble 0.55s ease both;
+}
+
+.pas-snow-root .rolling span:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+@keyframes pas-snow-tumble {
+  20% {
+    transform: translateY(-13px) rotate(-17deg);
+  }
+  55% {
+    transform: translateY(3px) rotate(13deg);
+  }
+  80% {
+    transform: translateY(-4px) rotate(-5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-snow-root .rolling span {
+    animation: none;
+  }
+}
+
+.pas-snow-root .result {
+  margin: 12px 0 0;
+  color: #dfc587;
+  font: bold 16px monospace;
+}
+
+.pas-snow-root .gm-tools {
+  display: grid;
+  grid-template-columns: 1fr minmax(160px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.pas-snow-root .gm-tools h2 {
+  margin: 0;
+  align-self: center;
+}
+
+.pas-snow-root .gm-tools .tool {
+  margin: 3px 0 0;
+}
+
+.pas-snow-root .gm-tools p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+
+.pas-snow-root .town {
+  color: #a7ad99;
+}
+
+.pas-snow-root .edit-form label,
+.pas-snow-root .note-form label,
+.pas-snow-root .marker-form label {
+  display: block;
+  margin: 10px 0;
+}
+
+.pas-snow-root .edit-form input,
+.pas-snow-root .edit-form textarea,
+.pas-snow-root .edit-form select,
+.pas-snow-root .note-form textarea,
+.pas-snow-root .marker-form input,
+.pas-snow-root .marker-form select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  background: #242d22;
+  color: inherit;
+  border: 1px solid #6f755d;
+  font: inherit;
+}
+
+.pas-snow-root .edit-form textarea,
+.pas-snow-root .note-form textarea {
+  resize: vertical;
+}
+
+.pas-snow-root .saved {
+  display: block;
+  margin-top: 8px;
+}
+
+.pas-snow-root .journal {
+  margin-top: 12px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.pas-snow-root .journal article {
+  padding: 9px 0;
+  border-bottom: 1px solid #384034;
+}
+
+.pas-snow-root .journal article small {
+  display: block;
+  color: #dfc587;
+  margin-bottom: 4px;
+}
+
+.pas-snow-root .journal article div {
+  white-space: pre-wrap;
+}
+
+.pas-snow-root .scene-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.pas-snow-root .recipients {
+  border: 1px solid #6f755d;
+  padding: 8px;
+  margin: 12px 0;
+}
+
+.pas-snow-root .recipients label {
+  display: block;
+  padding: 4px;
+}
+
+.pas-snow-root .recipients input {
+  margin-right: 8px;
+}
+
+.pas-snow-root .turn-order {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 780px) {
+  .pas-snow-root main {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 12px;
+  }
+
+  .pas-snow-root header {
+    padding: 0 20px;
+  }
+
+  .pas-snow-root aside {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .pas-snow-root .gm-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .pas-snow-root .gm-tools p {
+    grid-column: auto;
+  }
+}
