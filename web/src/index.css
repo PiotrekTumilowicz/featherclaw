@@ -94,20 +94,6 @@
   --gb-evil: #e07070;
   --gb-good: #c8c4f0;
 }
-/* PWC — złagodzony pomarańcz */
-[data-palette='pwc-light'] {
-  --gb-bg: #f7f3ef;
-  --gb-fg: #d4895a;
-  --gb-evil: #c04040;
-  --gb-good: #d4895a;
-}
-[data-palette='pwc-dark'] {
-  --gb-bg: #2a2826;
-  --gb-fg: #e0a070;
-  --gb-evil: #d05040;
-  --gb-good: #e0a070;
-}
-
 :root {
   --bg: var(--gb-bg);
   --bg-panel: var(--gb-bg);
@@ -157,30 +143,6 @@
   --scene-bg-filter: saturate(0.88) brightness(0.76) contrast(1.06);
 }
 
-[data-palette='pwc-light'] {
-  --table-variant-nest-filter: sepia(0.5) saturate(1.4) hue-rotate(150deg)
-    brightness(1.12) contrast(1.05);
-  --table-variant-nest-inner-filter: sepia(0.34) saturate(1.05)
-    hue-rotate(152deg) brightness(1.14) contrast(0.98);
-  --nest-core-bg: color-mix(in srgb, #f7f3ef 70%, #22414a 30%);
-  --nest-core-border: color-mix(in srgb, #325f6c 58%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #f0ebe4 55%, #9aa8ae);
-  --scene-bg-opacity: 0.82;
-  --scene-bg-filter: saturate(0.92) brightness(1.02) contrast(1.02);
-}
-
-[data-palette='pwc-dark'] {
-  --table-variant-nest-filter: sepia(0.55) saturate(1.95) hue-rotate(164deg)
-    brightness(0.9) contrast(1.18);
-  --table-variant-nest-inner-filter: sepia(0.46) saturate(1.6) hue-rotate(170deg)
-    brightness(0.94) contrast(1.08);
-  --nest-core-bg: color-mix(in srgb, #1a252a 64%, transparent);
-  --nest-core-border: color-mix(in srgb, #87b6c7 50%, transparent);
-  --nest-floor-fill: color-mix(in srgb, #3a4448 35%, #a4b0b6);
-  --scene-bg-opacity: 0.7;
-  --scene-bg-filter: saturate(0.9) brightness(0.74) contrast(1.06);
-}
-
 [data-palette='tamagato'] {
   --table-variant-nest-filter: sepia(0.46) saturate(1.25) hue-rotate(136deg)
     brightness(1.08) contrast(1.03);
@@ -206,7 +168,6 @@ html[data-art-variant='v2'] {
   --scene-bg-filter: saturate(0.82) brightness(0.86) contrast(1.06);
 }
 
-html[data-art-variant='v2'][data-palette='pwc-light'],
 html[data-art-variant='v2'][data-palette='tamagato'] {
   --scene-bg-opacity: 0.92;
   --scene-bg-filter: saturate(0.9) brightness(1.02) contrast(1.03);
@@ -234,7 +195,6 @@ html[data-art-variant='v2'][data-palette='c64'] {
 
 html[data-art-variant='v2'][data-palette='grape'],
 html[data-art-variant='v2'][data-palette='chewed'],
-html[data-art-variant='v2'][data-palette='pwc-dark'],
 html[data-art-variant='v2'][data-palette='coffee'],
 html[data-art-variant='v2'][data-palette='urine'] {
   --v2-tint-opacity: 0.92;

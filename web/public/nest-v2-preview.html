@@ -43,7 +43,7 @@
       --bg: #2a4030; --bg-scene: #2a4030; --fg: #c5d99a; --line: #c5d99a;
       --v2-tint-color: #c5d99a; --v2-tint-opacity: 0.92;
     }
-    html[data-palette='pwc-light'] {
+    html[data-palette='REMOVED-pwc'] {
       --bg: #f7f3ef; --bg-scene: #f7f3ef; --fg: #d4895a; --line: #d4895a; --ink: #f7f3ef;
       --v2-tint-color: color-mix(in srgb, #d4895a 82%, #1a1a1a 18%); --v2-tint-opacity: 0.95;
     }
@@ -492,7 +492,6 @@
       <button type="button" id="pal-dark" class="on">Roost</button>
       <button type="button" id="pal-gameboy">GB</button>
       <button type="button" id="pal-light">Tama</button>
-      <button type="button" id="pal-pwc-light">PWC</button>
     </span>
     <span class="grp" id="hoods" aria-label="Awatar">
       <button type="button" id="hood-ref" class="on">Awatar ref</button>
@@ -697,14 +696,13 @@
 
     function setPalette(id) {
       document.documentElement.dataset.palette = id
-      ;['dark', 'gameboy', 'light', 'pwc-light'].forEach((k) => {
+      ;['dark', 'gameboy', 'light'].forEach((k) => {
         document.getElementById('pal-' + k).classList.toggle('on', k === id)
       })
     }
     document.getElementById('pal-dark').onclick = () => setPalette('dark')
     document.getElementById('pal-gameboy').onclick = () => setPalette('gameboy')
     document.getElementById('pal-light').onclick = () => setPalette('light')
-    document.getElementById('pal-pwc-light').onclick = () => setPalette('pwc-light')
 
     function setNest(id) {
       nestStyle = id === 'none' ? 'none' : 'tlo'
@@ -731,7 +729,7 @@
     const bootNest = boot.get('nest')
     const bootLay = boot.get('layout')
     const bootN = Number(boot.get('n'))
-    if (bootPal && ['dark', 'gameboy', 'light', 'pwc-light'].includes(bootPal)) setPalette(bootPal)
+    if (bootPal && ['dark', 'gameboy', 'light'].includes(bootPal)) setPalette(bootPal)
     else setPalette('dark')
     if (bootNest) setNest(bootNest === 'none' ? 'none' : 'tlo')
     else setNest('none')

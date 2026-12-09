@@ -642,8 +642,6 @@ const PALETTES = [
   { id: 'gris', label: 'Gris' },
   { id: 'gameboy', label: 'Game Boy' },
   { id: 'c64', label: 'C64' },
-  { id: 'pwc-light', label: 'PWC Light' },
-  { id: 'pwc-dark', label: 'PWC Dark' },
   { id: 'starboard', label: 'Starboard' },
   { id: 'goop', label: 'Goop' },
   { id: 'urine', label: 'Urine' },
@@ -848,8 +846,13 @@ function App() {
   })
   const BUILD_STAMP = 'v2-bezaspace-mobile-nav'
   const [palette, setPalette] = useState<PaletteId>(() => {
-    const saved = localStorage.getItem('fc-palette') as PaletteId | null
-    return saved && PALETTES.some((p) => p.id === saved) ? saved : 'roost'
+    const saved = localStorage.getItem('fc-palette')
+    if (saved && PALETTES.some((p) => p.id === saved)) return saved as PaletteId
+    // Usunięte PWC → Roost
+    if (saved === 'pwc-light' || saved === 'pwc-dark') {
+      localStorage.setItem('fc-palette', 'roost')
+    }
+    return 'roost'
   })
   /* Lock: Mono V2 only — migrate Classic away from localStorage. */
   const artVariant: ArtVariant = ART_VARIANT

@@ -108,7 +108,6 @@
   background: color-mix(in srgb, var(--fc-ink) 70%, var(--accent, #7a9e8e));
 }
 
-html[data-palette='pwc-light'] .lobby-screen.tavern.v2-lobby .lobby-herald,
 html[data-palette='tamagato'] .lobby-screen.tavern.v2-lobby .lobby-herald {
   filter: grayscale(0.05) contrast(1.02) brightness(1.04) sepia(0.1);
 }
