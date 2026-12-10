@@ -1,0 +1,75 @@
+/* Pas Snów na BezaSpace — fonty + palety; bez globalnego resetu #root. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-400.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-600.ttf') format('truetype');
+}
+
+html[data-ps-palette='roost'],
+html[data-ps-palette=''] {
+  --ps-bg: #12141a;
+  --ps-fg: #e8e2d6;
+}
+html[data-ps-palette='gris'] {
+  --ps-bg: #2c2c30;
+  --ps-fg: #d8d4ce;
+}
+html[data-ps-palette='gameboy'] {
+  --ps-bg: #2a4030;
+  --ps-fg: #c5d99a;
+}
+html[data-ps-palette='c64'] {
+  --ps-bg: #4a4a7a;
+  --ps-fg: #c8c4f0;
+}
+html[data-ps-palette='starboard'] {
+  --ps-bg: #243848;
+  --ps-fg: #a8d8ea;
+}
+html[data-ps-palette='goop'] {
+  --ps-bg: #2e3c2e;
+  --ps-fg: #c8d98a;
+}
+html[data-ps-palette='urine'] {
+  --ps-bg: #2a4048;
+  --ps-fg: #e8d890;
+}
+html[data-ps-palette='grape'] {
+  --ps-bg: #322840;
+  --ps-fg: #d4b8e0;
+}
+html[data-ps-palette='coffee'] {
+  --ps-bg: #3a3028;
+  --ps-fg: #e0c8b0;
+}
+html[data-ps-palette='chewed'] {
+  --ps-bg: #3a3034;
+  --ps-fg: #f0c0c4;
+}
+html[data-ps-palette='tamagato'] {
+  --ps-bg: #eef2e8;
+  --ps-fg: #3a4840;
+}
+
+html[data-ps-route='pas-snow'],
+html[data-ps-route='pas-snow'] body,
+html[data-ps-route='pas-snow'] #root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+html[data-ps-route='pas-snow'] body {
+  background: var(--ps-bg, #12141a);
+  color: var(--ps-fg, #e8e2d6);
+  font-family: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', monospace;
+}

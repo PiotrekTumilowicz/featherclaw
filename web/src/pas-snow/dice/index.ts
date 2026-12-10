@@ -1,0 +1,5 @@
+export type * from './types'
+export { CLASSIC_SIDES } from './types'
+export { rollK64, contributionOfK64Die } from './k64'
+export { rollClassic, totalClassicDice } from './classic'
+export { describeTotal } from './describe'

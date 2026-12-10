@@ -1,0 +1,2355 @@
+/*
+  Pas Snów UI — design chrome z Featherclaw/BezaSpace (mono + palety),
+  bez assetów gry. Kolory przez --ps-* i data-ps-palette.
+*/
+
+/* ——— Palety (wartości jak Featherclaw index.css --gb-*) ——— */
+.pas-snow-page,
+.pas-snow-page[data-ps-palette='roost'] {
+  --ps-bg: #12141a;
+  --ps-fg: #e8e2d6;
+  --ps-evil: #d4453a;
+  --ps-accent: #dfc587;
+  --ps-muted: color-mix(in srgb, var(--ps-fg) 58%, transparent);
+  --ps-line: color-mix(in srgb, var(--ps-fg) 28%, transparent);
+  --ps-panel: color-mix(in srgb, var(--ps-bg) 82%, #000);
+  --ps-panel-2: color-mix(in srgb, var(--ps-bg) 70%, #1a1e16);
+  --ps-input: color-mix(in srgb, var(--ps-bg) 65%, #000);
+  --ps-board: color-mix(in srgb, var(--ps-bg) 55%, #2a3228);
+  --ps-btn: var(--ps-accent);
+  --ps-btn-ink: #1a1810;
+  --ps-water: color-mix(in srgb, #263b44 70%, var(--ps-bg));
+  --ps-wall: color-mix(in srgb, #37362c 75%, var(--ps-bg));
+  --ps-bridge: color-mix(in srgb, #513f2a 70%, var(--ps-bg));
+  --ps-token: #c9b276;
+  --ps-token-edge: #f1db9f;
+  --ps-fog: color-mix(in srgb, var(--ps-bg) 92%, #000);
+}
+
+.pas-snow-page[data-ps-palette='gris'] {
+  --ps-bg: #2c2c30;
+  --ps-fg: #d8d4ce;
+  --ps-evil: #d4453a;
+  --ps-accent: #c8b89a;
+}
+.pas-snow-page[data-ps-palette='gameboy'] {
+  --ps-bg: #2a4030;
+  --ps-fg: #c5d99a;
+  --ps-evil: #c45a4a;
+  --ps-accent: #a8c878;
+  --ps-btn-ink: #1a2418;
+}
+.pas-snow-page[data-ps-palette='starboard'] {
+  --ps-bg: #243848;
+  --ps-fg: #a8d8ea;
+  --ps-evil: #e07070;
+  --ps-accent: #7ec8e0;
+  --ps-btn-ink: #102028;
+}
+.pas-snow-page[data-ps-palette='goop'] {
+  --ps-bg: #2e3c2e;
+  --ps-fg: #c8d98a;
+  --ps-evil: #d06050;
+  --ps-accent: #b0c868;
+}
+.pas-snow-page[data-ps-palette='urine'] {
+  --ps-bg: #2a4048;
+  --ps-fg: #e8d890;
+  --ps-evil: #d06050;
+  --ps-accent: #d8c060;
+  --ps-btn-ink: #1a2010;
+}
+.pas-snow-page[data-ps-palette='grape'] {
+  --ps-bg: #322840;
+  --ps-fg: #d4b8e0;
+  --ps-evil: #e07080;
+  --ps-accent: #c090d8;
+  --ps-btn-ink: #1a1020;
+}
+.pas-snow-page[data-ps-palette='coffee'] {
+  --ps-bg: #3a3028;
+  --ps-fg: #e0c8b0;
+  --ps-evil: #d06050;
+  --ps-accent: #d0a878;
+  --ps-btn-ink: #1a1410;
+}
+.pas-snow-page[data-ps-palette='chewed'] {
+  --ps-bg: #3a3034;
+  --ps-fg: #f0c0c4;
+  --ps-evil: #d05060;
+  --ps-accent: #e898a0;
+  --ps-btn-ink: #201018;
+}
+.pas-snow-page[data-ps-palette='c64'] {
+  --ps-bg: #4a4a7a;
+  --ps-fg: #c8c4f0;
+  --ps-evil: #e07070;
+  --ps-accent: #a0a0e8;
+  --ps-btn-ink: #181830;
+}
+.pas-snow-page[data-ps-palette='tamagato'] {
+  --ps-bg: #eef2e8;
+  --ps-fg: #3a4840;
+  --ps-evil: #b04040;
+  --ps-accent: #5a7060;
+  --ps-muted: color-mix(in srgb, var(--ps-fg) 62%, transparent);
+  --ps-line: color-mix(in srgb, var(--ps-fg) 22%, transparent);
+  --ps-panel: #f7faf4;
+  --ps-panel-2: #e4eadc;
+  --ps-input: #ffffff;
+  --ps-board: #d8e0d0;
+  --ps-btn: var(--ps-accent);
+  --ps-btn-ink: #f4f8f0;
+  --ps-water: #c5d6de;
+  --ps-wall: #c8c4b4;
+  --ps-bridge: #d4c4a8;
+  --ps-token: #a89860;
+  --ps-fog: #d0d8cc;
+}
+
+/* ——— Shell ——— */
+.pas-snow-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(
+      ellipse at 12% 0%,
+      color-mix(in srgb, var(--ps-accent) 12%, transparent),
+      transparent 48%
+    ),
+    var(--ps-bg);
+  color: var(--ps-fg);
+  font: 15px 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.pas-snow-chrome {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-panel) 90%, transparent);
+  color: var(--ps-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  position: relative;
+  z-index: 20;
+}
+
+.pas-snow-chrome-brand {
+  color: var(--ps-accent);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+
+/* ——— Menu konta (wzór Featherclaw account-menu) ——— */
+.ps-account-menu {
+  position: relative;
+  z-index: 30;
+}
+
+.ps-account-burger {
+  width: 2.4rem !important;
+  height: 2.4rem !important;
+  min-width: 2.4rem;
+  padding: 0 !important;
+  border: 2px solid var(--ps-fg) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  opacity: 0.9;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.ps-account-burger:hover,
+.ps-account-burger[aria-expanded='true'] {
+  opacity: 1;
+  background: var(--ps-fg) !important;
+  color: var(--ps-bg) !important;
+}
+
+.ps-account-burger[aria-expanded='true'] .ps-burger-lines span {
+  background: var(--ps-bg);
+}
+
+.ps-burger-lines {
+  display: grid;
+  gap: 4px;
+  width: 1.05rem;
+}
+
+.ps-burger-lines span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: var(--ps-fg);
+}
+
+.ps-account-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  min-width: 14rem;
+  max-width: min(92vw, 18rem);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem;
+  background: var(--ps-bg);
+  border: 2px solid var(--ps-fg);
+  color: var(--ps-fg);
+  text-align: left;
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 35%, transparent);
+}
+
+.ps-account-status,
+.ps-account-hint {
+  margin: 0;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ps-muted);
+}
+
+.ps-account-panel > button {
+  width: 100% !important;
+  text-align: left !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.8rem !important;
+  padding: 0.45rem 0.55rem !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-panel) !important;
+  color: var(--ps-fg) !important;
+  cursor: pointer;
+}
+
+.ps-account-panel > button:hover {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+}
+
+.ps-auth-form {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ps-auth-form label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ps-muted);
+}
+
+.ps-auth-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-input);
+  color: var(--ps-fg);
+  font: inherit;
+}
+
+.ps-auth-form > button {
+  width: 100% !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.8rem !important;
+  padding: 0.45rem 0.55rem !important;
+  border: 1px solid var(--ps-accent) !important;
+  background: var(--ps-btn) !important;
+  color: var(--ps-btn-ink) !important;
+  cursor: pointer;
+}
+
+.ps-auth-form > button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.ps-auth-error {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ps-evil);
+}
+
+.ps-account-row {
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--ps-line);
+}
+
+.ps-account-panel > .ps-account-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--ps-line);
+  margin-bottom: 0.15rem;
+}
+
+.ps-view-select select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-input);
+  color: var(--ps-fg);
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+}
+
+.ps-account-row-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ps-muted);
+}
+
+.ps-palette-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.ps-palette-picker > button {
+  width: auto !important;
+  min-width: 2rem;
+  padding: 0.25rem 0.4rem !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-panel) !important;
+  color: var(--ps-fg) !important;
+  cursor: pointer;
+}
+
+.ps-palette-name {
+  flex: 1;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.75rem;
+  color: var(--ps-fg);
+}
+
+.ps-palette-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.ps-menu-swatch {
+  min-height: 2rem;
+  padding: 0.2rem !important;
+  font-size: 0.55rem !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--swatch-bg, var(--ps-panel)) !important;
+  color: var(--swatch-fg, var(--ps-fg)) !important;
+  cursor: pointer;
+  border-radius: 0;
+  width: 100% !important;
+}
+
+.ps-menu-swatch.is-active {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: 1px;
+}
+
+.ps-menu-swatch[data-ps-swatch='roost'] {
+  --swatch-bg: #12141a;
+  --swatch-fg: #e8e2d6;
+}
+.ps-menu-swatch[data-ps-swatch='gris'] {
+  --swatch-bg: #2c2c30;
+  --swatch-fg: #d8d4ce;
+}
+.ps-menu-swatch[data-ps-swatch='gameboy'] {
+  --swatch-bg: #2a4030;
+  --swatch-fg: #c5d99a;
+}
+.ps-menu-swatch[data-ps-swatch='c64'] {
+  --swatch-bg: #4a4a7a;
+  --swatch-fg: #c8c4f0;
+}
+.ps-menu-swatch[data-ps-swatch='starboard'] {
+  --swatch-bg: #243848;
+  --swatch-fg: #a8d8ea;
+}
+.ps-menu-swatch[data-ps-swatch='goop'] {
+  --swatch-bg: #2e3c2e;
+  --swatch-fg: #c8d98a;
+}
+.ps-menu-swatch[data-ps-swatch='urine'] {
+  --swatch-bg: #2a4048;
+  --swatch-fg: #e8d890;
+}
+.ps-menu-swatch[data-ps-swatch='grape'] {
+  --swatch-bg: #322840;
+  --swatch-fg: #d4b8e0;
+}
+.ps-menu-swatch[data-ps-swatch='coffee'] {
+  --swatch-bg: #3a3028;
+  --swatch-fg: #e0c8b0;
+}
+.ps-menu-swatch[data-ps-swatch='chewed'] {
+  --swatch-bg: #3a3034;
+  --swatch-fg: #f0c0c4;
+}
+.ps-menu-swatch[data-ps-swatch='tamagato'] {
+  --swatch-bg: #eef2e8;
+  --swatch-fg: #5a7060;
+}
+
+.pas-snow-root,
+.pas-snow-root * {
+  box-sizing: border-box;
+}
+
+.pas-snow-root {
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  color: var(--ps-fg);
+  overflow: hidden;
+}
+
+.pas-snow-root h1,
+.pas-snow-root h2,
+.pas-snow-root h3 {
+  text-transform: none;
+  letter-spacing: 0.04em;
+  color: var(--ps-fg);
+  font-weight: 600;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.pas-snow-root button {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  box-shadow: none;
+  position: static;
+  isolation: auto;
+  overflow: visible;
+  border: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.pas-snow-root button::after {
+  content: none;
+  display: none;
+}
+
+.pas-snow-root select,
+.pas-snow-root input,
+.pas-snow-root textarea {
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
+  font-family: inherit;
+}
+
+.pas-snow-root [hidden] {
+  display: none !important;
+}
+
+.pas-snow-root header {
+  min-height: 64px;
+  border-bottom: 1px solid var(--ps-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--ps-panel);
+}
+
+.pas-snow-root header b {
+  font-size: clamp(1.15rem, 3vw, 1.55rem);
+  letter-spacing: 0.18em;
+  color: var(--ps-accent);
+  font-weight: 600;
+}
+
+.pas-snow-root small,
+.pas-snow-root label {
+  color: var(--ps-muted);
+}
+
+.pas-snow-root main {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px clamp(12px, 2.5vw, 28px) 12px;
+  display: grid;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* Gracz — panele jak w Photoshopie: wspólna siatka, wspólna ramka */
+.pas-snow-root main.player-layout {
+  --ps-ui-gap: 8px;
+  --ps-ui-pad: 10px;
+  --ps-ui-line: 1px solid var(--ps-line);
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
+  grid-template-rows: auto minmax(0, 1fr) minmax(7.5rem, 22vh);
+  padding: 10px;
+  gap: var(--ps-ui-gap);
+}
+
+.pas-snow-root main.player-layout .ps-status-bar,
+.pas-snow-root main.player-layout .ps-player-profile,
+.pas-snow-root main.player-layout .ps-player-journal,
+.pas-snow-root main.player-layout .ps-stage {
+  margin: 0;
+  border: var(--ps-ui-line);
+  background: var(--ps-panel);
+}
+
+.pas-snow-root main.player-layout .ps-status-bar {
+  grid-column: 1 / -1;
+  padding: var(--ps-ui-pad);
+}
+
+.pas-snow-root main.player-layout .ps-stage {
+  grid-column: 1;
+  grid-row: 2;
+  /* Ramka stage = ta sama oś co status/dziennik; mapa wypełnia panel. */
+  padding: 0;
+  gap: 0;
+  background: var(--ps-board);
+  overflow: hidden;
+}
+
+.pas-snow-root main.player-layout .ps-scene-flavor {
+  display: none;
+}
+
+.pas-snow-root main.player-layout .ps-board-host {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Letterbox = kolor planszy; zewnętrzna ramka to .ps-stage. */
+  background: var(--ps-board);
+}
+
+.pas-snow-root main.player-layout .ps-board-host .board {
+  /* Kwadratowe pola 12×8, bez drugiej ramki (ramka = stage). */
+  border: 0;
+  aspect-ratio: 12 / 8;
+  width: min(100cqw, calc(100cqh * 12 / 8));
+  height: min(100cqh, calc(100cqw * 8 / 12));
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.pas-snow-root main.player-layout .ps-player-profile {
+  grid-column: 2;
+  grid-row: 2;
+  padding: var(--ps-ui-pad);
+}
+
+.pas-snow-root main.player-layout .ps-player-journal {
+  grid-column: 2;
+  grid-row: 3;
+  padding: var(--ps-ui-pad);
+}
+
+@media (min-width: 900px) {
+  .pas-snow-root main.player-layout {
+    grid-template-rows: auto minmax(0, 1fr) minmax(8rem, 20vh);
+  }
+
+  .pas-snow-root main.player-layout .ps-player-journal {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+.pas-snow-root main.gm-layout {
+  --ps-ui-gap: 8px;
+  --ps-ui-pad: 10px;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding: 10px;
+  gap: var(--ps-ui-gap);
+}
+
+/* Stół prowadzenia — mapa + rail (karty / rzuty) */
+.pas-snow-root .ps-stage-table {
+  gap: 0;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-gm-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+  gap: 0;
+}
+
+.pas-snow-root .ps-gm-table-map {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--ps-ui-pad, 10px);
+  border-right: 1px solid var(--ps-line);
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-gm-table-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.pas-snow-root .ps-gm-table-meta .town {
+  margin: 0;
+}
+
+.pas-snow-root .ps-gm-table-meta strong {
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+}
+
+.pas-snow-root .ps-gm-table-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ps-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-gm-table-map .ps-board-host {
+  flex: 1 1 auto;
+  min-height: 10rem;
+}
+
+.pas-snow-root .ps-gm-live-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  flex: 0 0 auto;
+  padding-top: 4px;
+  border-top: 1px solid var(--ps-line);
+}
+
+.pas-snow-root .ps-live-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-live-group .ps-hero-kicker {
+  margin: 0;
+}
+
+.pas-snow-root .ps-gm-table-rail {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: auto;
+  background: var(--ps-panel);
+}
+
+.pas-snow-root .ps-table-tokens,
+.pas-snow-root .ps-table-card,
+.pas-snow-root .ps-table-roll {
+  padding: var(--ps-ui-pad, 10px);
+  border-bottom: 1px solid var(--ps-line);
+}
+
+.pas-snow-root .ps-table-roll {
+  border-bottom: 0;
+  margin-top: auto;
+}
+
+.pas-snow-root .ps-table-token-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pas-snow-root .ps-table-card .ps-hero-name {
+  display: block;
+  margin: 4px 0 2px;
+}
+
+.pas-snow-root .ps-table-stats,
+.pas-snow-root .ps-table-inv {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pas-snow-root .ps-table-inv li {
+  padding: 3px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-line) 70%, transparent);
+}
+
+.pas-snow-root .ps-table-inv li.is-empty {
+  border: 0;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-muted-note {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ps-muted);
+  line-height: 1.35;
+}
+
+.pas-snow-root .ps-table-recipients {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+
+.pas-snow-root .ps-table-roll h2 {
+  margin: 4px 0;
+  font-size: 1rem;
+}
+
+.pas-snow-root .ps-table-roll-more {
+  margin-top: 6px;
+  width: 100%;
+  padding: 6px 8px !important;
+  border: 1px dashed var(--ps-line) !important;
+  background: transparent !important;
+  color: var(--ps-muted) !important;
+  font-size: 11px !important;
+}
+
+@media (max-width: 900px) {
+  .pas-snow-root .ps-gm-table {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .pas-snow-root .ps-gm-table-map {
+    border-right: 0;
+    border-bottom: 1px solid var(--ps-line);
+  }
+
+  .pas-snow-root .ps-gm-table-rail {
+    max-height: 42vh;
+  }
+}
+
+.pas-snow-root main.gm-layout .ps-status-bar {
+  padding: var(--ps-ui-pad);
+}
+
+.pas-snow-root main.gm-layout .ps-gm-dock {
+  padding: 0;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-status-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-status-result {
+  color: var(--ps-accent);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.pas-snow-root .ps-status-permit {
+  color: var(--ps-accent);
+}
+
+.pas-snow-root .ps-move-permit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.pas-snow-root .ps-map-aux-btn.is-permit-on {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+}
+
+.pas-snow-root .ps-move-permit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  flex: 0 0 auto;
+}
+
+.pas-snow-root .ps-move-permit-bar .ps-hero-kicker {
+  margin: 0;
+}
+
+.pas-snow-root .ps-permit-chip {
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-panel) !important;
+  color: var(--ps-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-permit-chip.is-on,
+.pas-snow-root .ps-permit-chip[aria-pressed='true'] {
+  border-color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 18%, var(--ps-panel)) !important;
+  color: var(--ps-fg) !important;
+}
+
+.pas-snow-root .tile.is-mine {
+  outline: 1px solid var(--ps-accent);
+  outline-offset: -2px;
+}
+
+.pas-snow-root .tile.is-selected {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.pas-snow-root .ps-stage {
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-stage > .ps-board-host {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pas-snow-root .ps-scene-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.pas-snow-root .ps-scene-line .town {
+  margin: 0;
+}
+
+.pas-snow-root .ps-scene-line h1 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+}
+
+.pas-snow-root .ps-scene-flavor {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ps-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-status-scene {
+  color: var(--ps-fg);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.pas-snow-root .ps-stage > .town {
+  margin: 0;
+}
+
+.pas-snow-root .ps-stage > h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.4vw, 1.75rem);
+}
+
+.pas-snow-root .ps-stage > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-board-host {
+  container-type: size;
+  min-height: 12rem;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-board-host .board {
+  /* Fallback bez cq: zawsze widać siatkę (nie 0×0 przy zepsutym kontenerze). */
+  aspect-ratio: 12 / 8;
+  width: min(100%, 56rem);
+  height: auto;
+  max-height: 100%;
+  background: var(--ps-board);
+}
+
+/* Gdy host ma realny rozmiar — dopasuj 12×8 do boxa. */
+@container (min-width: 8rem) and (min-height: 8rem) {
+  .pas-snow-root .ps-board-host .board {
+    width: min(100cqw, calc(100cqh * 12 / 8));
+    height: min(100cqh, calc(100cqw * 8 / 12));
+    max-width: none;
+    max-height: none;
+  }
+}
+
+.pas-snow-root .ps-map-hint-strip {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--ps-accent);
+  color: var(--ps-accent);
+  font-size: 12px;
+}
+
+/* Workspace docka = cały stage (nie drawer 1:3) */
+.pas-snow-root .ps-stage-workspace {
+  gap: 0;
+}
+
+.pas-snow-root .ps-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-workspace-map {
+  border: 0;
+  background: transparent;
+}
+
+.pas-snow-root .ps-workspace-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+}
+
+.pas-snow-root .ps-workspace-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pas-snow-root .ps-workspace-close {
+  width: 2rem !important;
+  min-width: 0 !important;
+  padding: 2px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: transparent !important;
+  color: var(--ps-fg) !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-workspace-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 18px;
+}
+
+.pas-snow-root .ps-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 20px;
+  align-items: start;
+  min-height: 0;
+}
+
+.pas-snow-root .ps-workspace-main,
+.pas-snow-root .ps-workspace-side {
+  min-width: 0;
+}
+
+.pas-snow-root .ps-workspace-side .ps-board-host-preview {
+  min-height: 14rem;
+  height: min(42vh, 22rem);
+}
+
+.pas-snow-root .ps-form-wide {
+  max-width: 52rem;
+}
+
+.pas-snow-root .ps-form-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.pas-snow-root .ps-form-cols .ps-form-span {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 820px) {
+  .pas-snow-root .ps-workspace-grid,
+  .pas-snow-root .ps-form-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Edytor mapy: assety lewo · mapa prawo · 3 warstwy */
+.pas-snow-root .ps-stage-map-edit {
+  gap: 0;
+}
+
+.pas-snow-root .ps-stage-map-edit .ps-workspace-map {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pas-snow-root .ps-map-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(12rem, 16.5rem) minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+}
+
+.pas-snow-root .ps-map-assets {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  overflow: auto;
+}
+
+.pas-snow-root .ps-map-assets-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pas-snow-root .ps-map-assets-head strong {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ps-accent);
+}
+
+.pas-snow-root .ps-map-assets-close {
+  width: 1.75rem !important;
+  min-width: 0 !important;
+  padding: 2px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: transparent !important;
+  color: var(--ps-fg) !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-map-layer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid transparent;
+  opacity: 0.72;
+}
+
+.pas-snow-root .ps-map-layer.is-active {
+  border-color: var(--ps-accent);
+  background: color-mix(in srgb, var(--ps-accent) 8%, transparent);
+  opacity: 1;
+}
+
+.pas-snow-root .ps-map-layer-tab {
+  width: 100% !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ps-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-map-layer.is-active .ps-map-layer-tab {
+  color: var(--ps-fg) !important;
+}
+
+.pas-snow-root .ps-asset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-asset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 6px 4px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  font-size: 10px !important;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-asset-btn img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+}
+
+.pas-snow-root .ps-asset-glyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pas-snow-root .ps-asset-btn.is-selected,
+.pas-snow-root .ps-asset-btn[aria-selected='true'] {
+  border-color: var(--ps-accent) !important;
+  outline: 1px solid var(--ps-accent);
+}
+
+.pas-snow-root .ps-map-aux-btn {
+  width: 100% !important;
+  padding: 6px 8px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  font-size: 11px !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-map-fog-bulk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-map-tool-hint {
+  margin: auto 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--ps-line);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-map-canvas {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-map-canvas-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  font-size: 12px;
+}
+
+.pas-snow-root .ps-map-canvas-meta .town {
+  margin: 0;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-map-canvas-meta strong {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.pas-snow-root .ps-map-canvas .ps-board-host {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 720px) {
+  .pas-snow-root .ps-map-editor {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .pas-snow-root .ps-map-assets {
+    max-height: 42vh;
+  }
+}
+
+.pas-snow-root .ps-gm-dock {
+  /* Pod paskiem statusu — Sceny / Mapa / Rzuty / … */
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-start;
+  padding: 8px 0 2px;
+  border: 0;
+  background: transparent;
+}
+
+.pas-snow-root .ps-dock-btn {
+  width: auto !important;
+  min-width: 0;
+  padding: 8px 12px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-panel) !important;
+  color: var(--ps-fg) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-dock-btn.is-active,
+.pas-snow-root .ps-dock-btn[aria-pressed='true'] {
+  border-color: var(--ps-accent) !important;
+  background: var(--ps-accent) !important;
+  color: var(--ps-btn-ink) !important;
+}
+
+.pas-snow-root .ps-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.pas-snow-root .ps-drawer-root.is-nonblocking {
+  /* Tylko sam drawer łapie klik — mapa pod spodem działa. */
+  inset: auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(22.5rem, 94vw);
+}
+
+.pas-snow-root .ps-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  background: color-mix(in srgb, #000 35%, transparent) !important;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pas-snow-root .ps-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(22.5rem, 94vw);
+  display: flex;
+  flex-direction: column;
+  border-left: 2px solid var(--ps-fg);
+  background: var(--ps-bg);
+  color: var(--ps-fg);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.pas-snow-root .ps-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+}
+
+.pas-snow-root .ps-drawer-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pas-snow-root .ps-drawer-close {
+  width: 2rem !important;
+  min-width: 2rem;
+  padding: 0.25rem !important;
+  border: 1px solid var(--ps-line) !important;
+  background: transparent !important;
+  color: var(--ps-fg) !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-drawer-body {
+  overflow: auto;
+  padding: 12px 14px 24px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.pas-snow-root .ps-drawer-body .panel {
+  margin: 0;
+  border: 1px solid var(--ps-line);
+}
+
+.pas-snow-root .ps-drawer-nested {
+  margin-top: 4px;
+}
+
+.pas-snow-root .ps-drawer-body .character-panel h2 {
+  display: none;
+}
+
+.pas-snow-root .ps-player-profile {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+
+.pas-snow-root .ps-player-journal {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-player-journal .ps-hero-kicker {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.pas-snow-root .ps-player-journal .journal {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--ps-line);
+  overflow: auto;
+  max-height: none;
+}
+
+.pas-snow-root .ps-player-journal .journal article {
+  padding: 8px 0;
+  margin: 0;
+}
+
+.pas-snow-root .ps-avatar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.pas-snow-root .ps-avatar-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border: 2px solid var(--ps-accent);
+  background: var(--ps-bg);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.pas-snow-root .ps-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+.pas-snow-root .ps-avatar-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  background: var(--ps-token);
+  color: #161a15;
+  border: 1px solid var(--ps-token-edge, var(--ps-accent));
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pas-snow-root .ps-avatar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.pas-snow-root .ps-avatar-btn {
+  width: 100% !important;
+  padding: 6px 8px !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-avatar-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.pas-snow-root .ps-avatar-preset {
+  padding: 2px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-avatar-preset img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.pas-snow-root .ps-avatar-msg {
+  color: var(--ps-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.pas-snow-root .ps-hero-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  margin-bottom: 4px;
+}
+
+.pas-snow-root .ps-hero-card {
+  border-top: 1px solid var(--ps-line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.pas-snow-root .ps-hero-name {
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  color: var(--ps-accent);
+}
+
+.pas-snow-root .ps-hero-select {
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-input);
+  color: var(--ps-fg);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.pas-snow-root .ps-hero-inv ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.pas-snow-root .ps-hero-inv li {
+  padding: 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-line) 70%, transparent);
+  font-size: 13px;
+  color: var(--ps-fg);
+}
+
+.pas-snow-root .ps-hero-inv li.is-empty,
+.pas-snow-root .ps-player-journal .is-empty {
+  color: var(--ps-muted);
+  border: 0;
+  font-size: 12px;
+}
+
+/* Okno rzutu — jak dialog RPG na środku stołu, nie drawer */
+.pas-snow-root .ps-roll-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  pointer-events: none;
+}
+
+.pas-snow-root .ps-roll-modal-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, #000 25%, transparent) 0%,
+      color-mix(in srgb, #000 55%, transparent) 100%
+    );
+  pointer-events: none;
+}
+
+.pas-snow-root .ps-roll-modal {
+  position: relative;
+  z-index: 1;
+  width: min(22rem, 100%);
+  padding: 1.25rem 1.35rem 1.4rem;
+  border: 2px solid var(--ps-accent);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--ps-panel) 88%, var(--ps-accent)) 0%,
+      var(--ps-bg) 55%
+    );
+  color: var(--ps-fg);
+  text-align: center;
+  pointer-events: auto;
+  box-shadow: 0 18px 48px color-mix(in srgb, #000 45%, transparent);
+  animation: ps-roll-in 280ms ease-out;
+}
+
+.pas-snow-root .ps-roll-modal.is-my-turn {
+  border-color: var(--ps-accent);
+  outline: 1px solid color-mix(in srgb, var(--ps-accent) 50%, transparent);
+  outline-offset: 3px;
+}
+
+.pas-snow-root .ps-roll-modal-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  margin-bottom: 6px;
+}
+
+.pas-snow-root .ps-roll-modal h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+
+.pas-snow-root .ps-roll-modal .dice {
+  margin: 12px auto;
+  justify-content: center;
+}
+
+.pas-snow-root .ps-roll-modal button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+@keyframes ps-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-snow-root .ps-roll-modal {
+    animation: none;
+  }
+}
+
+.pas-snow-root .ps-roll-card.is-my-turn {
+  border-color: var(--ps-accent);
+  box-shadow: inset 0 0 0 1px var(--ps-accent);
+}
+
+.pas-snow-root .ps-roll-card > button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 0.55rem 0.65rem !important;
+  border: 1px solid var(--ps-accent) !important;
+  background: var(--ps-btn) !important;
+  color: var(--ps-btn-ink) !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pas-snow-root .ps-roll-card > button:disabled {
+  opacity: 0.45;
+}
+
+.pas-snow-root .ps-journal-rail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pas-snow-root .ps-journal-rail .journal {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  max-height: none;
+}
+
+.pas-snow-root h1 {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  margin: 6px 0 8px;
+}
+
+.pas-snow-root p {
+  color: var(--ps-muted);
+  line-height: 1.55;
+  margin: 5px 0 16px;
+}
+
+.pas-snow-root .board {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  background: var(--ps-board);
+  border: 1px solid var(--ps-line);
+  /* Skala jak RPG Maker: ostre piksele przy powiększeniu 16×16 */
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pas-snow-root .pixel-board .tile {
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border-color: color-mix(in srgb, #000 28%, transparent);
+}
+
+.pas-snow-root .pixel-board .tile.ground {
+  background-image: url('/tiles/ground.png');
+  background-color: var(--ps-board);
+}
+
+.pas-snow-root .pixel-board .tile.water {
+  background-image: url('/tiles/water.png');
+  background-color: var(--ps-water);
+}
+
+.pas-snow-root .pixel-board .tile.wall {
+  background-image: url('/tiles/wall.png');
+  background-color: var(--ps-wall);
+}
+
+.pas-snow-root .pixel-board .tile.bridge {
+  background-image: url('/tiles/bridge.png');
+  background-color: var(--ps-bridge);
+}
+
+.pas-snow-root .tile {
+  aspect-ratio: auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ps-fg) 8%, transparent);
+  color: color-mix(in srgb, var(--ps-fg) 70%, transparent);
+  background: transparent;
+  font-size: clamp(9px, 1.4cqw, 14px);
+  padding: 0;
+}
+
+.pas-snow-root .water {
+  background: var(--ps-water);
+  color: color-mix(in srgb, var(--ps-fg) 75%, #4a8090);
+}
+
+.pas-snow-root .wall {
+  background: var(--ps-wall);
+  color: color-mix(in srgb, var(--ps-fg) 65%, #6a6040);
+}
+
+.pas-snow-root .bridge {
+  background: var(--ps-bridge);
+  color: color-mix(in srgb, var(--ps-fg) 70%, #8a6a40);
+}
+
+.pas-snow-root .token {
+  position: relative;
+  z-index: 2;
+  width: min(72%, 2rem);
+  height: auto;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--ps-token);
+  color: #161a15;
+  border: 2px solid var(--ps-token-edge, #f1db9f);
+  font-weight: bold;
+  font-size: inherit;
+  image-rendering: pixelated;
+}
+
+.pas-snow-root .enemy {
+  background: color-mix(in srgb, var(--ps-evil) 75%, #3a2020);
+  color: #fff4dc;
+  border-color: color-mix(in srgb, var(--ps-evil) 60%, #fff);
+}
+
+.pas-snow-root .object {
+  background: #80a8a6;
+  border-color: #bdd8d0;
+  color: #0a1212;
+}
+
+.pas-snow-root .legend {
+  margin-top: 0;
+  color: var(--ps-muted);
+  font-size: 11px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pas-snow-root aside {
+  padding-top: 4px;
+}
+
+.pas-snow-root .panel {
+  padding: 16px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  margin-bottom: 14px;
+}
+
+.pas-snow-root h2 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+  letter-spacing: 0.06em;
+}
+
+.pas-snow-root .request {
+  border-color: color-mix(in srgb, var(--ps-accent) 55%, var(--ps-line));
+}
+
+.pas-snow-root .dice {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.pas-snow-root .dice span {
+  padding: 10px 14px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel-2);
+}
+
+/* CTA pełnej szerokości — nie psuje tile/swatchów */
+.pas-snow-root .panel > button,
+.pas-snow-root .edit-form > button,
+.pas-snow-root .marker-form > button,
+.pas-snow-root .note-form > button,
+.pas-snow-root .character-panel > button,
+.pas-snow-root .dice-systems > button,
+.pas-snow-root .request > button {
+  width: 100%;
+  padding: 11px;
+  background: var(--ps-btn);
+  border: 0;
+  color: var(--ps-btn-ink);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pas-snow-root button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.pas-snow-root header select,
+.pas-snow-root select,
+.pas-snow-root input,
+.pas-snow-root textarea {
+  background: var(--ps-input);
+  color: var(--ps-fg);
+  border: 1px solid var(--ps-line);
+  padding: 8px;
+  font: inherit;
+  max-width: 100%;
+}
+
+.pas-snow-root select,
+.pas-snow-root input,
+.pas-snow-root textarea,
+.pas-snow-root button {
+  cursor: pointer;
+}
+
+.pas-snow-root input,
+.pas-snow-root textarea {
+  cursor: text;
+}
+
+.pas-snow-root .dice select {
+  flex: 1;
+  min-width: 0;
+}
+
+.pas-snow-root .log {
+  border-top: 1px solid var(--ps-line);
+  padding-top: 8px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--ps-fg) 85%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.pas-snow-root .log div + div {
+  margin-top: 6px;
+}
+
+.pas-snow-root .tile[data-action] {
+  cursor: pointer;
+}
+
+.pas-snow-root .tile[data-action]:hover {
+  outline: 2px solid var(--ps-accent);
+  z-index: 1;
+}
+
+.pas-snow-root button.tile {
+  width: auto;
+  padding: 0;
+  background: var(--ps-board);
+  color: color-mix(in srgb, var(--ps-fg) 70%, transparent);
+  font-weight: inherit;
+  font-size: inherit;
+}
+
+.pas-snow-root button.tile.water {
+  background: var(--ps-water);
+}
+
+.pas-snow-root button.tile.wall {
+  background: var(--ps-wall);
+}
+
+.pas-snow-root button.tile.bridge {
+  background: var(--ps-bridge);
+}
+
+.pas-snow-root .tool {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.pas-snow-root .rolling span {
+  animation: pas-snow-tumble 0.55s ease both;
+}
+
+.pas-snow-root .rolling span:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+@keyframes pas-snow-tumble {
+  20% {
+    transform: translateY(-13px) rotate(-17deg);
+  }
+  55% {
+    transform: translateY(3px) rotate(13deg);
+  }
+  80% {
+    transform: translateY(-4px) rotate(-5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-snow-root .rolling span {
+    animation: none;
+  }
+}
+
+.pas-snow-root .result {
+  margin: 12px 0 0;
+  color: var(--ps-accent);
+  font: bold 16px 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.pas-snow-root .gm-tools {
+  display: grid;
+  grid-template-columns: 1fr minmax(140px, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.pas-snow-root .gm-tools h2 {
+  margin: 0;
+  align-self: center;
+}
+
+.pas-snow-root .gm-tools .tool {
+  margin: 3px 0 0;
+}
+
+.pas-snow-root .gm-tools > button {
+  width: auto;
+  min-width: 9rem;
+  padding: 10px 12px;
+  background: var(--ps-btn);
+  color: var(--ps-btn-ink);
+  font-weight: 700;
+}
+
+.pas-snow-root .gm-tools p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+
+.pas-snow-root .town {
+  color: var(--ps-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.pas-snow-root .edit-form label,
+.pas-snow-root .note-form label,
+.pas-snow-root .marker-form label,
+.pas-snow-root .dice-systems label,
+.pas-snow-root .character-panel label {
+  display: block;
+  margin: 10px 0;
+}
+
+.pas-snow-root .edit-form input,
+.pas-snow-root .edit-form textarea,
+.pas-snow-root .edit-form select,
+.pas-snow-root .note-form textarea,
+.pas-snow-root .marker-form input,
+.pas-snow-root .marker-form select,
+.pas-snow-root .dice-systems input,
+.pas-snow-root .character-panel input,
+.pas-snow-root .character-panel select,
+.pas-snow-root .character-panel textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  background: var(--ps-input);
+  color: inherit;
+  border: 1px solid var(--ps-line);
+  font: inherit;
+}
+
+.pas-snow-root .edit-form textarea,
+.pas-snow-root .note-form textarea {
+  resize: vertical;
+}
+
+.pas-snow-root .saved {
+  display: block;
+  margin-top: 8px;
+}
+
+.pas-snow-root .journal {
+  margin-top: 12px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.pas-snow-root .journal article {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ps-line);
+}
+
+.pas-snow-root .journal article small {
+  display: block;
+  color: var(--ps-accent);
+  margin-bottom: 4px;
+}
+
+.pas-snow-root .journal article div {
+  white-space: pre-wrap;
+}
+
+.pas-snow-root .scene-actions {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.pas-snow-root .scene-actions button {
+  width: auto;
+  flex: 1;
+  padding: 10px;
+  background: var(--ps-btn);
+  color: var(--ps-btn-ink);
+  font-weight: 700;
+}
+
+.pas-snow-root .recipients,
+.pas-snow-root .class-picks {
+  border: 1px solid var(--ps-line);
+  padding: 8px;
+  margin: 12px 0;
+}
+
+.pas-snow-root .recipients label,
+.pas-snow-root .class-picks label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 5px 4px;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pas-snow-root .recipients label:hover,
+.pas-snow-root .class-picks label:hover {
+  color: var(--ps-accent);
+}
+
+/* Checkbox mono — ostre rogi, fill akcentem (jak chrome Featherclaw). */
+.pas-snow-root input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid !important;
+  place-content: center;
+  width: 1.05rem !important;
+  height: 1.05rem !important;
+  min-width: 1.05rem;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 auto;
+  border: 2px solid var(--ps-fg) !important;
+  border-radius: 0 !important;
+  background: var(--ps-input) !important;
+  color: var(--ps-btn-ink);
+  cursor: pointer;
+  box-shadow: none !important;
+  vertical-align: middle;
+}
+
+.pas-snow-root input[type='checkbox']::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  transform: scale(0);
+  background: var(--ps-accent);
+  transition: transform 0.08s ease-out;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ps-btn-ink) 25%, transparent);
+}
+
+.pas-snow-root input[type='checkbox']:checked {
+  background: var(--ps-btn-ink) !important;
+  border-color: var(--ps-accent) !important;
+}
+
+.pas-snow-root input[type='checkbox']:checked::before {
+  transform: scale(1);
+}
+
+.pas-snow-root input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: 2px;
+}
+
+.pas-snow-root input[type='checkbox']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pas-snow-root .note-form label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-transform: none;
+}
+
+.pas-snow-root .turn-order {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+/* Fog */
+.pas-snow-root .tile.fog-hidden {
+  background-image: url('/tiles/fog.png') !important;
+  background-size: 100% 100% !important;
+  background-color: var(--ps-fog) !important;
+  color: transparent;
+  border-color: color-mix(in srgb, var(--ps-bg) 80%, #000);
+}
+
+.pas-snow-root .tile.fog-gm {
+  /* Lekki welon — teren ma zostać czytelny dla MG. */
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ps-bg) 22%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--ps-muted) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.pas-snow-root .pixel-board .tile.fog-gm::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 3px,
+      color-mix(in srgb, var(--ps-fg) 14%, transparent) 3px 4px
+    );
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.pas-snow-root .pixel-board .tile {
+  position: relative;
+}
+
+/* k6-4 marks — jak arkusz (stałe czerwony/zielony, czytelne na każdej palecie) */
+.pas-snow-root .dice-systems label {
+  display: block;
+  margin: 8px 0;
+}
+
+.pas-snow-root .classic-counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.pas-snow-root .classic-counts input {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.pas-snow-root .k64-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pas-snow-root .k64-die {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel-2);
+}
+
+.pas-snow-root .k64-face {
+  min-width: 1.4em;
+  text-align: center;
+  font: bold 15px 'IBM Plex Mono', ui-monospace, monospace;
+  color: var(--ps-fg);
+}
+
+.pas-snow-root .k64-face.mark-negative {
+  color: #e02020;
+  font-weight: bold;
+}
+
+.pas-snow-root .k64-face.mark-bonus {
+  color: #228b22;
+  font-weight: bold;
+}
+
+.pas-snow-root .desc-average .result {
+  color: var(--ps-accent);
+}
+
+.pas-snow-root .desc-above .result {
+  color: color-mix(in srgb, #6aaa50 40%, var(--ps-fg));
+}
+
+.pas-snow-root .desc-below .result {
+  color: color-mix(in srgb, var(--ps-evil) 70%, var(--ps-fg));
+}
+
+.pas-snow-root .character-panel .hint,
+.pas-snow-root .character-panel small {
+  display: block;
+  margin: 6px 0 10px;
+  color: var(--ps-muted);
+  font-size: 13px;
+}
+
+.pas-snow-root .computed-stats ul {
+  margin: 6px 0 12px;
+  padding-left: 18px;
+  color: color-mix(in srgb, var(--ps-fg) 88%, transparent);
+}
+
+@media (max-width: 780px) {
+  .pas-snow-root main.player-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 42vh) auto minmax(7rem, 28vh);
+    padding: 8px 10px 12px;
+    gap: 8px;
+  }
+
+  .pas-snow-root main.player-layout .ps-stage {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .pas-snow-root main.player-layout .ps-player-profile {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .pas-snow-root main.player-layout .ps-player-journal {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .pas-snow-root main.gm-layout {
+    padding: 8px 10px 12px;
+    gap: 8px;
+  }
+
+  .pas-snow-root .classic-counts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pas-snow-root .ps-drawer {
+    width: min(100vw, 100%);
+  }
+}
+
+@media (max-width: 600px) {
+  .pas-snow-root .gm-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .pas-snow-root .gm-tools p {
+    grid-column: auto;
+  }
+
+  .pas-snow-root .gm-tools > button {
+    width: 100%;
+  }
+}

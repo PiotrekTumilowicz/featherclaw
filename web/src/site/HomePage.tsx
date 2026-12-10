@@ -10,14 +10,15 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-mobile-nav'
+const BUILD_HINT = 'v2-bezaspace-pas-snow'
 
 type Props = {
   onOpenPlay?: () => void
+  onOpenPasSnow?: () => void
   onOpenEdit?: () => void
 }
 
-export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
+export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
   const [posts, setPosts] = useState<SitePost[]>(SEED_POSTS)
   const [loadState, setLoadState] = useState<'loading' | 'live' | 'seed'>(
     'loading',
@@ -51,6 +52,12 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
     onOpenPlay()
   }
 
+  function goPasSnow(e: MouseEvent) {
+    if (!onOpenPasSnow) return
+    e.preventDefault()
+    onOpenPasSnow()
+  }
+
   function goEdit(e: MouseEvent) {
     if (!onOpenEdit) return
     e.preventDefault()
@@ -79,6 +86,9 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             <a className="site-nav-link" href="/play" onClick={goPlay}>
               Featherclaw
             </a>
+            <a className="site-nav-link" href="/pas-snow" onClick={goPasSnow}>
+              Pas Snów
+            </a>
             <a className="site-nav-link" href="/edit" onClick={goEdit}>
               Edit
             </a>
@@ -101,6 +111,13 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             </a>
             <a className="site-btn outline" href="/play" onClick={goPlay}>
               Otwórz Featherclaw
+            </a>
+            <a
+              className="site-btn outline"
+              href="/pas-snow"
+              onClick={goPasSnow}
+            >
+              Pas Snów
             </a>
           </div>
         </section>
@@ -129,7 +146,14 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
             posts.map((post) => {
               const href = post.href || '#'
               const isPlay = href === '/play' || href.startsWith('/play/')
+              const isPasSnow =
+                href === '/pas-snow' || href.startsWith('/pas-snow/')
               const clickable = Boolean(post.href)
+              const onNav = isPlay
+                ? goPlay
+                : isPasSnow
+                  ? goPasSnow
+                  : undefined
               const inner = (
                 <>
                   <p className="site-post-meta">
@@ -157,7 +181,7 @@ export function HomePage({ onOpenPlay, onOpenEdit }: Props) {
                   key={post.id ?? post.slug}
                   className="site-post"
                   href={href}
-                  onClick={isPlay ? goPlay : undefined}
+                  onClick={onNav}
                 >
                   {inner}
                 </a>

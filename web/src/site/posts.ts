@@ -26,4 +26,16 @@ export const SEED_POSTS: SitePost[] = [
     words: 48,
     published: true,
   },
+  {
+    id: 'seed-pas-snow',
+    slug: 'pas-snow',
+    title: 'Pas Snów',
+    date: '2026-12-10',
+    excerpt:
+      'Lekki stół sesji RPG: mapa, mgła, kości K6-4, karty przy stole — prototyp lokalny.',
+    href: '/pas-snow',
+    body: 'Druga gra na BezaSpace. Prowadzący ma HUD stołu; gracze widzą mapę, awatar i okno rzutu. Stan na razie w przeglądarce.',
+    words: 42,
+    published: true,
+  },
 ]
