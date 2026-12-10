@@ -5,6 +5,8 @@ import App from './App.tsx'
 import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
 import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
+import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
+import './pas-snow/index.css'
 
 function pathIsPlay(pathname: string): boolean {
   return pathname === '/play' || pathname.startsWith('/play/')
@@ -12,6 +14,10 @@ function pathIsPlay(pathname: string): boolean {
 
 function pathIsEdit(pathname: string): boolean {
   return pathname === '/edit' || pathname.startsWith('/edit/')
+}
+
+function pathIsPasSnow(pathname: string): boolean {
+  return pathname === '/pas-snow' || pathname.startsWith('/pas-snow/')
 }
 
 function navigate(to: string) {
@@ -34,13 +40,19 @@ function Root() {
   useEffect(() => {
     document.title = pathIsPlay(path)
       ? 'Featherclaw'
-      : pathIsEdit(path)
-        ? `${SITE_NAME} · edit`
-        : SITE_META_TITLE
+      : pathIsPasSnow(path)
+        ? 'Pas Snów'
+        : pathIsEdit(path)
+          ? `${SITE_NAME} · edit`
+          : SITE_META_TITLE
   }, [path])
 
   if (pathIsPlay(path)) {
     return <App />
+  }
+
+  if (pathIsPasSnow(path)) {
+    return <PasSnowPage />
   }
 
   if (pathIsEdit(path)) {
@@ -50,6 +62,7 @@ function Root() {
   return (
     <HomePage
       onOpenPlay={() => navigate('/play')}
+      onOpenPasSnow={() => navigate('/pas-snow')}
       onOpenEdit={() => navigate('/edit')}
     />
   )

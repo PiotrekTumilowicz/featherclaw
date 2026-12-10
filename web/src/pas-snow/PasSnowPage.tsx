@@ -1,0 +1,2065 @@
+/**
+ * Pas Snów — lean port zachowania z makieta.html do React/TS.
+ * Dlaczego jeden plik: prototyp lokalny bez warstw; multiplayer/DB/motywy = później.
+ * Insight: editingScene ≠ liveScene — wybór w edytorze nie publikuje mapy
+ * graczom, dopóki GM nie kliknie „Pokaż graczom”.
+ * Docelowo ta apka wisi pod /pas-snow na domenie (osobne repo, nie Featherclaw).
+ */
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { AccountMenu, type ViewMode } from './AccountMenu'
+import { CharacterPanel } from './CharacterPanel'
+import { DicePanel } from './DicePanel'
+import {
+  AVATAR_PRESETS,
+  loadAvatars,
+  resolveAvatarSrc,
+  resizeImageToAvatar,
+  saveAvatars,
+  type AvatarMap,
+} from './avatar'
+import {
+  GM_DOCK,
+  GM_WORKSPACE_TITLES,
+  GmWorkspace,
+  isPrepPanel,
+  type GmPanelId,
+} from './GmDrawer'
+import {
+  computeStats,
+  loadCharactersState,
+} from './characters'
+import {
+  defaultRecipe,
+  executeRecipe,
+  parseStoredRecipe,
+  recipeFromLegacyDice,
+  recipeLabel,
+  type DiceRecipe,
+} from './diceRecipe'
+import { loadPalette, PALETTE_STORAGE_KEY, type PaletteId } from './palettes'
+import { STORAGE_KEY, loadRawSession, saveRawSession } from './storage'
+import './pasSnow.css'
+
+type Terrain = 'ground' | 'wall' | 'water' | 'bridge'
+type TokenKind = 'player' | 'npc' | 'monster' | 'object'
+/** Warstwy edytora mapy: 1 teren, 2 pionki, 3 mgła. */
+type MapLayer = 'terrain' | 'tokens' | 'fog'
+
+const TERRAIN_ASSETS: { id: Terrain; label: string; tile: string }[] = [
+  { id: 'ground', label: 'Ziemia', tile: '/tiles/ground.png' },
+  { id: 'wall', label: 'Ściana', tile: '/tiles/wall.png' },
+  { id: 'water', label: 'Woda', tile: '/tiles/water.png' },
+  { id: 'bridge', label: 'Most', tile: '/tiles/bridge.png' },
+]
+
+const FOG_ASSETS: { id: 'fog-reveal' | 'fog-hide'; label: string; tile: string }[] =
+  [
+    { id: 'fog-reveal', label: 'Odsłoń', tile: '/tiles/ground.png' },
+    { id: 'fog-hide', label: 'Zasłoń', tile: '/tiles/fog.png' },
+  ]
+
+function layerForTool(toolId: string): MapLayer {
+  if (toolId === 'fog-reveal' || toolId === 'fog-hide') return 'fog'
+  if (
+    toolId === 'wall' ||
+    toolId === 'water' ||
+    toolId === 'bridge' ||
+    toolId === 'ground'
+  ) {
+    return 'terrain'
+  }
+  return 'tokens'
+}
+
+type SceneInfo = {
+  town: string
+  sceneTitle: string
+  description: string
+  rollTitle: string
+}
+
+/**
+ * Trzy poziomy mapy (logicznie):
+ * 1) terrain — podłoże, 2) positions — pionki/przedmioty,
+ * 3) fogRevealed — fog of war (puste = wszystko ukryte dla gracza).
+ * Domyślnie startujemy z pełnym odsłonięciem — inaczej gracz widzi czarny stół.
+ */
+type Scene = {
+  info: SceneInfo
+  positions: Record<string, string>
+  terrain: Map<string, Terrain>
+  river: boolean
+  revealed: boolean
+  /** Odsłonięte pola „x,y”. Puste = pełna mgła dla gracza. */
+  fogRevealed: Set<string>
+}
+
+const BOARD_W = 12
+const BOARD_H = 8
+
+function allCellKeys(): string[] {
+  const keys: string[] = []
+  for (let y = 0; y < BOARD_H; y++) {
+    for (let x = 0; x < BOARD_W; x++) keys.push(`${x},${y}`)
+  }
+  return keys
+}
+
+function fullFogRevealed(): Set<string> {
+  return new Set(allCellKeys())
+}
+
+type JournalEntry = {
+  category: string
+  message: string
+  author: string
+  private: boolean
+  time: string
+}
+
+type RollRequest = {
+  title: string
+  recipe: DiceRecipe
+  queue: string[]
+}
+
+const GM_NAME = 'Prowadzący'
+/** Auto-logi edycji (mapa/postacie) — nie pokazujemy w dzienniku gry. */
+const JOURNAL_HIDE = new Set(['Mapa', 'Postacie', 'Ekwipunek'])
+const clock = new Intl.DateTimeFormat('pl', { timeStyle: 'medium' })
+
+function defaultScenes(): Scene[] {
+  return [
+    {
+      info: {
+        town: 'Cichobrzeg',
+        sceneTitle: 'Most przy młynie',
+        description: 'Z drugiej strony mostu dochodzi szczęk metalu.',
+        rollTitle: 'Spostrzegawczość',
+      },
+      positions: { S: '4,4', K: '3,5', W: '9,3' },
+      terrain: new Map(),
+      river: true,
+      revealed: false,
+      fogRevealed: fullFogRevealed(),
+    },
+    {
+      info: {
+        town: 'Cichobrzeg',
+        sceneTitle: 'Opuszczony młyn',
+        description:
+          'Kamienne żarna stoją nieruchomo. Z poddasza dobiega szelest.',
+        rollTitle: 'Nasłuchiwanie',
+      },
+      positions: { S: '2,5', K: '3,5' },
+      terrain: new Map([
+        ['4,2', 'wall'],
+        ['5,2', 'wall'],
+        ['6,2', 'wall'],
+      ]),
+      river: false,
+      revealed: false,
+      fogRevealed: fullFogRevealed(),
+    },
+  ]
+}
+
+function cellTerrain(scene: Scene, x: number, y: number): Terrain {
+  const key = `${x},${y}`
+  const river = scene.river && (x === 6 || x === 7)
+  const wall =
+    scene.river && ((y === 1 && x >= 1 && x <= 4) || (x === 1 && y === 2))
+  return (
+    scene.terrain.get(key) ??
+    (river ? (y === 4 ? 'bridge' : 'water') : wall ? 'wall' : 'ground')
+  )
+}
+
+export function PasSnowPage() {
+  const [palette, setPalette] = useState<PaletteId>(() => loadPalette())
+  const [gmPanel, setGmPanel] = useState<GmPanelId | null>(null)
+  const [view, setView] = useState<ViewMode>('gm')
+  const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
+  const [editingScene, setEditingScene] = useState(0)
+  const [liveScene, setLiveScene] = useState(0)
+  const [names, setNames] = useState<Record<string, string>>({
+    S: 'Sowa',
+    K: 'Kawka',
+    W: 'Zwiadowca',
+  })
+  const [labels, setLabels] = useState<Record<string, string>>({
+    S: 'S',
+    K: 'K',
+    W: 'W',
+  })
+  const [kinds, setKinds] = useState<Record<string, TokenKind>>({
+    S: 'player',
+    K: 'player',
+    W: 'monster',
+  })
+  const [inventories, setInventories] = useState<Record<string, string[]>>({
+    S: ['Latarnia × 1', 'Lina × 1'],
+    K: [],
+    W: [],
+  })
+  const [entries, setEntries] = useState<JournalEntry[]>([])
+  const [markerId, setMarkerId] = useState(0)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [order, setOrder] = useState<string[]>([])
+  const [request, setRequest] = useState<RollRequest | null>(null)
+  const [rolling, setRolling] = useState(false)
+  const [recipe, setRecipe] = useState<DiceRecipe>(() => defaultRecipe())
+  const [result, setResult] = useState('')
+  /** Klucze postaci graczy, którym MG pozwolił ruszyć pionkiem. */
+  const [movePermit, setMovePermit] = useState<string[]>([])
+  /** Token wybrany na stole MG (karta po prawej). */
+  const [focusToken, setFocusToken] = useState<string | null>(null)
+  const [tool, setTool] = useState('move')
+  const [mapLayer, setMapLayer] = useState<MapLayer>('tokens')
+  const [mapHint, setMapHint] = useState('')
+
+  function pickMapTool(next: string) {
+    setTool(next)
+    setMapLayer(layerForTool(next))
+    setSelected(null)
+  }
+  const [characterKey, setCharacterKey] = useState('S')
+  const [playerKey, setPlayerKey] = useState('S')
+  const [logFilter, setLogFilter] = useState('')
+  const [savedMsg, setSavedMsg] = useState('')
+  const [editDraft, setEditDraft] = useState({
+    town: '',
+    sceneTitle: '',
+    description: '',
+    rollTitle: '',
+    characterName: '',
+    markerLabel: '',
+    inventory: '',
+  })
+  const [markerDraft, setMarkerDraft] = useState({
+    kind: 'npc' as TokenKind,
+    name: '',
+    label: '',
+  })
+  const [noteDraft, setNoteDraft] = useState({ message: '', private: false })
+  const [avatars, setAvatars] = useState<AvatarMap>(() => loadAvatars())
+  const [avatarMsg, setAvatarMsg] = useState('')
+  const avatarFileRef = useRef<HTMLInputElement>(null)
+  const restored = useRef(false)
+  const skipPersist = useRef(true)
+
+  useEffect(() => {
+    saveAvatars(avatars)
+  }, [avatars])
+
+  async function onAvatarFile(file: File | null) {
+    if (!file) return
+    setAvatarMsg('')
+    try {
+      const dataUrl = await resizeImageToAvatar(file)
+      setAvatars((prev) => ({ ...prev, [playerKey]: dataUrl }))
+      setAvatarMsg('Avatar zapisany (przeskalowany).')
+    } catch (err) {
+      setAvatarMsg(err instanceof Error ? err.message : 'Błąd avatara.')
+    }
+  }
+
+  function pickAvatarPreset(src: string) {
+    setAvatars((prev) => ({ ...prev, [playerKey]: src }))
+    setAvatarMsg('')
+  }
+
+  // Paleta + flaga trasy na <html> (BezaSpace: nie psujemy / i /play).
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.psRoute = 'pas-snow'
+    root.dataset.psPalette = palette
+    try {
+      localStorage.setItem(PALETTE_STORAGE_KEY, palette)
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      delete root.dataset.psRoute
+      delete root.dataset.psPalette
+    }
+  }, [palette])
+
+  useEffect(() => {
+    if (view !== 'gm') setGmPanel(null)
+  }, [view])
+
+  // Esc zamyka workspace docka (GmWorkspace też nasłuchuje — podwójnie OK).
+
+  const isGM = view === 'gm'
+  function toggleGmPanel(id: GmPanelId) {
+    if (id === 'table') {
+      setGmPanel(null)
+      return
+    }
+    setGmPanel((prev) => {
+      const next = prev === id ? null : id
+      if (next === 'map') setMapLayer(layerForTool(tool))
+      return next
+    })
+  }
+  const activeSceneIndex = isGM ? editingScene : liveScene
+  const scene = scenes[activeSceneIndex] ?? scenes[0]
+
+  const players = useMemo(
+    () => Object.keys(names).filter((key) => kinds[key] === 'player'),
+    [names, kinds],
+  )
+
+  // Przywróć zapis makiety / poprzedniej sesji raz po mount.
+  useEffect(() => {
+    if (restored.current) return
+    restored.current = true
+    applySessionRaw(loadRawSession(), { seedJournalIfEmpty: true })
+    skipPersist.current = false
+  }, [])
+
+  // Druga karta / okno gracza — dograj liveScene po „Pokaż graczom” z karty MG.
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== STORAGE_KEY || e.newValue == null) return
+      try {
+        const raw = JSON.parse(e.newValue) as unknown
+        skipPersist.current = true
+        applySessionRaw(raw, { seedJournalIfEmpty: false })
+        queueMicrotask(() => {
+          skipPersist.current = false
+        })
+      } catch {
+        /* zły JSON — ignoruj */
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  function applySessionRaw(
+    raw: unknown,
+    opts: { seedJournalIfEmpty: boolean },
+  ) {
+    const data = raw as {
+      scenes?: Array<{
+        info: SceneInfo
+        positions: Record<string, string>
+        terrain: [string, Terrain][]
+        river: boolean
+        revealed: boolean
+        fogRevealed?: string[]
+      }>
+      editingScene?: number
+      liveScene?: number
+      names?: Record<string, string>
+      labels?: Record<string, string>
+      kinds?: Record<string, TokenKind>
+      inventories?: Record<string, string[]>
+      entries?: JournalEntry[]
+      markerId?: number
+      movePermit?: string[]
+      roll?: {
+        order?: string[]
+        request?: (RollRequest & { dice?: number[] }) | null
+        recipe?: DiceRecipe
+        dice?: number[]
+        result?: string
+      }
+    } | null
+
+    if (!data?.scenes?.length) {
+      if (opts.seedJournalIfEmpty) {
+        setEntries([
+          {
+            category: 'Scena',
+            message: 'Otwarto scenę „Most przy młynie”.',
+            author: GM_NAME,
+            private: false,
+            time: clock.format(new Date()),
+          },
+        ])
+      }
+      return
+    }
+
+    const liveIdx = data.liveScene ?? 0
+    const loaded = data.scenes.map((item, index) => {
+      const fogList = (item as { fogRevealed?: string[] }).fogRevealed
+      // Brak pola (stary zapis) → pełne odsłonięcie. Jawne [] = pełna mgła.
+      let fog =
+        fogList === undefined ? fullFogRevealed() : new Set(fogList)
+      // Scena na żywo bez żadnego odsłonięcia = gracz widzi czarny stół.
+      // Jednorazowa naprawa przy wczytaniu / syncu z drugiej karty.
+      if (index === liveIdx && fog.size === 0) fog = fullFogRevealed()
+      return {
+        ...item,
+        terrain: new Map(item.terrain),
+        fogRevealed: fog,
+      }
+    })
+    setScenes(loaded)
+    setEditingScene(data.editingScene ?? 0)
+    setLiveScene(liveIdx)
+    if (data.names) setNames(data.names)
+    if (data.labels) setLabels(data.labels)
+    if (data.kinds) setKinds(data.kinds)
+    if (data.inventories) setInventories(data.inventories)
+    if (data.entries) {
+      const oldGm = 'Kon' + 'rad'
+      setEntries(
+        data.entries.map((entry) => ({
+          ...entry,
+          author: entry.author === oldGm ? GM_NAME : entry.author,
+          message:
+            entry.category === 'Notatki'
+              ? entry.message
+              : entry.message.replace(
+                  new RegExp('^' + oldGm + ' '),
+                  GM_NAME + ' ',
+                ),
+        })),
+      )
+    }
+    if (typeof data.markerId === 'number') setMarkerId(data.markerId)
+    if (Array.isArray(data.movePermit)) setMovePermit(data.movePermit)
+    if (data.roll) {
+      const storedRecipe =
+        parseStoredRecipe(data.roll.recipe) ??
+        parseStoredRecipe(data.roll.request) ??
+        (data.roll.dice ? recipeFromLegacyDice(data.roll.dice) : null) ??
+        defaultRecipe()
+      setRecipe(storedRecipe)
+      setResult(data.roll.result ?? '')
+      setOrder(data.roll.order ?? [])
+      const req = data.roll.request
+      if (req) {
+        const reqRecipe =
+          parseStoredRecipe(req.recipe) ??
+          (req.dice ? recipeFromLegacyDice(req.dice) : null) ??
+          storedRecipe
+        setRequest({
+          title: req.title,
+          recipe: reqRecipe,
+          queue: req.queue ?? [],
+        })
+      } else {
+        setRequest(null)
+      }
+    }
+  }
+
+  // Sync draft edytora przy zmianie sceny / postaci (jak fillEditor w makiecie).
+  useEffect(() => {
+    if (!scene) return
+    setEditDraft({
+      town: scene.info.town,
+      sceneTitle: scene.info.sceneTitle,
+      description: scene.info.description,
+      rollTitle: scene.info.rollTitle,
+      characterName: names[characterKey] ?? '',
+      markerLabel: labels[characterKey] ?? '',
+      inventory: (inventories[characterKey] ?? []).join('\n'),
+    })
+    setSavedMsg('')
+    setSelected(null)
+  }, [activeSceneIndex, characterKey, scene, names, labels, inventories])
+
+  useEffect(() => {
+    if (players.length && !players.includes(playerKey)) {
+      setPlayerKey(players[0])
+    }
+  }, [players, playerKey])
+
+  useEffect(() => {
+    if (skipPersist.current) return
+    saveRawSession({
+      scenes: scenes.map((item) => ({
+        ...item,
+        terrain: [...item.terrain],
+        fogRevealed: [...item.fogRevealed],
+      })),
+      editingScene,
+      liveScene,
+      names,
+      labels,
+      kinds,
+      inventories,
+      entries,
+      markerId,
+      movePermit,
+      roll: { order, request, recipe, result },
+    })
+  }, [
+    scenes,
+    editingScene,
+    liveScene,
+    names,
+    labels,
+    kinds,
+    inventories,
+    entries,
+    markerId,
+    movePermit,
+    order,
+    request,
+    recipe,
+    result,
+  ])
+
+  function toggleMovePermit(key: string) {
+    setMovePermit((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
+    )
+  }
+
+  function addLog(
+    category: string,
+    message: string,
+    author = GM_NAME,
+    privateEntry?: boolean,
+  ) {
+    // Jak makieta: edycja nieopublikowanej sceny → wpisy prywatne; jawny false = publiczne (np. po „Pokaż graczom”).
+    const privateFlag =
+      privateEntry !== undefined
+        ? privateEntry
+        : isGM && editingScene !== liveScene
+    setEntries((prev) => [
+      {
+        category,
+        message,
+        author,
+        private: privateFlag,
+        time: clock.format(new Date()),
+      },
+      ...prev,
+    ])
+  }
+
+  function updateScene(index: number, patch: (s: Scene) => Scene) {
+    setScenes((prev) => prev.map((s, i) => (i === index ? patch(s) : s)))
+  }
+
+  function fogSetAll(revealed: boolean) {
+    updateScene(activeSceneIndex, (s) => ({
+      ...s,
+      fogRevealed: revealed ? fullFogRevealed() : new Set(),
+    }))
+    setMapHint(
+      revealed
+        ? 'Cała mapa odsłonięta graczom.'
+        : 'Cała mapa zasłonięta mgłą.',
+    )
+  }
+
+  function publishScene() {
+    // Najpierw „na żywo”, potem publiczny wpis — w React setState jest async,
+    // więc nie polegamy tu na editingScene === liveScene w addLog.
+    const title = scene.info.sceneTitle
+    const town = scene.info.town
+    const idx = editingScene
+    // Jeśli mgła nigdy nie była ustawiona — odsłoń wszystko, żeby gracz
+    // zobaczył scenę (MG i tak może potem zasłonić warstwą 3).
+    setScenes((prev) =>
+      prev.map((s, i) =>
+        i === idx && s.fogRevealed.size === 0
+          ? { ...s, fogRevealed: fullFogRevealed() }
+          : s,
+      ),
+    )
+    setLiveScene(idx)
+    setRequest(null)
+    setResult('')
+    addLog(
+      'Scena',
+      'Pokazano scenę „' + title + '” w miejscowości „' + town + '”.',
+      GM_NAME,
+      false,
+    )
+  }
+
+  function addScene() {
+    const next: Scene = {
+      info: {
+        town: scene.info.town,
+        sceneTitle: 'Nowa scena ' + (scenes.length + 1),
+        description: '',
+        rollTitle: 'Test',
+      },
+      positions: {},
+      terrain: new Map(),
+      river: false,
+      revealed: false,
+      fogRevealed: fullFogRevealed(),
+    }
+    setScenes((prev) => [...prev, next])
+    setEditingScene(scenes.length)
+  }
+
+  function onSaveEdit(e: FormEvent) {
+    e.preventDefault()
+    const nextInfo: SceneInfo = {
+      town: editDraft.town.trim() || scene.info.town,
+      sceneTitle: editDraft.sceneTitle.trim() || scene.info.sceneTitle,
+      description: editDraft.description.trim(),
+      rollTitle: editDraft.rollTitle.trim() || scene.info.rollTitle,
+    }
+    const nextName = editDraft.characterName.trim() || names[characterKey]
+    const nextLabel = editDraft.markerLabel.trim() || labels[characterKey]
+    const nextInv = editDraft.inventory
+      .split('\n')
+      .map((item) => item.trim())
+      .filter(Boolean)
+
+    updateScene(activeSceneIndex, (s) => ({ ...s, info: nextInfo }))
+    setNames((n) => ({ ...n, [characterKey]: nextName }))
+    setLabels((l) => ({ ...l, [characterKey]: nextLabel }))
+    setInventories((inv) => ({ ...inv, [characterKey]: nextInv }))
+    // Edycja sceny/postaci/ekwipunku NIE idzie do dziennika —
+    // dziennik = akcje w grze (kości, pokazanie sceny) + ręczne notatki MG.
+    setSavedMsg('Zapisano w bieżącej sesji.')
+  }
+
+  function onAddMarker(e: FormEvent) {
+    e.preventDefault()
+    const name = markerDraft.name.trim()
+    const label = markerDraft.label.trim()
+    if (!name || !label) return
+    const key = 'marker-' + (markerId + 1)
+    setMarkerId((id) => id + 1)
+    setNames((n) => ({ ...n, [key]: name }))
+    setLabels((l) => ({ ...l, [key]: label }))
+    setKinds((k) => ({ ...k, [key]: markerDraft.kind }))
+    setInventories((inv) => ({ ...inv, [key]: [] }))
+    setCharacterKey(key)
+    pickMapTool(key)
+    setGmPanel('map')
+    setMarkerDraft({ kind: 'npc', name: '', label: '' })
+    setMapHint('Kliknij wolne pole, aby ustawić pionek „' + name + '”.')
+  }
+
+  function placePiece(piece: string, key: string, terrain: Terrain, marker?: string) {
+    if ((marker && marker !== piece) || terrain === 'water' || terrain === 'wall') {
+      setMapHint('Wybierz wolne pole na ziemi lub moście.')
+      return false
+    }
+    updateScene(activeSceneIndex, (s) => ({
+      ...s,
+      positions: { ...s.positions, [piece]: key },
+    }))
+    setSelected(null)
+    return true
+  }
+
+  /** Gracz: tylko własny pionek, tylko przy pozwoleniu MG, tylko scena live. */
+  function onPlayerCellClick(
+    key: string,
+    marker: string | undefined,
+    terrain: Terrain,
+  ) {
+    if (!movePermit.includes(playerKey)) return
+    if (activeSceneIndex !== liveScene) return
+    if (marker === playerKey) {
+      setSelected((prev) => (prev === playerKey ? null : playerKey))
+      setMapHint(
+        selected === playerKey
+          ? 'Anulowano wybór pionka.'
+          : 'Wybrano Twój pionek. Wskaż pole docelowe.',
+      )
+      return
+    }
+    if (selected !== playerKey) {
+      setMapHint('Najpierw kliknij swój pionek.')
+      return
+    }
+    if (placePiece(playerKey, key, terrain, marker)) {
+      setMapHint('Przesunięto pionek.')
+    }
+  }
+
+  function editCell(key: string, marker: string | undefined, terrain: Terrain) {
+    const action = tool
+    // Warstwa 3: fog of war — GM odsłania / zasłania pola.
+    if (action === 'fog-reveal' || action === 'fog-hide') {
+      updateScene(activeSceneIndex, (s) => {
+        const fog = new Set(s.fogRevealed)
+        if (action === 'fog-reveal') fog.add(key)
+        else fog.delete(key)
+        return { ...s, fogRevealed: fog }
+      })
+      return
+    }
+    if (action === 'wall' || action === 'water' || action === 'bridge' || action === 'ground') {
+      if (marker && (action === 'wall' || action === 'water')) {
+        setMapHint('Najpierw przesuń znacznik z tego pola.')
+        return
+      }
+      if (terrain !== action) {
+        updateScene(activeSceneIndex, (s) => {
+          const terrainMap = new Map(s.terrain)
+          terrainMap.set(key, action)
+          return { ...s, terrain: terrainMap }
+        })
+      }
+      return
+    }
+
+    if (action === 'move' && marker) {
+      setSelected((prev) => (prev === marker ? null : marker))
+      setFocusToken(marker)
+      return
+    }
+
+    const piece = action === 'move' ? selected : action
+    if (!piece) return
+    placePiece(piece, key, terrain, marker)
+  }
+
+  useEffect(() => {
+    if (tool === 'move') {
+      setMapHint(
+        selected
+          ? 'Wybrano: ' + names[selected] + '. Wskaż pole docelowe.'
+          : 'Kliknij znacznik, a potem pole docelowe.',
+      )
+    } else if (
+      tool === 'wall' ||
+      tool === 'water' ||
+      tool === 'bridge' ||
+      tool === 'ground' ||
+      tool === 'fog-reveal' ||
+      tool === 'fog-hide'
+    ) {
+      setMapHint(
+        tool === 'fog-reveal'
+          ? 'Kliknij pole, aby odsłonić je graczom (warstwa mgły).'
+          : tool === 'fog-hide'
+            ? 'Kliknij pole, aby z powrotem zasłonić mgłą.'
+            : 'Kliknij pole, aby użyć wybranego narzędzia.',
+      )
+    }
+  }, [tool, selected, names])
+
+  function toggleReveal() {
+    const next = !scene.revealed
+    updateScene(activeSceneIndex, (s) => ({ ...s, revealed: next }))
+  }
+
+  function onRollClick() {
+    if (rolling) return
+    if (isGM) {
+      if (request || !order.length || editingScene !== liveScene) return
+      if (
+        recipe.kind === 'classic' &&
+        !recipe.specs.some((s) => s.count > 0)
+      ) {
+        return
+      }
+      const next: RollRequest = {
+        title: scene.info.rollTitle,
+        recipe,
+        queue: [...order],
+      }
+      setRequest(next)
+      setResult('')
+      addLog(
+        'Kości',
+        'Zlecono: ' +
+          next.title +
+          ' · ' +
+          order.map((key) => names[key]).join(' → ') +
+          ' · ' +
+          recipeLabel(next.recipe),
+        GM_NAME,
+        false,
+      )
+      return
+    }
+
+    const activePlayer = request?.queue[0]
+    if (!activePlayer || activePlayer !== playerKey || !request) return
+    setRolling(true)
+    const finish = () => {
+      const outcome = executeRecipe(request.recipe)
+      setResult(names[activePlayer] + ' · ' + outcome.summary)
+      const queue = request.queue.slice(1)
+      setRequest(queue.length ? { ...request, queue } : null)
+      setRolling(false)
+      addLog(
+        'Kości',
+        request.title + ' · ' + outcome.summary,
+        names[activePlayer],
+        false,
+      )
+    }
+    window.setTimeout(
+      finish,
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
+    )
+  }
+
+  function onNote(e: FormEvent) {
+    e.preventDefault()
+    const message = noteDraft.message.trim()
+    if (!message) return
+    addLog('Notatki', message, GM_NAME, noteDraft.private)
+    setNoteDraft({ message: '', private: false })
+  }
+
+  const active = request?.queue[0]
+  const activeRecipe = request?.recipe ?? recipe
+  const inventoryKey = isGM ? characterKey : playerKey
+  const visibleEntries = entries.filter(
+    (entry) =>
+      !JOURNAL_HIDE.has(entry.category) &&
+      (isGM || !entry.private) &&
+      (!logFilter || entry.category === logFilter),
+  )
+
+  const canPlayerMove = !isGM && movePermit.includes(playerKey)
+
+  const boardCells = []
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 12; x++) {
+      const key = `${x},${y}`
+      const terrain = cellTerrain(scene, x, y)
+      const tokens = Object.fromEntries(
+        Object.entries(scene.positions).map(([name, cell]) => [cell, name]),
+      )
+      const marker = tokens[key]
+      const fogClear = scene.fogRevealed.has(key)
+      // Gracz: niewidoczne pole (warstwa 3). GM: treść + półprzezroczysta mgła.
+      // W edytorze mapy mgłę wizualnie chowamy poza warstwą 3 — inaczej pusta
+      // scena wygląda jak czarna dziura i „edytor nie działa”.
+      const editingMap = isGM && gmPanel === 'map'
+      const showFogOverlay =
+        isGM && !fogClear && (!editingMap || mapLayer === 'fog')
+      const playerHidden = !isGM && !fogClear
+      const showMarker =
+        !playerHidden &&
+        marker &&
+        (marker !== 'W' || scene.revealed || isGM)
+      const fogClass =
+        (playerHidden ? ' fog-hidden' : '') +
+        (showFogOverlay ? ' fog-gm' : '')
+      const inner = showMarker ? (
+        <span
+          className={
+            'token' +
+            (kinds[marker!] === 'monster'
+              ? ' enemy'
+              : kinds[marker!] === 'object'
+                ? ' object'
+                : '')
+          }
+          title={names[marker!]}
+          style={{
+            opacity: marker === 'W' && !scene.revealed ? 0.45 : undefined,
+            outline: marker === selected ? '2px solid #fff' : undefined,
+          }}
+        >
+          {labels[marker!]}
+        </span>
+      ) : (
+        // Teren = sprite 16×16; bez ASCII na polu (design book player).
+        null
+      )
+      const label =
+        'Pole ' +
+        (x + 1) +
+        ', ' +
+        (y + 1) +
+        (marker ? ' · ' + names[marker] : '') +
+        (fogClear ? '' : ' · mgła')
+      boardCells.push(
+        isGM ? (
+          <button
+            key={key}
+            type="button"
+            className={'tile ' + terrain + fogClass}
+            data-cell={key}
+            data-fog={fogClear ? 'clear' : 'fog'}
+            data-action=""
+            aria-label={label}
+            onClick={() => editCell(key, marker, terrain)}
+          >
+            {inner}
+          </button>
+        ) : canPlayerMove && !playerHidden ? (
+          <button
+            key={key}
+            type="button"
+            className={
+              'tile ' +
+              terrain +
+              fogClass +
+              (marker === playerKey ? ' is-mine' : '') +
+              (selected === playerKey && marker === playerKey
+                ? ' is-selected'
+                : '')
+            }
+            data-cell={key}
+            data-fog={fogClear ? 'clear' : 'fog'}
+            aria-label={label}
+            onClick={() => onPlayerCellClick(key, marker, terrain)}
+          >
+            {inner}
+          </button>
+        ) : (
+          <div
+            key={key}
+            className={
+              'tile ' + (playerHidden ? 'fog-hidden' : terrain) + fogClass
+            }
+            data-cell={key}
+            data-fog={fogClear ? 'clear' : 'fog'}
+          >
+            {inner}
+          </div>
+        ),
+      )
+    }
+  }
+
+  const legend = Object.keys(names)
+    .filter(
+      (key) =>
+        scene.positions[key] &&
+        (key !== 'W' || isGM || scene.revealed),
+    )
+    .map((key) => labels[key] + ' · ' + names[key])
+    .join(' · ')
+
+  const myTurn = Boolean(active && active === playerKey)
+  const invItems = inventories[inventoryKey]?.length
+    ? inventories[inventoryKey]
+    : []
+
+  const tableTokens = Object.keys(names).filter(
+    (key) =>
+      scene.positions[key] &&
+      (key !== 'W' || scene.revealed || isGM),
+  )
+  const focus =
+    (focusToken && tableTokens.includes(focusToken)
+      ? focusToken
+      : null) ??
+    tableTokens.find((k) => kinds[k] === 'player') ??
+    tableTokens[0] ??
+    null
+  const focusKind = focus ? kinds[focus] : null
+  const focusInv = focus ? inventories[focus] ?? [] : []
+  const focusHeroStats = (() => {
+    if (!focus || focusKind !== 'player') return null
+    const chars = loadCharactersState()
+    const hero = chars.heroes.find(
+      (h) => h.name.toLowerCase() === (names[focus] || '').toLowerCase(),
+    )
+    if (!hero) return null
+    return computeStats(hero, chars.templates, chars.classes)
+  })()
+  const onPlayTable = isGM && gmPanel === null
+
+  return (
+    <div className="pas-snow-page" data-ps-palette={palette}>
+      <div className="pas-snow-chrome">
+        <span className="pas-snow-chrome-brand">Pas Snów</span>
+        <AccountMenu
+          palette={palette}
+          onPalette={setPalette}
+          view={view}
+          onView={setView}
+          viewDisabled={rolling}
+        />
+      </div>
+
+      <div className="pas-snow-root">
+        <main className={isGM ? 'gm-layout' : 'player-layout'}>
+          <div className="ps-status-bar" aria-live="polite">
+            {isGM ? (
+              <>
+                <span>
+                  Gracze widzą: {scenes[liveScene]?.info.sceneTitle ?? '—'}
+                </span>
+                <span>
+                  {active
+                    ? 'Tura: ' + names[active]
+                    : request
+                      ? 'Rzut w toku'
+                      : 'Brak aktywnego rzutu'}
+                </span>
+                {movePermit.length ? (
+                  <span className="ps-status-permit">
+                    Ruch: {movePermit.map((k) => names[k]).join(', ')}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span className="ps-status-scene">
+                  {scene.info.town} · {scene.info.sceneTitle}
+                </span>
+                <span>
+                  {myTurn
+                    ? 'Twoja tura'
+                    : active
+                      ? 'Tura: ' + names[active]
+                      : request
+                        ? 'Oczekiwanie na rzut'
+                        : canPlayerMove
+                          ? 'Możesz ruszyć pionkiem'
+                          : 'Przy stole'}
+                </span>
+              </>
+            )}
+            {result ? <span className="ps-status-result">{result}</span> : null}
+          </div>
+
+          {isGM ? (
+            <nav className="ps-gm-dock" aria-label="Narzędzia prowadzącego">
+              {GM_DOCK.map((item) => {
+                const pressed =
+                  item.id === 'table'
+                    ? gmPanel === null
+                    : gmPanel === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={'ps-dock-btn' + (pressed ? ' is-active' : '')}
+                    aria-pressed={pressed}
+                    onClick={() => toggleGmPanel(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </nav>
+          ) : null}
+
+          <section
+            className={
+              'ps-stage' +
+              (isGM ? '' : ' ps-stage-player') +
+              (isGM && isPrepPanel(gmPanel) ? ' ps-stage-workspace' : '') +
+              (isGM && gmPanel === 'map' ? ' ps-stage-map-edit' : '') +
+              (isGM && gmPanel === null ? ' ps-stage-table' : '')
+            }
+          >
+            {isGM && gmPanel === 'map' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.map}
+                onClose={() => setGmPanel(null)}
+                variant="map"
+              >
+              <div className="ps-map-editor" aria-label="Edytor mapy">
+                <aside className="ps-map-assets" aria-label="Assety mapy">
+                  <header className="ps-map-assets-head">
+                    <strong>Edytor mapy</strong>
+                    <button
+                      type="button"
+                      className="ps-map-assets-close"
+                      aria-label="Zamknij edytor"
+                      onClick={() => setGmPanel(null)}
+                    >
+                      ✕
+                    </button>
+                  </header>
+
+                  <div
+                    className={
+                      'ps-map-layer' +
+                      (mapLayer === 'terrain' ? ' is-active' : '')
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="ps-map-layer-tab"
+                      aria-pressed={mapLayer === 'terrain'}
+                      onClick={() => {
+                        setMapLayer('terrain')
+                        if (layerForTool(tool) !== 'terrain') {
+                          pickMapTool('ground')
+                        }
+                      }}
+                    >
+                      1 · Teren
+                    </button>
+                    <div className="ps-asset-grid" role="listbox" aria-label="Teren">
+                      {TERRAIN_ASSETS.map((asset) => (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          role="option"
+                          aria-selected={tool === asset.id}
+                          className={
+                            'ps-asset-btn' +
+                            (tool === asset.id ? ' is-selected' : '')
+                          }
+                          onClick={() => pickMapTool(asset.id)}
+                          title={asset.label}
+                        >
+                          <img src={asset.tile} alt="" width={32} height={32} />
+                          <span>{asset.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    className={
+                      'ps-map-layer' +
+                      (mapLayer === 'tokens' ? ' is-active' : '')
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="ps-map-layer-tab"
+                      aria-pressed={mapLayer === 'tokens'}
+                      onClick={() => {
+                        setMapLayer('tokens')
+                        if (layerForTool(tool) !== 'tokens') {
+                          pickMapTool('move')
+                        }
+                      }}
+                    >
+                      2 · Pionki
+                    </button>
+                    <div className="ps-asset-grid" role="listbox" aria-label="Pionki">
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={tool === 'move'}
+                        className={
+                          'ps-asset-btn' +
+                          (tool === 'move' ? ' is-selected' : '')
+                        }
+                        onClick={() => pickMapTool('move')}
+                      >
+                        <span className="ps-asset-glyph">↔</span>
+                        <span>Przesuń</span>
+                      </button>
+                      {Object.keys(names).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="option"
+                          aria-selected={tool === key}
+                          className={
+                            'ps-asset-btn' +
+                            (tool === key ? ' is-selected' : '')
+                          }
+                          onClick={() => pickMapTool(key)}
+                          title={names[key]}
+                        >
+                          <span className="ps-asset-glyph">
+                            {labels[key] || '?'}
+                          </span>
+                          <span>{names[key]}</span>
+                        </button>
+                      ))}
+                    </div>
+                    {scene.positions.W ? (
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        onClick={toggleReveal}
+                      >
+                        {(scene.revealed ? 'Ukryj: ' : 'Pokaż: ') + names.W}
+                      </button>
+                    ) : null}
+                    <div className="ps-move-permit" role="group" aria-label="Pozwolenie na ruch">
+                      <span className="ps-hero-kicker">Ruch graczy</span>
+                      {players.map((key) => {
+                        const on = movePermit.includes(key)
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={
+                              'ps-map-aux-btn' + (on ? ' is-permit-on' : '')
+                            }
+                            aria-pressed={on}
+                            onClick={() => toggleMovePermit(key)}
+                          >
+                            {(on ? 'Zablokuj: ' : 'Pozwól: ') + names[key]}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div
+                    className={
+                      'ps-map-layer' + (mapLayer === 'fog' ? ' is-active' : '')
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="ps-map-layer-tab"
+                      aria-pressed={mapLayer === 'fog'}
+                      onClick={() => {
+                        setMapLayer('fog')
+                        if (layerForTool(tool) !== 'fog') {
+                          pickMapTool('fog-reveal')
+                        }
+                      }}
+                    >
+                      3 · Mgła wojny
+                    </button>
+                    <div className="ps-asset-grid" role="listbox" aria-label="Mgła">
+                      {FOG_ASSETS.map((asset) => (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          role="option"
+                          aria-selected={tool === asset.id}
+                          className={
+                            'ps-asset-btn' +
+                            (tool === asset.id ? ' is-selected' : '')
+                          }
+                          onClick={() => pickMapTool(asset.id)}
+                          title={asset.label}
+                        >
+                          <img src={asset.tile} alt="" width={32} height={32} />
+                          <span>{asset.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ps-map-fog-bulk">
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        onClick={() => fogSetAll(true)}
+                      >
+                        Odsłoń wszystko
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        onClick={() => fogSetAll(false)}
+                      >
+                        Zasłoń wszystko
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="ps-map-tool-hint" aria-live="polite">
+                    {mapHint || 'Wybierz asset, potem kliknij pole na mapie.'}
+                  </p>
+                </aside>
+
+                <div className="ps-map-canvas">
+                  <div className="ps-map-canvas-meta">
+                    <span className="town">{scene.info.town}</span>
+                    <strong>{scene.info.sceneTitle}</strong>
+                  </div>
+                  <div className="ps-board-host">
+                    <div className="board pixel-board">{boardCells}</div>
+                  </div>
+                  {legend ? <div className="legend">{legend}</div> : null}
+                </div>
+              </div>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'scenes' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.scenes}
+                onClose={() => setGmPanel(null)}
+              >
+                <div className="ps-workspace-grid">
+                  <div className="ps-workspace-main">
+                    <label>
+                      Scena do edycji{' '}
+                      <select
+                        value={editingScene}
+                        onChange={(e) =>
+                          setEditingScene(Number(e.target.value))
+                        }
+                      >
+                        {scenes.map((item, index) => (
+                          <option key={index} value={index}>
+                            {item.info.sceneTitle}
+                            {index === liveScene ? ' (na żywo)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="scene-actions">
+                      <button type="button" onClick={addScene}>
+                        Dodaj scenę
+                      </button>
+                      <button
+                        type="button"
+                        disabled={editingScene === liveScene}
+                        onClick={publishScene}
+                      >
+                        Pokaż graczom
+                      </button>
+                    </div>
+                    <small>
+                      Gracze widzą: {scenes[liveScene]?.info.sceneTitle}
+                    </small>
+                  </div>
+                  <div className="ps-workspace-side">
+                    <div className="town">{scene.info.town}</div>
+                    <h3>{scene.info.sceneTitle}</h3>
+                    <p>{scene.info.description || 'Brak opisu.'}</p>
+                    <div className="ps-board-host ps-board-host-preview">
+                      <div className="board pixel-board">{boardCells}</div>
+                    </div>
+                  </div>
+                </div>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'rolls' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.rolls}
+                onClose={() => setGmPanel(null)}
+              >
+                <div className="ps-workspace-grid">
+                  <DicePanel
+                    recipe={recipe}
+                    onChange={setRecipe}
+                    disabled={Boolean(request) || rolling}
+                  />
+                  <div className="panel request">
+                    <label>
+                      {active
+                        ? 'Tura: ' + names[active]
+                        : 'Zlecenie rzutu'}
+                    </label>
+                    <h2>{request?.title ?? scene.info.rollTitle}</h2>
+                    <fieldset className="recipients">
+                      <legend>Gracze w kolejności kliknięcia</legend>
+                      {players.map((key) => {
+                        const position = order.indexOf(key)
+                        return (
+                          <label key={key}>
+                            <input
+                              type="checkbox"
+                              checked={order.includes(key)}
+                              disabled={Boolean(request)}
+                              onChange={(e) => {
+                                setOrder((prev) =>
+                                  e.target.checked
+                                    ? [...prev, key]
+                                    : prev.filter((item) => item !== key),
+                                )
+                              }}
+                            />
+                            {(position < 0 ? '' : position + 1 + '. ') +
+                              names[key]}
+                          </label>
+                        )
+                      })}
+                    </fieldset>
+                    <p className="turn-order" aria-live="polite">
+                      {(request?.queue ?? order)
+                        .map((key) => names[key])
+                        .join(' → ')}
+                    </p>
+                    <div
+                      className={'dice' + (rolling ? ' rolling' : '')}
+                      aria-label="Kości do rzutu"
+                    >
+                      <span>{recipeLabel(activeRecipe)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={
+                        rolling ||
+                        editingScene !== liveScene ||
+                        Boolean(active) ||
+                        !order.length ||
+                        (recipe.kind === 'classic' &&
+                          !recipe.specs.some((s) => s.count > 0))
+                      }
+                      onClick={onRollClick}
+                    >
+                      {active ? 'Rzut w toku' : 'Zleć rzut'}
+                    </button>
+                    {result ? (
+                      <p className="result" aria-live="polite">
+                        {result}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'heroes' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.heroes}
+                onClose={() => setGmPanel(null)}
+              >
+                <CharacterPanel />
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'edit' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.edit}
+                onClose={() => setGmPanel(null)}
+              >
+                <form className="edit-form ps-form-wide" onSubmit={onSaveEdit}>
+                  <div className="ps-form-cols">
+                    <label>
+                      Miejscowość
+                      <input
+                        required
+                        maxLength={80}
+                        value={editDraft.town}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            town: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Nazwa sceny
+                      <input
+                        required
+                        maxLength={80}
+                        value={editDraft.sceneTitle}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            sceneTitle: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label className="ps-form-span">
+                      Opis sceny
+                      <textarea
+                        rows={4}
+                        value={editDraft.description}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            description: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Nazwa testu
+                      <input
+                        required
+                        maxLength={80}
+                        value={editDraft.rollTitle}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            rollTitle: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Postać
+                      <select
+                        value={characterKey}
+                        onChange={(e) => setCharacterKey(e.target.value)}
+                      >
+                        {Object.keys(names).map((key) => (
+                          <option key={key} value={key}>
+                            {names[key]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Nazwa postaci
+                      <input
+                        required
+                        maxLength={50}
+                        value={editDraft.characterName}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            characterName: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Podpis na pionku
+                      <input
+                        required
+                        maxLength={3}
+                        value={editDraft.markerLabel}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            markerLabel: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label className="ps-form-span">
+                      Ekwipunek
+                      <textarea
+                        rows={5}
+                        placeholder="Jeden przedmiot w wierszu, np. Lina × 1"
+                        value={editDraft.inventory}
+                        onChange={(e) =>
+                          setEditDraft((d) => ({
+                            ...d,
+                            inventory: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <button type="submit">Zapisz zmiany</button>
+                  <small className="saved" role="status">
+                    {savedMsg}
+                  </small>
+                </form>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'marker' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.marker}
+                onClose={() => setGmPanel(null)}
+              >
+                <form
+                  className="marker-form ps-form-wide"
+                  onSubmit={onAddMarker}
+                >
+                  <div className="ps-form-cols">
+                    <label>
+                      Rodzaj
+                      <select
+                        value={markerDraft.kind}
+                        onChange={(e) =>
+                          setMarkerDraft((d) => ({
+                            ...d,
+                            kind: e.target.value as TokenKind,
+                          }))
+                        }
+                      >
+                        <option value="npc">Postać niezależna</option>
+                        <option value="player">Postać gracza</option>
+                        <option value="monster">Potwór</option>
+                        <option value="object">Przedmiot</option>
+                      </select>
+                    </label>
+                    <label>
+                      Nazwa
+                      <input
+                        required
+                        maxLength={50}
+                        value={markerDraft.name}
+                        onChange={(e) =>
+                          setMarkerDraft((d) => ({
+                            ...d,
+                            name: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Podpis na mapie
+                      <input
+                        required
+                        maxLength={3}
+                        value={markerDraft.label}
+                        onChange={(e) =>
+                          setMarkerDraft((d) => ({
+                            ...d,
+                            label: e.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <button type="submit">Dodaj pionek</button>
+                </form>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'journal' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.journal}
+                onClose={() => setGmPanel(null)}
+              >
+                <div className="ps-workspace-grid">
+                  <div className="ps-workspace-main">
+                    <label>
+                      Filtr{' '}
+                      <select
+                        value={logFilter}
+                        onChange={(e) => setLogFilter(e.target.value)}
+                      >
+                        <option value="">Wszystko</option>
+                        <option>Scena</option>
+                        <option>Kości</option>
+                        <option>Notatki</option>
+                      </select>
+                    </label>
+                    <form className="note-form" onSubmit={onNote}>
+                      <label>
+                        Wpis do dziennika
+                        <textarea
+                          rows={5}
+                          required
+                          maxLength={2000}
+                          value={noteDraft.message}
+                          onChange={(e) =>
+                            setNoteDraft((d) => ({
+                              ...d,
+                              message: e.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={noteDraft.private}
+                          onChange={(e) =>
+                            setNoteDraft((d) => ({
+                              ...d,
+                              private: e.target.checked,
+                            }))
+                          }
+                        />{' '}
+                        Tylko dla prowadzącego
+                      </label>
+                      <button type="submit">Dodaj wpis</button>
+                    </form>
+                  </div>
+                  <div className="log journal ps-workspace-side" aria-live="polite">
+                    {visibleEntries.length ? (
+                      visibleEntries.map((entry, index) => (
+                        <article key={index}>
+                          <small>
+                            {[
+                              entry.time,
+                              entry.category,
+                              entry.author,
+                              entry.private ? 'prywatny' : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                          <div>{entry.message}</div>
+                        </article>
+                      ))
+                    ) : (
+                      'Brak wpisów w tym widoku.'
+                    )}
+                  </div>
+                </div>
+              </GmWorkspace>
+            ) : onPlayTable ? (
+              <div className="ps-gm-table" aria-label="Stół prowadzenia">
+                <div className="ps-gm-table-map">
+                  <div className="ps-gm-table-meta">
+                    <span className="town">{scene.info.town}</span>
+                    <strong>{scene.info.sceneTitle}</strong>
+                  </div>
+                  {scene.info.description ? (
+                    <p className="ps-gm-table-desc">{scene.info.description}</p>
+                  ) : null}
+                  <div className="ps-board-host">
+                    <div className="board pixel-board">{boardCells}</div>
+                  </div>
+                  {legend ? <div className="legend">{legend}</div> : null}
+                  <div className="ps-gm-live-tools" aria-label="Narzędzia live">
+                    <div className="ps-live-group" role="group" aria-label="Mgła">
+                      <span className="ps-hero-kicker">Mgła</span>
+                      <button
+                        type="button"
+                        className={
+                          'ps-permit-chip' +
+                          (tool === 'fog-reveal' ? ' is-on' : '')
+                        }
+                        aria-pressed={tool === 'fog-reveal'}
+                        onClick={() => pickMapTool('fog-reveal')}
+                      >
+                        Odsłoń
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          'ps-permit-chip' +
+                          (tool === 'fog-hide' ? ' is-on' : '')
+                        }
+                        aria-pressed={tool === 'fog-hide'}
+                        onClick={() => pickMapTool('fog-hide')}
+                      >
+                        Zasłoń
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-permit-chip"
+                        onClick={() => fogSetAll(true)}
+                      >
+                        Wszystko
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-permit-chip"
+                        onClick={() => fogSetAll(false)}
+                      >
+                        Ukryj
+                      </button>
+                    </div>
+                    <div
+                      className="ps-live-group"
+                      role="group"
+                      aria-label="Ruch graczy"
+                    >
+                      <span className="ps-hero-kicker">Ruch</span>
+                      {players.map((key) => {
+                        const on = movePermit.includes(key)
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={
+                              'ps-permit-chip' + (on ? ' is-on' : '')
+                            }
+                            aria-pressed={on}
+                            onClick={() => toggleMovePermit(key)}
+                          >
+                            {names[key]}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <div className="ps-live-group" role="group" aria-label="Pionki">
+                      <span className="ps-hero-kicker">Pionek</span>
+                      <button
+                        type="button"
+                        className={
+                          'ps-permit-chip' + (tool === 'move' ? ' is-on' : '')
+                        }
+                        aria-pressed={tool === 'move'}
+                        onClick={() => pickMapTool('move')}
+                      >
+                        Przesuń
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <aside className="ps-gm-table-rail" aria-label="Karty i rzuty">
+                  <div className="ps-table-tokens" role="tablist" aria-label="Na planszy">
+                    <span className="ps-hero-kicker">Na planszy</span>
+                    <div className="ps-table-token-row">
+                      {tableTokens.length ? (
+                        tableTokens.map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            role="tab"
+                            aria-selected={focus === key}
+                            className={
+                              'ps-permit-chip' +
+                              (focus === key ? ' is-on' : '')
+                            }
+                            onClick={() => {
+                              setFocusToken(key)
+                              setSelected(key)
+                              pickMapTool('move')
+                            }}
+                          >
+                            {(labels[key] || '?') + ' · ' + names[key]}
+                          </button>
+                        ))
+                      ) : (
+                        <span className="ps-muted-note">Brak pionków</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="ps-table-card">
+                    <span className="ps-hero-kicker">
+                      {focusKind === 'player'
+                        ? 'Karta gracza'
+                        : focusKind === 'monster'
+                          ? 'Karta potwora'
+                          : focusKind === 'npc'
+                            ? 'NPC'
+                            : focusKind === 'object'
+                              ? 'Przedmiot'
+                              : 'Karta'}
+                    </span>
+                    {focus ? (
+                      <>
+                        <strong className="ps-hero-name">{names[focus]}</strong>
+                        <small className="ps-muted-note">
+                          Znacznik {labels[focus] || '?'}
+                          {focusKind ? ' · ' + focusKind : ''}
+                        </small>
+                        {focusKind === 'player' ? (
+                          <>
+                            {focusHeroStats ? (
+                              <ul className="ps-table-stats">
+                                <li>Siła {focusHeroStats.attributes.sila}</li>
+                                <li>
+                                  Zręczność {focusHeroStats.attributes.zrecznosc}
+                                </li>
+                                <li>
+                                  Inteligencja{' '}
+                                  {focusHeroStats.attributes.inteligencja}
+                                </li>
+                                <li>
+                                  Charyzma {focusHeroStats.attributes.charyzma}
+                                </li>
+                              </ul>
+                            ) : (
+                              <p className="ps-muted-note">
+                                Brak sheetu w Bohaterowie (dopasowanie po imieniu).
+                              </p>
+                            )}
+                            <span className="ps-hero-kicker">Ekwipunek</span>
+                            <ul className="ps-table-inv">
+                              {focusInv.length ? (
+                                focusInv.map((item) => (
+                                  <li key={item}>{item}</li>
+                                ))
+                              ) : (
+                                <li className="is-empty">Pusto</li>
+                              )}
+                            </ul>
+                          </>
+                        ) : (
+                          <p className="ps-muted-note">
+                            Tworzenie / edycja w Pionek lub Edycja. Na stole —
+                            podgląd i ruch.
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p className="ps-muted-note">Wybierz pionek na mapie.</p>
+                    )}
+                  </div>
+
+                  <div className="ps-table-roll">
+                    <span className="ps-hero-kicker">
+                      {active ? 'Tura: ' + names[active] : 'Zleć rzut'}
+                    </span>
+                    <h2>{request?.title ?? scene.info.rollTitle}</h2>
+                    <p className="ps-muted-note">{recipeLabel(activeRecipe)}</p>
+                    <fieldset className="recipients ps-table-recipients">
+                      <legend>Kolejka</legend>
+                      {players.map((key) => {
+                        const position = order.indexOf(key)
+                        return (
+                          <label key={key}>
+                            <input
+                              type="checkbox"
+                              checked={order.includes(key)}
+                              disabled={Boolean(request)}
+                              onChange={(e) => {
+                                setOrder((prev) =>
+                                  e.target.checked
+                                    ? [...prev, key]
+                                    : prev.filter((item) => item !== key),
+                                )
+                              }}
+                            />
+                            {(position < 0 ? '' : position + 1 + '. ') +
+                              names[key]}
+                          </label>
+                        )
+                      })}
+                    </fieldset>
+                    <button
+                      type="button"
+                      disabled={
+                        rolling ||
+                        editingScene !== liveScene ||
+                        Boolean(active) ||
+                        !order.length ||
+                        (recipe.kind === 'classic' &&
+                          !recipe.specs.some((s) => s.count > 0))
+                      }
+                      onClick={onRollClick}
+                    >
+                      {active ? 'Rzut w toku' : 'Zleć rzut'}
+                    </button>
+                    <button
+                      type="button"
+                      className="ps-table-roll-more"
+                      onClick={() => setGmPanel('rolls')}
+                    >
+                      Pełne kości…
+                    </button>
+                    {result ? (
+                      <p className="result" aria-live="polite">
+                        {result}
+                      </p>
+                    ) : null}
+                  </div>
+                </aside>
+              </div>
+            ) : (
+              <>
+                <div className="ps-board-host">
+                  <div className="board pixel-board">{boardCells}</div>
+                </div>
+                {scene.info.description ? (
+                  <p className="ps-scene-flavor">{scene.info.description}</p>
+                ) : null}
+              </>
+            )}
+          </section>
+
+          {!isGM ? (
+            <>
+              <aside className="ps-player-profile" aria-label="Profil gracza">
+                <div className="ps-avatar-block">
+                  <div className="ps-avatar-frame">
+                    <img
+                      className="ps-avatar-img"
+                      src={resolveAvatarSrc(
+                        avatars,
+                        playerKey,
+                        labels[playerKey] || 'S',
+                      )}
+                      alt=""
+                    />
+                    <span className="ps-avatar-mark" aria-hidden>
+                      {labels[playerKey] || '?'}
+                    </span>
+                  </div>
+                  <div className="ps-avatar-actions">
+                    <button
+                      type="button"
+                      className="ps-avatar-btn"
+                      onClick={() => avatarFileRef.current?.click()}
+                    >
+                      Wgraj
+                    </button>
+                    <input
+                      ref={avatarFileRef}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        void onAvatarFile(e.target.files?.[0] ?? null)
+                        e.target.value = ''
+                      }}
+                    />
+                    <div
+                      className="ps-avatar-presets"
+                      role="listbox"
+                      aria-label="Gotowe avatary"
+                    >
+                      {AVATAR_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          role="option"
+                          className="ps-avatar-preset"
+                          title={preset.label}
+                          aria-label={preset.label}
+                          onClick={() => pickAvatarPreset(preset.src)}
+                        >
+                          <img src={preset.src} alt="" width={28} height={28} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {avatarMsg ? (
+                    <small className="ps-avatar-msg">{avatarMsg}</small>
+                  ) : null}
+                </div>
+
+                <div className="ps-hero-card">
+                  <span className="ps-hero-kicker">Postać</span>
+                  <select
+                    className="ps-hero-select"
+                    value={playerKey}
+                    disabled={rolling}
+                    aria-label="Grasz jako"
+                    onChange={(e) => setPlayerKey(e.target.value)}
+                  >
+                    {players.map((key) => (
+                      <option key={key} value={key}>
+                        {names[key]}
+                      </option>
+                    ))}
+                  </select>
+                  <strong className="ps-hero-name">{names[playerKey]}</strong>
+                  <div className="ps-hero-inv">
+                    <span className="ps-hero-kicker">Ekwipunek</span>
+                    <ul>
+                      {invItems.length ? (
+                        invItems.map((item) => <li key={item}>{item}</li>)
+                      ) : (
+                        <li className="is-empty">Pusto</li>
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              </aside>
+
+              <aside className="ps-player-journal" aria-label="Dziennik">
+                <span className="ps-hero-kicker">Dziennik</span>
+                <div className="log journal" aria-live="polite">
+                  {visibleEntries.length ? (
+                    visibleEntries.slice(0, 12).map((entry, index) => (
+                      <article key={index}>
+                        <small>
+                          {[entry.time, entry.category, entry.author]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                        <div>{entry.message}</div>
+                      </article>
+                    ))
+                  ) : (
+                    <p className="is-empty">Brak wpisów</p>
+                  )}
+                </div>
+              </aside>
+            </>
+          ) : null}
+
+          {!isGM && request ? (
+            <div className="ps-roll-modal-root" role="presentation">
+              <div className="ps-roll-modal-scrim" aria-hidden />
+              <div
+                className={
+                  'ps-roll-modal' + (myTurn ? ' is-my-turn' : '')
+                }
+                role="dialog"
+                aria-modal="true"
+                aria-label={request.title}
+              >
+                <span className="ps-roll-modal-kicker">
+                  {myTurn ? 'Twoja tura' : 'Rzut przy stole'}
+                </span>
+                <h2>{request.title}</h2>
+                <p className="turn-order" aria-live="polite">
+                  {request.queue.map((key) => names[key]).join(' → ')}
+                </p>
+                <div
+                  className={'dice' + (rolling ? ' rolling' : '')}
+                  aria-label="Kości do rzutu"
+                >
+                  <span>{recipeLabel(activeRecipe)}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={rolling || !myTurn}
+                  onClick={onRollClick}
+                >
+                  {myTurn ? 'Rzuć kości' : 'Czekaj na swoją kolej'}
+                </button>
+                {result ? (
+                  <p className="result" aria-live="polite">
+                    {result}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </main>
+      </div>
+    </div>
+  )
+}
