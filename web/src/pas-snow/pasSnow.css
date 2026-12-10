@@ -141,6 +141,32 @@
   z-index: 20;
 }
 
+.pas-snow-chrome-start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pas-snow-chrome-back {
+  flex: 0 0 auto;
+  color: var(--ps-muted);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 11px;
+  border: 1px solid var(--ps-line);
+  padding: 0.25rem 0.55rem;
+  line-height: 1.2;
+}
+
+.pas-snow-chrome-back:hover,
+.pas-snow-chrome-back:focus-visible {
+  color: var(--ps-fg);
+  border-color: var(--ps-fg);
+  outline: none;
+}
+
 .pas-snow-chrome-brand {
   color: var(--ps-accent);
   font-weight: 600;

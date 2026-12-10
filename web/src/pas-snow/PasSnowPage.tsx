@@ -5,7 +5,14 @@
  * graczom, dopóki GM nie kliknie „Pokaż graczom”.
  * Docelowo ta apka wisi pod /pas-snow na domenie (osobne repo, nie Featherclaw).
  */
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
 import { AccountMenu, type ViewMode } from './AccountMenu'
 import { CharacterPanel } from './CharacterPanel'
 import { DicePanel } from './DicePanel'
@@ -175,7 +182,11 @@ function cellTerrain(scene: Scene, x: number, y: number): Terrain {
   )
 }
 
-export function PasSnowPage() {
+type PasSnowPageProps = {
+  onOpenHome?: () => void
+}
+
+export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [palette, setPalette] = useState<PaletteId>(() => loadPalette())
   const [gmPanel, setGmPanel] = useState<GmPanelId | null>(null)
   const [view, setView] = useState<ViewMode>('gm')
@@ -964,7 +975,21 @@ export function PasSnowPage() {
   return (
     <div className="pas-snow-page" data-ps-palette={palette}>
       <div className="pas-snow-chrome">
-        <span className="pas-snow-chrome-brand">Pas Snów</span>
+        <div className="pas-snow-chrome-start">
+          <a
+            className="pas-snow-chrome-back"
+            href="/"
+            aria-label="Wstecz do BezaSpace"
+            onClick={(e: ReactMouseEvent<HTMLAnchorElement>) => {
+              if (!onOpenHome) return
+              e.preventDefault()
+              onOpenHome()
+            }}
+          >
+            ← Wstecz
+          </a>
+          <span className="pas-snow-chrome-brand">Pas Snów</span>
+        </div>
         <AccountMenu
           palette={palette}
           onPalette={setPalette}

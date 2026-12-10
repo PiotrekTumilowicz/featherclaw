@@ -52,7 +52,7 @@ function Root() {
   }
 
   if (pathIsPasSnow(path)) {
-    return <PasSnowPage />
+    return <PasSnowPage onOpenHome={() => navigate('/')} />
   }
 
   if (pathIsEdit(path)) {

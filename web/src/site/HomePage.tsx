@@ -10,7 +10,7 @@ import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
 
-const BUILD_HINT = 'v2-bezaspace-pas-snow'
+const BUILD_HINT = 'v2-bezaspace-pas-snow-back'
 
 type Props = {
   onOpenPlay?: () => void
