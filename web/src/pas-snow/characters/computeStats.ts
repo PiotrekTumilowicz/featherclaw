@@ -50,6 +50,9 @@ export function computeStats(
     for (const mod of applied) {
       attributes[key] += mod.attributes[key] ?? 0
     }
+    if (hero.attributeOverrides?.[key] != null) {
+      attributes[key] = hero.attributeOverrides[key]!
+    }
   }
 
   const skills: SkillMap = { ...template.skills }
@@ -57,6 +60,11 @@ export function computeStats(
     for (const [name, delta] of Object.entries(mod.skills)) {
       const prev = skills[name] ?? 0
       skills[name] = clampSkill(prev + delta)
+    }
+  }
+  if (hero.skillOverrides) {
+    for (const [name, rank] of Object.entries(hero.skillOverrides)) {
+      skills[name] = clampSkill(rank)
     }
   }
 

@@ -44,6 +44,10 @@ import {
   listPasSnowDevNotes,
   updatePasSnowDevNote,
 } from "./pasSnowNotes.js";
+import {
+  loadPasSnowCharactersJson,
+  savePasSnowCharactersJson,
+} from "./pasSnowCharacters.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
@@ -518,6 +522,45 @@ const server = http.createServer((req, res) => {
         }
         const updated = resetUserStats(user.id);
         json(res, 200, { user: publicUser(updated!) });
+        return;
+      }
+
+      // Pas Snów — karty postaci (Gustaw / Imogen / NPC / potwory)
+      if (pathname === "/api/pas-snow/characters" && req.method === "GET") {
+        // Gracze i MG mogą czytać karty (swoje HP/atrybuty).
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        json(res, 200, {
+          charactersJson: loadPasSnowCharactersJson(),
+        });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/characters" && req.method === "PUT") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        const body = await readJson(req);
+        const raw = body.charactersJson ?? body.state;
+        const jsonText =
+          typeof raw === "string" ? raw : JSON.stringify(raw ?? null);
+        if (!jsonText || jsonText === "null") {
+          json(res, 400, { error: "brak danych postaci" });
+          return;
+        }
+        try {
+          JSON.parse(jsonText);
+        } catch {
+          json(res, 400, { error: "zły JSON postaci" });
+          return;
+        }
+        const saved = savePasSnowCharactersJson(jsonText);
+        json(res, 200, saved);
         return;
       }
 

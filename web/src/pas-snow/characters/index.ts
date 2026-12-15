@@ -4,6 +4,7 @@ export { computeStats } from './computeStats'
 export {
   DEFAULT_TEMPLATES,
   DEFAULT_CLASSES,
+  DEFAULT_HEROES,
   NEWCOMER_CLASS_ID,
 } from './defaults'
 export {
@@ -11,5 +12,6 @@ export {
   loadCharactersState,
   saveCharactersState,
   defaultCharactersState,
+  heroForAccount,
   type CharactersState,
 } from './storage'

@@ -1,9 +1,10 @@
 /**
  * Osobny klucz localStorage — nie miesza się z makietą `pas-snow-makieta-v1`.
- * Dlaczego: migracja bez gubienia istniejących zapisów sesji mapy/dziennika.
+ * Seed Gustaw/Imogen zawsze obecny (merge po id).
  */
 import {
   DEFAULT_CLASSES,
+  DEFAULT_HEROES,
   DEFAULT_TEMPLATES,
 } from './defaults'
 import type { BestiaryTemplate, ClassModifier, Hero } from './types'
@@ -16,11 +17,21 @@ export type CharactersState = {
   heroes: Hero[]
 }
 
+function mergeById<T extends { id: string }>(saved: T[], seed: T[]): T[] {
+  const map = new Map<string, T>()
+  for (const item of seed) map.set(item.id, structuredClone(item))
+  for (const item of saved) {
+    const base = map.get(item.id)
+    map.set(item.id, base ? { ...base, ...item } : item)
+  }
+  return [...map.values()]
+}
+
 export function defaultCharactersState(): CharactersState {
   return {
     templates: structuredClone(DEFAULT_TEMPLATES),
     classes: structuredClone(DEFAULT_CLASSES),
-    heroes: [],
+    heroes: structuredClone(DEFAULT_HEROES),
   }
 }
 
@@ -31,9 +42,9 @@ export function loadCharactersState(): CharactersState {
     const parsed = JSON.parse(raw) as Partial<CharactersState>
     const base = defaultCharactersState()
     return {
-      templates: parsed.templates?.length ? parsed.templates : base.templates,
-      classes: parsed.classes?.length ? parsed.classes : base.classes,
-      heroes: Array.isArray(parsed.heroes) ? parsed.heroes : [],
+      templates: mergeById(parsed.templates ?? [], base.templates),
+      classes: mergeById(parsed.classes ?? [], base.classes),
+      heroes: mergeById(parsed.heroes ?? [], base.heroes),
     }
   } catch {
     return defaultCharactersState()
@@ -46,4 +57,15 @@ export function saveCharactersState(state: CharactersState): void {
   } catch {
     // Prototyp: brak storage nie blokuje UI.
   }
+}
+
+export function heroForAccount(
+  state: CharactersState,
+  nick: string | null | undefined,
+): Hero | null {
+  if (!nick) return null
+  const n = nick.trim().toLowerCase()
+  return (
+    state.heroes.find((h) => h.accountNick?.toLowerCase() === n) ?? null
+  )
 }

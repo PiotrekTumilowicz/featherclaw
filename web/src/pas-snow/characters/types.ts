@@ -50,6 +50,19 @@ export type Hero = {
   templateId: string
   /** Id klas (bez „nowoprzybyły” — ten jest zawsze doliczany). */
   classIds: string[]
+  /** Nick konta BezaSpace (np. Piter → Gustaw, Imogen → Imogen). */
+  accountNick?: string
+  /** Klucz pionka na mapie (G, I, …). */
+  tokenKey?: string
+  notes?: string
+  hp?: number
+  hpMax?: number
+  /** Ręczna korekta atrybutów po kompozycji (MG uzupełnia kartę). */
+  attributeOverrides?: Partial<Attributes>
+  /** Extra umiejętności wpisane przez MG: nazwa → ranga. */
+  skillOverrides?: SkillMap
+  /** player | npc | monster — karta w zeszycie postaci. */
+  role?: 'player' | 'npc' | 'monster'
 }
 
 export type ComputedStats = {

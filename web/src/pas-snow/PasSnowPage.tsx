@@ -56,6 +56,7 @@ import {
 } from './GmDrawer'
 import {
   computeStats,
+  heroForAccount,
   loadCharactersState,
 } from './characters'
 import {
@@ -167,7 +168,7 @@ function defaultScenes(): Scene[] {
         description: 'Z drugiej strony mostu dochodzi szczęk metalu.',
         rollTitle: 'Spostrzegawczość',
       },
-      positions: { S: '4,4', K: '3,5', W: '9,3' },
+      positions: { G: '4,4', I: '3,5', W: '9,3' },
       terrain: new Map(),
       river: true,
       revealed: false,
@@ -181,7 +182,7 @@ function defaultScenes(): Scene[] {
           'Kamienne żarna stoją nieruchomo. Z poddasza dobiega szelest.',
         rollTitle: 'Nasłuchiwanie',
       },
-      positions: { S: '2,5', K: '3,5' },
+      positions: { G: '2,5', I: '3,5' },
       terrain: new Map([
         ['4,2', 'wall'],
         ['5,2', 'wall'],
@@ -232,23 +233,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [editingScene, setEditingScene] = useState(0)
   const [liveScene, setLiveScene] = useState(0)
   const [names, setNames] = useState<Record<string, string>>({
-    S: 'Sowa',
-    K: 'Kawka',
+    G: 'Gustaw',
+    I: 'Imogen',
     W: 'Zwiadowca',
   })
   const [labels, setLabels] = useState<Record<string, string>>({
-    S: 'S',
-    K: 'K',
+    G: 'G',
+    I: 'I',
     W: 'W',
   })
   const [kinds, setKinds] = useState<Record<string, TokenKind>>({
-    S: 'player',
-    K: 'player',
+    G: 'player',
+    I: 'player',
     W: 'monster',
   })
   const [inventories, setInventories] = useState<Record<string, string[]>>({
-    S: ['Latarnia × 1', 'Lina × 1'],
-    K: [],
+    G: ['Latarnia × 1', 'Lina × 1'],
+    I: ['Notes × 1'],
     W: [],
   })
   const [entries, setEntries] = useState<JournalEntry[]>([])
@@ -272,8 +273,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setMapLayer(layerForTool(next))
     setSelected(null)
   }
-  const [characterKey, setCharacterKey] = useState('S')
-  const [playerKey, setPlayerKey] = useState('S')
+  const [characterKey, setCharacterKey] = useState('G')
+  const [playerKey, setPlayerKey] = useState('G')
   const [logFilter, setLogFilter] = useState('')
   const [savedMsg, setSavedMsg] = useState('')
   const [editDraft, setEditDraft] = useState({
@@ -366,6 +367,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         setView('gm')
       } else {
         setView('player')
+      }
+      if (me) {
+        const hero = heroForAccount(loadCharactersState(), me.name)
+        if (hero?.tokenKey) {
+          setPlayerKey(hero.tokenKey)
+          setCharacterKey(hero.tokenKey)
+        }
       }
     })
     return () => {
