@@ -1,6 +1,6 @@
 /**
- * Panel jak w Photoshopie: pasek tytułu = przeciąganie, róg = skalowanie.
- * Współrzędne w % względem kontenera stołu.
+ * Panel stołu: pasek tytułu = przesuwanie, krawędzie = skalowanie.
+ * Współrzędne w % względem .ps-float-stage.
  */
 import {
   useEffect,
@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 import type { PanelRect } from './panelLayout'
+
+type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
 type Props = {
   id: string
@@ -20,6 +22,19 @@ type Props = {
   onChange: (rect: PanelRect) => void
   children: ReactNode
   extraHeader?: ReactNode
+}
+
+const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+const EDGE_CURSOR: Record<Edge, string> = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
 }
 
 export function FloatingPanel({
@@ -34,7 +49,7 @@ export function FloatingPanel({
   extraHeader,
 }: Props) {
   const drag = useRef<{
-    mode: 'move' | 'resize'
+    mode: 'move' | Edge
     startX: number
     startY: number
     origin: PanelRect
@@ -54,16 +69,13 @@ export function FloatingPanel({
           x: clamp(d.origin.x + dxPct, 0, 100 - d.origin.w),
           y: clamp(d.origin.y + dyPct, 0, 100 - d.origin.h),
         })
-      } else {
-        onChange({
-          ...d.origin,
-          w: clamp(d.origin.w + dxPct, 14, 100 - d.origin.x),
-          h: clamp(d.origin.h + dyPct, 12, 100 - d.origin.y),
-        })
+        return
       }
+      onChange(resizeFromEdge(d.origin, d.mode, dxPct, dyPct))
     }
     function onUp() {
       drag.current = null
+      document.body.classList.remove('ps-panel-dragging')
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
@@ -74,16 +86,18 @@ export function FloatingPanel({
   }, [onChange])
 
   function begin(
-    mode: 'move' | 'resize',
+    mode: 'move' | Edge,
     e: ReactPointerEvent<HTMLElement>,
   ) {
     if (locked) return
     e.preventDefault()
     e.stopPropagation()
     onFocus()
-    const parent = (e.currentTarget.closest('.ps-float-stage') as HTMLElement) ?? null
+    const parent =
+      (e.currentTarget.closest('.ps-float-stage') as HTMLElement) ?? null
     if (!parent) return
     const box = parent.getBoundingClientRect()
+    document.body.classList.add('ps-panel-dragging')
     drag.current = {
       mode,
       startX: e.clientX,
@@ -96,7 +110,11 @@ export function FloatingPanel({
 
   return (
     <section
-      className={'ps-float-panel' + (locked ? '' : ' is-movable')}
+      className={
+        'ps-float-panel' +
+        (locked ? ' is-locked' : ' is-movable') +
+        (id === 'map' ? ' is-map' : '')
+      }
       data-panel={id}
       style={{
         left: `${rect.x}%`,
@@ -111,19 +129,56 @@ export function FloatingPanel({
         className="ps-float-title"
         onPointerDown={(e) => begin('move', e)}
       >
-        <span>{title}</span>
+        <span className="ps-float-title-mark" aria-hidden />
+        <span className="ps-float-title-text">{title}</span>
         {extraHeader}
       </header>
       <div className="ps-float-body">{children}</div>
-      {!locked ? (
-        <div
-          className="ps-float-resize"
-          aria-label={`Skaluj panel ${title}`}
-          onPointerDown={(e) => begin('resize', e)}
-        />
-      ) : null}
+      {!locked
+        ? EDGES.map((edge) => (
+            <div
+              key={edge}
+              className={`ps-float-edge ps-float-edge--${edge}`}
+              style={{ cursor: EDGE_CURSOR[edge] }}
+              aria-label={`Skaluj panel ${title} (${edge})`}
+              onPointerDown={(e) => begin(edge, e)}
+            />
+          ))
+        : null}
     </section>
   )
+}
+
+function resizeFromEdge(
+  origin: PanelRect,
+  edge: Edge,
+  dx: number,
+  dy: number,
+): PanelRect {
+  let { x, y, w, h } = origin
+  const minW = 14
+  const minH = 12
+
+  if (edge.includes('e')) {
+    w = clamp(origin.w + dx, minW, 100 - origin.x)
+  }
+  if (edge.includes('s')) {
+    h = clamp(origin.h + dy, minH, 100 - origin.y)
+  }
+  if (edge.includes('w')) {
+    const nextW = clamp(origin.w - dx, minW, origin.x + origin.w)
+    x = origin.x + (origin.w - nextW)
+    w = nextW
+  }
+  if (edge.includes('n')) {
+    const nextH = clamp(origin.h - dy, minH, origin.y + origin.h)
+    y = origin.y + (origin.h - nextH)
+    h = nextH
+  }
+
+  x = clamp(x, 0, 100 - w)
+  y = clamp(y, 0, 100 - h)
+  return { x, y, w, h }
 }
 
 function clamp(n: number, min: number, max: number) {

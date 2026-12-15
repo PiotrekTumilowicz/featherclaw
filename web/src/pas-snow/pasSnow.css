@@ -159,12 +159,15 @@
   border: 1px solid var(--ps-line);
   padding: 0.25rem 0.55rem;
   line-height: 1.2;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
 .pas-snow-chrome-back:hover,
 .pas-snow-chrome-back:focus-visible {
   color: var(--ps-fg);
-  border-color: var(--ps-fg);
+  border-color: var(--ps-accent);
+  background: color-mix(in srgb, var(--ps-accent) 12%, transparent);
   outline: none;
 }
 
@@ -786,15 +789,17 @@
   gap: var(--ps-ui-gap);
 }
 
-/* Stół prowadzenia — mapa + rail (karty / rzuty) */
+/* Stół prowadzenia — sukno, światło świecy, panele jak na sesji */
 .pas-snow-root .ps-stage-table {
   gap: 0;
-  border: 1px solid var(--ps-line);
-  background: var(--ps-bg);
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 28%, var(--ps-line));
+  background: #1a1410;
   overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ps-accent) 12%, transparent),
+    0 0 40px color-mix(in srgb, #000 45%, transparent);
 }
 
-/* Photoshop-like floating panels on Stół */
 .pas-snow-root .ps-float-stage {
   flex: 1 1 auto;
   min-height: 0;
@@ -803,12 +808,43 @@
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--ps-panel) 88%, transparent) 0%,
-      var(--ps-bg) 55%,
-      color-mix(in srgb, var(--ps-line) 35%, var(--ps-bg)) 100%
+    radial-gradient(
+      ellipse 90% 70% at 50% 35%,
+      color-mix(in srgb, #3a2a1c 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      circle at 18% 12%,
+      color-mix(in srgb, var(--ps-accent) 16%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 82% 78%,
+      color-mix(in srgb, #5a3a28 22%, transparent),
+      transparent 48%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      color-mix(in srgb, #000 7%, transparent) 3px,
+      color-mix(in srgb, #000 7%, transparent) 4px
+    ),
+    linear-gradient(160deg, #2a2218 0%, #1a1510 48%, #12100c 100%);
+}
+
+.pas-snow-root .ps-float-stage::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--ps-accent) 8%, transparent),
+      transparent 55%
     );
+  z-index: 1;
 }
 
 .pas-snow-root .ps-float-panel {
@@ -817,18 +853,53 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--ps-line);
-  background: var(--ps-panel);
-  box-shadow: 0 10px 28px color-mix(in srgb, #000 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 35%, var(--ps-line));
+  border-radius: 2px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ps-panel) 92%, var(--ps-accent)) 0%,
+      var(--ps-panel) 28%,
+      color-mix(in srgb, var(--ps-panel) 88%, #000) 100%
+    );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, #000 35%, transparent),
+    0 12px 28px color-mix(in srgb, #000 42%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ps-accent) 18%, transparent);
   overflow: hidden;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.pas-snow-root .ps-float-panel:hover,
+.pas-snow-root .ps-float-panel:focus-within {
+  border-color: color-mix(in srgb, var(--ps-accent) 55%, var(--ps-line));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ps-accent) 22%, transparent),
+    0 14px 32px color-mix(in srgb, #000 48%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ps-accent) 28%, transparent);
+}
+
+.pas-snow-root .ps-float-panel.is-map {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #2a2418 70%, var(--ps-panel)) 0%,
+      color-mix(in srgb, var(--ps-panel) 85%, #000) 100%
+    );
 }
 
 .pas-snow-root .ps-float-panel.is-movable .ps-float-title {
   cursor: grab;
 }
 
-.pas-snow-root .ps-float-panel.is-movable .ps-float-title:active {
+.pas-snow-root .ps-float-panel.is-movable .ps-float-title:active,
+body.ps-panel-dragging .ps-float-panel.is-movable .ps-float-title {
   cursor: grabbing;
+}
+
+.pas-snow-root .ps-float-panel.is-locked .ps-float-title {
+  cursor: default;
+  opacity: 0.85;
 }
 
 .pas-snow-root .ps-float-title {
@@ -837,21 +908,43 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--ps-line);
-  background: color-mix(in srgb, var(--ps-bg) 70%, var(--ps-panel));
+  padding: 6px 10px 6px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-accent) 22%, var(--ps-line));
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ps-accent) 14%, var(--ps-bg)),
+      color-mix(in srgb, var(--ps-bg) 78%, var(--ps-panel)) 40%,
+      color-mix(in srgb, var(--ps-bg) 70%, #000)
+    );
   font-size: 11px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   user-select: none;
   touch-action: none;
 }
 
-.pas-snow-root .ps-float-title > span {
+.pas-snow-root .ps-float-title-mark {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--ps-accent) 90%, #fff),
+    var(--ps-accent) 55%,
+    color-mix(in srgb, var(--ps-accent) 40%, #000)
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ps-accent) 55%, transparent);
+}
+
+.pas-snow-root .ps-float-title-text {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: color-mix(in srgb, var(--ps-fg) 92%, var(--ps-accent));
 }
 
 .pas-snow-root .ps-float-scale {
@@ -862,17 +955,33 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-transform: none;
+  color: var(--ps-muted);
 }
 
 .pas-snow-root .ps-float-scale-btn {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.4rem;
+  height: 1.4rem;
   padding: 0 !important;
-  border: 1px solid var(--ps-line) !important;
-  background: var(--ps-bg) !important;
-  color: inherit !important;
-  font-size: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 35%, var(--ps-line)) !important;
+  background: color-mix(in srgb, var(--ps-bg) 70%, #000) !important;
+  color: var(--ps-accent) !important;
+  font-size: 13px !important;
   line-height: 1;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.pas-snow-root .ps-float-scale-btn:hover:not(:disabled),
+.pas-snow-root .ps-float-scale-btn:focus-visible {
+  border-color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 22%, var(--ps-bg)) !important;
+  color: var(--ps-fg) !important;
+  outline: none;
+}
+
+.pas-snow-root .ps-float-scale-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .pas-snow-root .ps-float-body {
@@ -883,36 +992,110 @@
   padding: var(--ps-ui-pad, 10px);
 }
 
-.pas-snow-root .ps-float-resize {
+/* Krawędzie / rogi — niewidoczne, tylko kursor + hit area */
+.pas-snow-root .ps-float-edge {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  z-index: 5;
+  touch-action: none;
+  background: transparent;
+}
+
+.pas-snow-root .ps-float-edge--n,
+.pas-snow-root .ps-float-edge--s {
+  left: 10px;
+  right: 10px;
+  height: 8px;
+}
+
+.pas-snow-root .ps-float-edge--n {
+  top: -2px;
+}
+
+.pas-snow-root .ps-float-edge--s {
+  bottom: -2px;
+}
+
+.pas-snow-root .ps-float-edge--e,
+.pas-snow-root .ps-float-edge--w {
+  top: 10px;
+  bottom: 10px;
+  width: 8px;
+}
+
+.pas-snow-root .ps-float-edge--e {
+  right: -2px;
+}
+
+.pas-snow-root .ps-float-edge--w {
+  left: -2px;
+}
+
+.pas-snow-root .ps-float-edge--ne,
+.pas-snow-root .ps-float-edge--nw,
+.pas-snow-root .ps-float-edge--se,
+.pas-snow-root .ps-float-edge--sw {
   width: 14px;
   height: 14px;
-  cursor: nwse-resize;
-  touch-action: none;
-  background:
-    linear-gradient(
-      135deg,
-      transparent 45%,
-      color-mix(in srgb, var(--ps-muted) 70%, transparent) 45%,
-      color-mix(in srgb, var(--ps-muted) 70%, transparent) 55%,
-      transparent 55%
-    ),
-    linear-gradient(
-      135deg,
-      transparent 65%,
-      color-mix(in srgb, var(--ps-muted) 70%, transparent) 65%,
-      color-mix(in srgb, var(--ps-muted) 70%, transparent) 75%,
-      transparent 75%
-    );
+}
+
+.pas-snow-root .ps-float-edge--ne {
+  top: -3px;
+  right: -3px;
+}
+
+.pas-snow-root .ps-float-edge--nw {
+  top: -3px;
+  left: -3px;
+}
+
+.pas-snow-root .ps-float-edge--se {
+  bottom: -3px;
+  right: -3px;
+}
+
+.pas-snow-root .ps-float-edge--sw {
+  bottom: -3px;
+  left: -3px;
+}
+
+.pas-snow-root .ps-float-edge:hover::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--ps-accent) 45%, transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.pas-snow-root .ps-float-edge--n:hover::after,
+.pas-snow-root .ps-float-edge--s:hover::after {
+  left: 18%;
+  right: 18%;
+  top: 2px;
+  bottom: 2px;
+}
+
+.pas-snow-root .ps-float-edge--e:hover::after,
+.pas-snow-root .ps-float-edge--w:hover::after {
+  top: 18%;
+  bottom: 18%;
+  left: 2px;
+  right: 2px;
 }
 
 .pas-snow-root .ps-board-host--float {
   flex: 1 1 auto;
   min-height: 8rem;
   overflow: auto;
-  background: color-mix(in srgb, var(--ps-bg) 85%, #000);
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 18%, var(--ps-line));
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      color-mix(in srgb, var(--ps-board) 90%, #000),
+      color-mix(in srgb, var(--ps-bg) 70%, #000)
+    );
+  box-shadow: inset 0 0 24px color-mix(in srgb, #000 35%, transparent);
 }
 
 .pas-snow-root .ps-board-scale {
@@ -925,6 +1108,7 @@
   font-size: 12px;
   line-height: 1.35;
   color: var(--ps-muted);
+  font-style: italic;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -964,6 +1148,41 @@
   display: flex;
   flex-direction: column;
   padding-bottom: 6px;
+}
+
+/* Kursory i hover na stołowych kontrolkach */
+.pas-snow-root .ps-stage-table .ps-permit-chip,
+.pas-snow-root .ps-stage-table .ps-dock-btn,
+.pas-snow-root .ps-stage-table button:not(:disabled) {
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-stage-table .ps-permit-chip:hover {
+  border-color: color-mix(in srgb, var(--ps-accent) 55%, var(--ps-line)) !important;
+  color: var(--ps-fg) !important;
+  transform: translateY(-1px);
+}
+
+.pas-snow-root .ps-stage-table .ps-table-roll button:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.pas-snow-root .ps-stage-table .tile {
+  cursor: crosshair;
+}
+
+.pas-snow-root .ps-stage-table .tile.is-mine,
+.pas-snow-root .ps-stage-table .tile.is-selected {
+  cursor: pointer;
+}
+
+body.ps-panel-dragging {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+body.ps-panel-dragging * {
+  cursor: inherit !important;
 }
 
 .pas-snow-root .ps-table-token-row {
@@ -1045,6 +1264,25 @@
 .pas-snow-root main.gm-layout .ps-gm-dock {
   padding: 0;
   gap: 6px;
+}
+
+/* Lekki klimat sesji przy stole (dock + status) */
+.pas-snow-root main.gm-layout:has(.ps-stage-table) .ps-status-bar {
+  border-color: color-mix(in srgb, var(--ps-accent) 30%, var(--ps-line));
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ps-accent) 10%, var(--ps-panel)),
+      var(--ps-panel) 40%,
+      color-mix(in srgb, var(--ps-panel) 90%, #000)
+    );
+}
+
+.pas-snow-root main.gm-layout:has(.ps-stage-table) .ps-dock-btn:hover {
+  border-color: color-mix(in srgb, var(--ps-accent) 50%, var(--ps-line)) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ps-accent) 18%, transparent),
+    0 2px 8px color-mix(in srgb, #000 28%, transparent);
 }
 
 .pas-snow-root .ps-status-bar {
