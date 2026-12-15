@@ -5,12 +5,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { authHeaders } from '../site/authSession'
 import {
+  NEWCOMER_CLASS_ID,
   SKILL_LABELS,
   computeStats,
   loadCharactersState,
   saveCharactersState,
   type Attributes,
   type CharactersState,
+  type ClassModifier,
   type Hero,
   type SkillRank,
 } from './characters'
@@ -40,6 +42,16 @@ export function CharacterPanel({ hidden }: Props) {
     name: '',
     templateId: 'bandyta',
     role: 'npc' as 'npc' | 'monster',
+  })
+  const [classDraft, setClassDraft] = useState({
+    name: '',
+    description: '',
+    sila: 0,
+    zrecznosc: 0,
+    inteligencja: 0,
+    charyzma: 0,
+    skillName: '',
+    skillBonus: 1,
   })
 
   useEffect(() => {
@@ -107,6 +119,68 @@ export function CharacterPanel({ hidden }: Props) {
       },
     })
     setSkillName('')
+  }
+
+  function slugifyClassId(name: string) {
+    const base = name
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    return base || 'klasa'
+  }
+
+  function createClass(e: FormEvent) {
+    e.preventDefault()
+    const name = classDraft.name.trim()
+    if (!name) return
+    let id = slugifyClassId(name)
+    if (id === NEWCOMER_CLASS_ID || state.classes.some((c) => c.id === id)) {
+      id = id + '-' + Date.now().toString(36)
+    }
+    const skills: Record<string, number> = {}
+    const skillKey = classDraft.skillName.trim().toLowerCase()
+    if (skillKey) {
+      skills[skillKey] = classDraft.skillBonus
+    }
+    const attrs: Partial<Attributes> = {}
+    for (const key of ATTR_LABELS.map((a) => a.key)) {
+      const n = Number(classDraft[key]) || 0
+      if (n !== 0) attrs[key] = n
+    }
+    const next: ClassModifier = {
+      id,
+      name,
+      description: classDraft.description.trim(),
+      attributes: attrs,
+      skills,
+    }
+    setState((s) => ({ ...s, classes: [...s.classes, next] }))
+    setClassDraft({
+      name: '',
+      description: '',
+      sila: 0,
+      zrecznosc: 0,
+      inteligencja: 0,
+      charyzma: 0,
+      skillName: '',
+      skillBonus: 1,
+    })
+    setSyncMsg(`Dodano klasę „${name}”. Zapisz na serwer.`)
+  }
+
+  function removeClass(classId: string) {
+    if (classId === NEWCOMER_CLASS_ID) return
+    setState((s) => ({
+      ...s,
+      classes: s.classes.filter((c) => c.id !== classId),
+      heroes: s.heroes.map((h) => ({
+        ...h,
+        classIds: h.classIds.filter((id) => id !== classId),
+      })),
+    }))
   }
 
   function createNpc(e: FormEvent) {
@@ -246,21 +320,50 @@ export function CharacterPanel({ hidden }: Props) {
 
           <fieldset className="class-picks">
             <legend>Klasy</legend>
-            {playableClasses.map((c) => (
-              <label key={c.id}>
-                <input
-                  type="checkbox"
-                  checked={selected.classIds.includes(c.id)}
-                  onChange={() => {
-                    const next = selected.classIds.includes(c.id)
-                      ? selected.classIds.filter((x) => x !== c.id)
-                      : [...selected.classIds, c.id]
-                    patchSelected({ classIds: next })
-                  }}
-                />
-                {c.name}
-              </label>
-            ))}
+            {playableClasses.length === 0 ? (
+              <p className="ps-muted-note">Brak klas — dodaj poniżej.</p>
+            ) : (
+              playableClasses.map((c) => {
+                const mods = ATTR_LABELS.map(({ key, label }) => {
+                  const n = c.attributes[key]
+                  if (!n) return null
+                  return `${label} ${n > 0 ? '+' : ''}${n}`
+                }).filter(Boolean)
+                return (
+                  <div key={c.id} className="ps-class-row">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selected.classIds.includes(c.id)}
+                        onChange={() => {
+                          const next = selected.classIds.includes(c.id)
+                            ? selected.classIds.filter((x) => x !== c.id)
+                            : [...selected.classIds, c.id]
+                          patchSelected({ classIds: next })
+                        }}
+                      />
+                      <span>
+                        <strong>{c.name}</strong>
+                        {mods.length ? (
+                          <small className="ps-class-mods">
+                            {' '}
+                            · {mods.join(', ')}
+                          </small>
+                        ) : null}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className="ps-class-remove"
+                      title="Usuń klasę z listy"
+                      onClick={() => removeClass(c.id)}
+                    >
+                      Usuń
+                    </button>
+                  </div>
+                )
+              })
+            )}
           </fieldset>
 
           <div className="ps-char-hp">
@@ -371,6 +474,83 @@ export function CharacterPanel({ hidden }: Props) {
           ) : null}
         </div>
       ) : null}
+
+      <form className="ps-class-create note-form" onSubmit={createClass}>
+        <h3>Dodaj klasę</h3>
+        <p className="hint">
+          Klasa = modyfikatory (można mieć kilka naraz). Po dodaniu zaznacz ją na
+          karcie postaci i zapisz na serwer.
+        </p>
+        <label>
+          Nazwa
+          <input
+            required
+            value={classDraft.name}
+            maxLength={40}
+            placeholder="np. Mag, Kleryk…"
+            onChange={(e) =>
+              setClassDraft((d) => ({ ...d, name: e.target.value }))
+            }
+          />
+        </label>
+        <label className="ps-form-span">
+          Opis
+          <input
+            value={classDraft.description}
+            maxLength={120}
+            placeholder="Krótko, co daje ta klasa"
+            onChange={(e) =>
+              setClassDraft((d) => ({ ...d, description: e.target.value }))
+            }
+          />
+        </label>
+        <fieldset className="ps-char-attrs">
+          <legend>Modyfikatory atrybutów</legend>
+          {ATTR_LABELS.map(({ key, label }) => (
+            <label key={key}>
+              {label}
+              <input
+                type="number"
+                value={classDraft[key]}
+                onChange={(e) =>
+                  setClassDraft((d) => ({
+                    ...d,
+                    [key]: Number(e.target.value) || 0,
+                  }))
+                }
+              />
+            </label>
+          ))}
+        </fieldset>
+        <div className="ps-char-skill-form">
+          <label>
+            Umiejętność (opcjonalnie)
+            <input
+              value={classDraft.skillName}
+              placeholder="np. magia"
+              onChange={(e) =>
+                setClassDraft((d) => ({ ...d, skillName: e.target.value }))
+              }
+            />
+          </label>
+          <label>
+            Bonus rangi
+            <input
+              type="number"
+              min={0}
+              max={4}
+              value={classDraft.skillBonus}
+              onChange={(e) =>
+                setClassDraft((d) => ({
+                  ...d,
+                  skillBonus: Number(e.target.value) || 0,
+                }))
+              }
+            />
+          </label>
+        </div>
+        <button type="submit">Dodaj klasę</button>
+      </form>
 
       <form className="ps-npc-create note-form" onSubmit={createNpc}>
         <h3>Dodaj NPC / potwora</h3>
