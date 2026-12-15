@@ -2695,6 +2695,39 @@ body.ps-panel-dragging * {
   font-weight: 700;
 }
 
+.pas-snow-root .scene-actions .ps-scene-edit-map {
+  background: color-mix(in srgb, var(--ps-accent) 55%, var(--ps-btn));
+  outline: 1px solid color-mix(in srgb, var(--ps-accent) 50%, transparent);
+}
+
+.pas-snow-root .ps-scene-map-preview {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ps-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-scene-map-preview:hover,
+.pas-snow-root .ps-scene-map-preview:focus-visible {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: 2px;
+}
+
+.pas-snow-root .ps-scene-map-preview-label {
+  display: block;
+  padding: 0.35rem 0.5rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ps-accent);
+  font-weight: 700;
+}
+
 .pas-snow-root .recipients,
 .ps-character-panel .ps-class-create,
 .ps-character-panel .ps-template-manage,

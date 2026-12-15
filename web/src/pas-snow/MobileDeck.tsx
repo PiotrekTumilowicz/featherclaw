@@ -144,13 +144,14 @@ export function useMobileDeck(defaultId: string) {
 }
 
 export const PLAYER_DECK_PAGES: DeckPage[] = [
-  { id: 'map', label: 'Mapa' },
+  { id: 'map', label: 'Plansza' },
   { id: 'hero', label: 'Postać' },
   { id: 'log', label: 'Logi' },
 ]
 
+/** Widok stołu — plansza gry, nie edytor mapy (edytor = Sceny → Edytuj mapę). */
 export const GM_TABLE_DECK_PAGES: DeckPage[] = [
-  { id: 'map', label: 'Mapa' },
+  { id: 'map', label: 'Plansza' },
   { id: 'tools', label: 'Live' },
   { id: 'card', label: 'Karta' },
   { id: 'roll', label: 'Kości' },

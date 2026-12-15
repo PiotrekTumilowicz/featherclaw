@@ -1,7 +1,8 @@
 /** Preferencje układu Pas Snów (localStorage). */
 
 export const CRT_KEY = 'pas-snow-crt'
-export const DOCK_ORDER_KEY = 'pas-snow-dock-order-v1'
+/** v2: bez przycisku Mapa w docku (edytor tylko ze Sceny). */
+export const DOCK_ORDER_KEY = 'pas-snow-dock-order-v2'
 export const DOCK_REARRANGE_KEY = 'pas-snow-dock-rearrange'
 export const PANELS_LOCKED_KEY = 'pas-snow-panels-locked'
 

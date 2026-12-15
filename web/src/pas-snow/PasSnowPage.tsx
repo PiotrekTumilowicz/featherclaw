@@ -404,7 +404,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }, [panelsLocked])
 
   useEffect(() => {
-    saveDockOrder(dockOrder)
+    // Nigdy nie trzymaj „map” w kolejności docka — edytor tylko ze Sceny.
+    const cleaned = dockOrder.filter((id) => id !== 'map')
+    if (cleaned.length !== dockOrder.length) {
+      setDockOrder(cleaned)
+      return
+    }
+    saveDockOrder(cleaned)
   }, [dockOrder])
 
   useEffect(() => {
@@ -2056,6 +2062,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </button>
                       <button
                         type="button"
+                        className="ps-scene-edit-map"
                         onClick={() => {
                           setMapLayer(layerForTool(tool))
                           setGmPanel('map')
@@ -2080,7 +2087,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </button>
                     </div>
                     <small>
-                      Gracze widzą: {scenes[liveScene]?.info.sceneTitle}
+                      Gracze widzą: {scenes[liveScene]?.info.sceneTitle}.
+                      Edytor mapy tylko stąd (brak osobnego przycisku Mapa w
+                      docku).
                     </small>
 
                     <form
@@ -2155,9 +2164,22 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     <div className="town">{scene.info.town}</div>
                     <h3>{scene.info.sceneTitle}</h3>
                     <p>{scene.info.description || 'Brak opisu.'}</p>
-                    <div className="ps-board-host ps-board-host-preview">
-                      <div className="board pixel-board">{boardCells}</div>
-                    </div>
+                    <button
+                      type="button"
+                      className="ps-scene-map-preview"
+                      onClick={() => {
+                        setMapLayer(layerForTool(tool))
+                        setGmPanel('map')
+                      }}
+                      aria-label="Edytuj mapę tej sceny"
+                    >
+                      <div className="ps-board-host ps-board-host-preview">
+                        <div className="board pixel-board">{boardCells}</div>
+                      </div>
+                      <span className="ps-scene-map-preview-label">
+                        Kliknij podgląd → edytor mapy
+                      </span>
+                    </button>
                   </div>
                 </div>
               </GmWorkspace>
@@ -3068,7 +3090,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               <section
                 data-deck-page="map"
                 className="ps-stage ps-stage-player ps-deck-page"
-                aria-label="Mapa"
+                aria-label="Plansza"
               >
                 <div className="ps-board-host">
                   <div className="board pixel-board">{boardCells}</div>
