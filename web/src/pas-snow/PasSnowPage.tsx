@@ -12,6 +12,7 @@ import {
   useState,
   type FormEvent,
   type MouseEvent as ReactMouseEvent,
+  type TouchEvent as ReactTouchEvent,
 } from 'react'
 import { AccountMenu, type ViewMode } from './AccountMenu'
 import { CharacterPanel } from './CharacterPanel'
@@ -96,6 +97,10 @@ import {
 import { loadPalette, PALETTE_STORAGE_KEY, type PaletteId } from './palettes'
 import { STORAGE_KEY, loadRawSession, saveRawSession } from './storage'
 import { fetchSessionJson, pushSessionJson } from './sessionApi'
+import {
+  TokenContextMenu,
+  type TokenMenuState,
+} from './TokenContextMenu'
 import './pasSnow.css'
 
 type Terrain = 'ground' | 'wall' | 'water' | 'bridge'
@@ -150,6 +155,8 @@ type Scene = {
   revealed: boolean
   /** Odsłonięte pola „x,y”. Puste = pełna mgła dla gracza. */
   fogRevealed: Set<string>
+  /** Pionki ukryte przed graczami (MG nadal widzi). */
+  hiddenTokens: Set<string>
 }
 
 const BOARD_W = 12
@@ -200,6 +207,7 @@ function defaultScenes(): Scene[] {
       river: true,
       revealed: false,
       fogRevealed: fullFogRevealed(),
+      hiddenTokens: new Set(),
     },
     {
       info: {
@@ -218,6 +226,7 @@ function defaultScenes(): Scene[] {
       river: false,
       revealed: false,
       fogRevealed: fullFogRevealed(),
+      hiddenTokens: new Set(),
     },
   ]
 }
@@ -300,6 +309,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [tool, setTool] = useState('move')
   const [mapLayer, setMapLayer] = useState<MapLayer>('tokens')
   const [mapHint, setMapHint] = useState('')
+  const [tokenMenu, setTokenMenu] = useState<TokenMenuState | null>(null)
+  const longPressRef = useRef<{
+    timer: number | null
+    cellKey: string | null
+    x: number
+    y: number
+  }>({ timer: null, cellKey: null, x: 0, y: 0 })
 
   function pickMapTool(next: string) {
     setTool(next)
@@ -694,6 +710,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         river: boolean
         revealed: boolean
         fogRevealed?: string[]
+        hiddenTokens?: string[]
       }>
       editingScene?: number
       liveScene?: number
@@ -737,10 +754,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       // Scena na żywo bez żadnego odsłonięcia = gracz widzi czarny stół.
       // Jednorazowa naprawa przy wczytaniu / syncu z drugiej karty.
       if (index === liveIdx && fog.size === 0) fog = fullFogRevealed()
+      const hiddenList = (item as { hiddenTokens?: string[] }).hiddenTokens
       return {
         ...item,
         terrain: new Map(item.terrain),
         fogRevealed: fog,
+        hiddenTokens: new Set(hiddenList ?? []),
       }
     })
     setScenes(loaded)
@@ -822,6 +841,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         ...item,
         terrain: [...item.terrain],
         fogRevealed: [...item.fogRevealed],
+        hiddenTokens: [...(item.hiddenTokens ?? [])],
       })),
       editingScene,
       liveScene,
@@ -1021,6 +1041,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       river: false,
       revealed: false,
       fogRevealed: fullFogRevealed(),
+      hiddenTokens: new Set(),
     }
     setScenes((prev) => [...prev, next])
     setEditingScene(scenes.length)
@@ -1043,6 +1064,74 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       return prev
     })
     setSavedMsg('Usunięto scenę.')
+  }
+
+  function clearLongPress() {
+    if (longPressRef.current.timer != null) {
+      window.clearTimeout(longPressRef.current.timer)
+      longPressRef.current.timer = null
+    }
+    longPressRef.current.cellKey = null
+  }
+
+  function openTokenMenu(
+    tokenKey: string,
+    cellKey: string,
+    clientX: number,
+    clientY: number,
+  ) {
+    setTokenMenu({ tokenKey, cellKey, x: clientX, y: clientY })
+  }
+
+  function removeTokenFromBoard(tokenKey: string) {
+    updateScene(activeSceneIndex, (s) => {
+      if (!(tokenKey in s.positions)) return s
+      const positions = { ...s.positions }
+      delete positions[tokenKey]
+      const hiddenTokens = new Set(s.hiddenTokens ?? [])
+      hiddenTokens.delete(tokenKey)
+      return { ...s, positions, hiddenTokens }
+    })
+    setTokenMenu(null)
+    setMapHint('Usunięto „' + (names[tokenKey] || tokenKey) + '” z mapy.')
+    void pushSessionToServer()
+  }
+
+  function toggleTokenHidden(tokenKey: string) {
+    const wasHidden = scene.hiddenTokens?.has(tokenKey) ?? false
+    updateScene(activeSceneIndex, (s) => {
+      const hiddenTokens = new Set(s.hiddenTokens ?? [])
+      if (wasHidden) hiddenTokens.delete(tokenKey)
+      else hiddenTokens.add(tokenKey)
+      return { ...s, hiddenTokens }
+    })
+    setTokenMenu(null)
+    setMapHint(
+      (wasHidden ? 'Pokazano ' : 'Ukryto ') +
+        '„' +
+        (names[tokenKey] || tokenKey) +
+        '” graczom.',
+    )
+    void pushSessionToServer()
+  }
+
+  function fogCoverTokenCell(cellKey: string) {
+    updateScene(activeSceneIndex, (s) => {
+      const fog = new Set(s.fogRevealed)
+      fog.delete(cellKey)
+      return { ...s, fogRevealed: fog }
+    })
+    setTokenMenu(null)
+    setMapHint('Zasłonięto pole mgłą.')
+    void pushSessionToServer()
+  }
+
+  function editTokenFromBoard(tokenKey: string) {
+    setCharacterKey(tokenKey)
+    setFocusToken(tokenKey)
+    setSelected(tokenKey)
+    setTokenMenu(null)
+    setGmPanel('edit')
   }
 
   function removeCharacter(key: string) {
@@ -1352,6 +1441,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       )
       const marker = tokens[key]
       const fogClear = scene.fogRevealed.has(key)
+      const tokenIsHidden = Boolean(
+        marker && (scene.hiddenTokens?.has(marker) ?? false),
+      )
       // Gracz: niewidoczne pole (warstwa 3). GM: treść + półprzezroczysta mgła.
       // W edytorze mapy mgłę wizualnie chowamy poza warstwą 3 — inaczej pusta
       // scena wygląda jak czarna dziura i „edytor nie działa”.
@@ -1362,6 +1454,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       const showMarker =
         !playerHidden &&
         marker &&
+        (isGM || !tokenIsHidden) &&
         (marker !== 'W' || scene.revealed || isGM)
       const fogClass =
         (playerHidden ? ' fog-hidden' : '') +
@@ -1374,11 +1467,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               ? ' enemy'
               : kinds[marker!] === 'object'
                 ? ' object'
-                : '')
+                : '') +
+            (tokenIsHidden && isGM ? ' is-gm-hidden' : '')
           }
           title={names[marker!]}
           style={{
-            opacity: marker === 'W' && !scene.revealed ? 0.45 : undefined,
+            opacity:
+              (marker === 'W' && !scene.revealed) || (tokenIsHidden && isGM)
+                ? 0.45
+                : undefined,
             outline: marker === selected ? '2px solid #fff' : undefined,
           }}
         >
@@ -1394,7 +1491,53 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         ', ' +
         (y + 1) +
         (marker ? ' · ' + names[marker] : '') +
-        (fogClear ? '' : ' · mgła')
+        (fogClear ? '' : ' · mgła') +
+        (tokenIsHidden ? ' · ukryty' : '')
+      const gmTokenHandlers = marker
+        ? {
+            onContextMenu: (e: ReactMouseEvent<HTMLButtonElement>) => {
+              e.preventDefault()
+              e.stopPropagation()
+              openTokenMenu(marker, key, e.clientX, e.clientY)
+            },
+            onTouchStart: (e: ReactTouchEvent<HTMLButtonElement>) => {
+              const t = e.touches[0]
+              if (!t) return
+              clearLongPress()
+              longPressRef.current.cellKey = key
+              longPressRef.current.x = t.clientX
+              longPressRef.current.y = t.clientY
+              longPressRef.current.timer = window.setTimeout(() => {
+                longPressRef.current.timer = null
+                openTokenMenu(
+                  marker,
+                  key,
+                  longPressRef.current.x,
+                  longPressRef.current.y,
+                )
+              }, 480)
+            },
+            onTouchMove: (e: ReactTouchEvent<HTMLButtonElement>) => {
+              if (longPressRef.current.cellKey !== key) return
+              const t = e.touches[0]
+              if (!t) return
+              if (
+                Math.hypot(
+                  t.clientX - longPressRef.current.x,
+                  t.clientY - longPressRef.current.y,
+                ) > 14
+              ) {
+                clearLongPress()
+              }
+            },
+            onTouchEnd: () => {
+              if (longPressRef.current.cellKey === key) clearLongPress()
+            },
+            onTouchCancel: () => {
+              if (longPressRef.current.cellKey === key) clearLongPress()
+            },
+          }
+        : {}
       boardCells.push(
         isGM ? (
           <button
@@ -1406,6 +1549,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             data-action=""
             aria-label={label}
             onClick={() => editCell(key, marker, terrain)}
+            {...gmTokenHandlers}
           >
             {inner}
           </button>
@@ -1508,6 +1652,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   return (
     <div className="pas-snow-page" data-ps-palette={palette}>
+      {tokenMenu && isGM ? (
+        <TokenContextMenu
+          menu={tokenMenu}
+          tokenLabel={
+            (names[tokenMenu.tokenKey] || tokenMenu.tokenKey) +
+            ' (' +
+            (labels[tokenMenu.tokenKey] || '?') +
+            ')'
+          }
+          hidden={scene.hiddenTokens?.has(tokenMenu.tokenKey) ?? false}
+          onEdit={() => editTokenFromBoard(tokenMenu.tokenKey)}
+          onToggleHide={() => toggleTokenHidden(tokenMenu.tokenKey)}
+          onFogCover={() => fogCoverTokenCell(tokenMenu.cellKey)}
+          onRemove={() => removeTokenFromBoard(tokenMenu.tokenKey)}
+          onClose={() => setTokenMenu(null)}
+        />
+      ) : null}
       <div className="pas-snow-chrome">
         <div className="pas-snow-chrome-start">
           <a
