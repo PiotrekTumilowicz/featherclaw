@@ -46,6 +46,22 @@ db.prepare(
   "UPDATE users SET is_admin = 1 WHERE name = ? COLLATE NOCASE",
 ).run("admin");
 
+/** Migracja: flaga MG Pas Snów. */
+if (!userCols.some((c) => c.name === "is_gm")) {
+  db.exec("ALTER TABLE users ADD COLUMN is_gm INTEGER NOT NULL DEFAULT 0");
+}
+
+/**
+ * Konrad = Mistrz Gry Pas Snów.
+ * Admin też ma MG (Piotr aktualizuje grę i może testować stół).
+ */
+db.prepare(
+  "UPDATE users SET is_gm = 1 WHERE name = ? COLLATE NOCASE",
+).run("konrad");
+db.prepare(
+  "UPDATE users SET is_gm = 1 WHERE is_admin = 1 OR name = ? COLLATE NOCASE",
+).run("admin");
+
 export type DbUser = {
   id: string;
   name: string;
@@ -54,4 +70,5 @@ export type DbUser = {
   games_played: number;
   wins: number;
   is_admin: number;
+  is_gm: number;
 };

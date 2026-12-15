@@ -175,6 +175,30 @@
   font-size: 13px;
 }
 
+.ps-feedback-lead {
+  margin: 0 0 0.85rem;
+  color: var(--ps-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+
+.ps-feedback-msg {
+  margin: 0.55rem 0 0;
+  color: var(--ps-accent);
+  font-size: 0.8rem;
+}
+
+.ps-dev-note.is-done {
+  opacity: 0.55;
+}
+
+.ps-dev-note-toggle {
+  margin-top: 0.45rem;
+  font-size: 0.72rem !important;
+  padding: 0.2rem 0.5rem !important;
+}
+
 /* ——— Menu konta (wzór Featherclaw account-menu) ——— */
 .ps-account-menu {
   position: relative;

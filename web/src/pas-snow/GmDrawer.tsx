@@ -18,6 +18,7 @@ export type GmPanelId =
   | 'edit'
   | 'marker'
   | 'journal'
+  | 'feedback'
 
 /**
  * Stół = prowadzenie (HUD). Reszta = prep (pełny workspace).
@@ -32,6 +33,7 @@ export const GM_DOCK: { id: GmPanelId; label: string }[] = [
   { id: 'edit', label: 'Edycja' },
   { id: 'marker', label: 'Pionek' },
   { id: 'journal', label: 'Dziennik' },
+  { id: 'feedback', label: 'Dla autora' },
 ]
 
 export const GM_PREP_PANELS: GmPanelId[] = [
@@ -42,6 +44,7 @@ export const GM_PREP_PANELS: GmPanelId[] = [
   'edit',
   'marker',
   'journal',
+  'feedback',
 ]
 
 export function isPrepPanel(
@@ -61,6 +64,7 @@ export const GM_WORKSPACE_TITLES: Record<
   edit: 'Edycja sceny i postaci',
   marker: 'Nowy pionek',
   journal: 'Dziennik sesji',
+  feedback: 'Notatki dla autora gry',
 }
 
 type WorkspaceProps = {

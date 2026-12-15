@@ -34,6 +34,7 @@ export function authHeaders(): HeadersInit {
 export type AuthUser = {
   name: string
   isAdmin: boolean
+  isGm: boolean
 }
 
 export async function fetchMe(): Promise<AuthUser | null> {
@@ -46,12 +47,14 @@ export async function fetchMe(): Promise<AuthUser | null> {
       return null
     }
     const data = (await res.json()) as {
-      user?: { name?: string; isAdmin?: boolean }
+      user?: { name?: string; isAdmin?: boolean; isGm?: boolean }
     }
     if (!data.user?.name) return null
+    const isAdmin = Boolean(data.user.isAdmin)
     return {
       name: data.user.name,
-      isAdmin: Boolean(data.user.isAdmin),
+      isAdmin,
+      isGm: Boolean(data.user.isGm) || isAdmin,
     }
   } catch {
     return null

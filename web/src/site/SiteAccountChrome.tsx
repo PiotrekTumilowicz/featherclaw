@@ -89,6 +89,9 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
       setUser({
         name: data.user.name,
         isAdmin: Boolean(data.user.isAdmin),
+        isGm: Boolean(
+          (data.user as { isGm?: boolean }).isGm || data.user.isAdmin,
+        ),
       })
       setPassword('')
       setError(null)

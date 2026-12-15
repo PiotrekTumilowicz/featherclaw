@@ -16,7 +16,18 @@ function rowToUser(row: Record<string, unknown>): DbUser {
     games_played: Number(row.games_played) || 0,
     wins: Number(row.wins) || 0,
     is_admin: Number(row.is_admin) || 0,
+    is_gm: Number(row.is_gm) || 0,
   };
+}
+
+function isGmUser(u: DbUser): boolean {
+  const nick = u.name.toLowerCase();
+  return (
+    u.is_gm === 1 ||
+    u.is_admin === 1 ||
+    nick === "admin" ||
+    nick === "konrad"
+  );
 }
 
 export function publicUser(u: DbUser) {
@@ -24,6 +35,7 @@ export function publicUser(u: DbUser) {
     id: u.id,
     name: u.name,
     isAdmin: u.is_admin === 1 || u.name.toLowerCase() === "admin",
+    isGm: isGmUser(u),
     stats: {
       roomsCreated: u.rooms_created,
       roomsJoined: u.rooms_joined,
@@ -52,10 +64,12 @@ export function registerUser(
   const hash = hashPassword(password, salt);
   const createdAt = new Date().toISOString();
 
+  const isGm =
+    name.toLowerCase() === "konrad" || name.toLowerCase() === "admin" ? 1 : 0;
   db.prepare(
-    `INSERT INTO users (id, name, password_hash, password_salt, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  ).run(id, name, hash.toString("hex"), salt.toString("hex"), createdAt);
+    `INSERT INTO users (id, name, password_hash, password_salt, created_at, is_gm)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(id, name, hash.toString("hex"), salt.toString("hex"), createdAt, isGm);
 
   const user = getUserById(id)!;
   const token = createSession(user.id);

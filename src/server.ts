@@ -39,6 +39,11 @@ import {
   postsFilePath,
   updatePost,
 } from "./postsStore.js";
+import {
+  createPasSnowDevNote,
+  listPasSnowDevNotes,
+  setPasSnowDevNoteDone,
+} from "./pasSnowNotes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
@@ -59,7 +64,7 @@ function json(
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     ...extraHeaders,
   });
   res.end(payload);
@@ -71,6 +76,17 @@ function requireAdmin(req: http.IncomingMessage) {
   const pub = publicUser(user);
   if (!pub.isAdmin) {
     return { ok: false as const, status: 403, error: "tylko admin" };
+  }
+  return { ok: true as const, user, pub };
+}
+
+/** MG Pas Snów (Konrad) albo admin — notatki dla autora gry. */
+function requirePasSnowGm(req: http.IncomingMessage) {
+  const user = userFromToken(bearerToken(req));
+  if (!user) return { ok: false as const, status: 401, error: "nie zalogowany" };
+  const pub = publicUser(user);
+  if (!pub.isGm && !pub.isAdmin) {
+    return { ok: false as const, status: 403, error: "tylko mistrz gry" };
   }
   return { ok: true as const, user, pub };
 }
@@ -380,7 +396,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     });
     res.end();
     return;
@@ -502,6 +518,60 @@ const server = http.createServer((req, res) => {
         }
         const updated = resetUserStats(user.id);
         json(res, 200, { user: publicUser(updated!) });
+        return;
+      }
+
+      // Pas Snów — notatki MG → autor (Konrad zostawia, Piotr czyta)
+      if (pathname === "/api/pas-snow/dev-notes" && req.method === "GET") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        json(res, 200, { notes: listPasSnowDevNotes() });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/dev-notes" && req.method === "POST") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        const body = await readJson(req);
+        const result = createPasSnowDevNote(
+          gate.user.name,
+          String(body.body ?? body.message ?? ""),
+        );
+        if (!result.ok) {
+          json(res, 400, { error: result.error });
+          return;
+        }
+        json(res, 201, { note: result.note });
+        return;
+      }
+
+      if (
+        pathname.startsWith("/api/pas-snow/dev-notes/") &&
+        req.method === "PATCH"
+      ) {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        // Oznaczanie „zrobione” — głównie dla autora (admin), MG też może.
+        const id = decodeURIComponent(
+          pathname.slice("/api/pas-snow/dev-notes/".length),
+        );
+        const body = await readJson(req);
+        const done = Boolean(body.done);
+        const result = setPasSnowDevNoteDone(id, done);
+        if (!result.ok) {
+          json(res, 404, { error: result.error });
+          return;
+        }
+        json(res, 200, { note: result.note });
         return;
       }
 
@@ -962,7 +1032,6 @@ wss.on("connection", (socket) => {
         }
         let game = createGame(
           room.seats.map((s) => ({ id: s.id, name: s.name })),
-          { maxPlayers: room.maxPlayers },
         );
         game = startGame(game, room.roleDeck);
         room.game = game;

@@ -1,15 +1,15 @@
 /**
- * Menu burger jak Featherclaw: widok MG/gracz + konto + palety.
- * Chrome = jedna belka z marką — bez drugiego paska „PAS SNÓW”.
+ * Menu burger: widok MG/gracz (tylko dla MG) + konto BezaSpace + palety.
+ * Konrad = MG po zalogowaniu nickiem Konrad (flaga isGm z /api/me).
  */
 import { useEffect, useRef, useState } from 'react'
 import {
-  login,
-  logout,
-  readSession,
-  register,
+  authHeaders,
+  fetchMe,
+  persistToken,
   type AuthUser,
-} from './auth'
+} from '../site/authSession'
+import { nickIsGm } from './roles'
 import { PALETTES, type PaletteId } from './palettes'
 
 export type ViewMode = 'gm' | 'player'
@@ -20,6 +20,10 @@ type Props = {
   view: ViewMode
   onView: (view: ViewMode) => void
   viewDisabled?: boolean
+  /** Sesja + rola — rodzic steruje widokiem MG. */
+  account: AuthUser | null
+  onAccount: (user: AuthUser | null) => void
+  canUseGm: boolean
 }
 
 export function AccountMenu({
@@ -28,9 +32,11 @@ export function AccountMenu({
   view,
   onView,
   viewDisabled = false,
+  account,
+  onAccount,
+  canUseGm,
 }: Props) {
   const [open, setOpen] = useState(false)
-  const [account, setAccount] = useState<AuthUser | null>(() => readSession())
   const [authName, setAuthName] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
@@ -66,25 +72,54 @@ export function AccountMenu({
     setAuthBusy(true)
     setAuthError(null)
     try {
-      const result =
-        mode === 'login'
-          ? await login(authName, authPassword)
-          : await register(authName, authPassword)
-      if (!result.ok) {
-        setAuthError(result.error)
+      const res = await fetch(
+        mode === 'login' ? '/api/login' : '/api/register',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: authName, password: authPassword }),
+        },
+      )
+      const data = (await res.json()) as {
+        token?: string
+        user?: { name?: string; isAdmin?: boolean; isGm?: boolean }
+        error?: string
+      }
+      if (!res.ok || !data.token || !data.user?.name) {
+        setAuthError(data.error || 'logowanie nieudane')
         return
       }
-      setAccount(result.user)
+      persistToken(data.token)
+      const me = (await fetchMe()) ?? {
+        name: data.user.name,
+        isAdmin: Boolean(data.user.isAdmin),
+        isGm:
+          Boolean(data.user.isGm) ||
+          Boolean(data.user.isAdmin) ||
+          nickIsGm(data.user.name),
+      }
+      onAccount(me)
       setAuthPassword('')
       setAuthError(null)
+      if (me.isGm || nickIsGm(me.name)) onView('gm')
+      else onView('player')
     } finally {
       setAuthBusy(false)
     }
   }
 
-  function doLogout() {
-    logout()
-    setAccount(null)
+  async function doLogout() {
+    try {
+      await fetch('/api/logout', {
+        method: 'POST',
+        headers: authHeaders(),
+      })
+    } catch {
+      /* ignore */
+    }
+    persistToken(null)
+    onAccount(null)
+    onView('player')
     setOpen(false)
   }
 
@@ -107,28 +142,41 @@ export function AccountMenu({
 
       {open ? (
         <div className="ps-account-panel" role="menu">
-          <div className="ps-account-row" role="group" aria-label="Widok">
-            <span className="ps-account-row-label">
-              Widok · {view === 'gm' ? 'Prowadzący' : 'Gracz'}
-            </span>
-            <label className="ps-view-select">
-              <select
-                value={view}
-                disabled={viewDisabled}
-                onChange={(e) => onView(e.target.value as ViewMode)}
-              >
-                <option value="gm">Prowadzący</option>
-                <option value="player">Gracz</option>
-              </select>
-            </label>
-          </div>
+          {canUseGm ? (
+            <div className="ps-account-row" role="group" aria-label="Widok">
+              <span className="ps-account-row-label">
+                Widok · {view === 'gm' ? 'Mistrz gry' : 'Gracz'}
+              </span>
+              <label className="ps-view-select">
+                <select
+                  value={view}
+                  disabled={viewDisabled}
+                  onChange={(e) => onView(e.target.value as ViewMode)}
+                >
+                  <option value="gm">Mistrz gry</option>
+                  <option value="player">Gracz</option>
+                </select>
+              </label>
+            </div>
+          ) : (
+            <p className="ps-account-status">
+              Widok gracza
+              {account
+                ? ''
+                : ' · zaloguj się jako Konrad, żeby prowadzić'}
+            </p>
+          )}
 
           <p className="ps-account-status">
-            {account ? `Zalogowany: ${account.name}` : 'Gość'}
+            {account
+              ? `Zalogowany: ${account.name}${
+                  canUseGm ? ' · MG' : ''
+                }${account.isAdmin ? ' · admin' : ''}`
+              : 'Gość'}
           </p>
 
           {account ? (
-            <button type="button" role="menuitem" onClick={doLogout}>
+            <button type="button" role="menuitem" onClick={() => void doLogout()}>
               Wyloguj
             </button>
           ) : (
@@ -168,7 +216,7 @@ export function AccountMenu({
                 Załóż konto
               </button>
               <small className="ps-account-hint">
-                Prototyp lokalny — konta w tej przeglądarce.
+                To samo konto co BezaSpace. Nick Konrad = mistrz gry.
               </small>
             </div>
           )}

@@ -11,6 +11,34 @@ const TEAM: Record<Role, Team> = {
   minion: "evil",
 };
 
+export const ALL_ROLES: Role[] = [
+  "merlin",
+  "percival",
+  "servant",
+  "assassin",
+  "morgana",
+  "mordred",
+  "oberon",
+  "minion",
+];
+
+export function roleDeckLabel(deck: Role[]): string {
+  return deck.join(", ");
+}
+
+export function validateRoleDeck(deck: Role[], maxPlayers: number): void {
+  if (deck.length !== maxPlayers) {
+    throw new Error(
+      `Talía musi mieć ${maxPlayers} ról (jest ${deck.length})`,
+    );
+  }
+  for (const role of deck) {
+    if (!ALL_ROLES.includes(role)) {
+      throw new Error(`Nieznana rola: ${role}`);
+    }
+  }
+}
+
 export function rolesForPlayerCount(n: number): Role[] {
   const table: Record<number, Role[]> = {
     5: ["merlin", "servant", "servant", "assassin", "minion"],

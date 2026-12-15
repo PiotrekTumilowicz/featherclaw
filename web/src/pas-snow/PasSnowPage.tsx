@@ -17,6 +17,17 @@ import { AccountMenu, type ViewMode } from './AccountMenu'
 import { CharacterPanel } from './CharacterPanel'
 import { DicePanel } from './DicePanel'
 import {
+  createDevNote,
+  fetchDevNotes,
+  setDevNoteDone,
+  type DevNote,
+} from './devNotes'
+import { nickIsGm } from './roles'
+import {
+  fetchMe,
+  type AuthUser,
+} from '../site/authSession'
+import {
   AVATAR_PRESETS,
   loadAvatars,
   resolveAvatarSrc,
@@ -189,7 +200,12 @@ type PasSnowPageProps = {
 export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [palette, setPalette] = useState<PaletteId>(() => loadPalette())
   const [gmPanel, setGmPanel] = useState<GmPanelId | null>(null)
-  const [view, setView] = useState<ViewMode>('gm')
+  const [view, setView] = useState<ViewMode>('player')
+  const [account, setAccount] = useState<AuthUser | null>(null)
+  const [devNotes, setDevNotes] = useState<DevNote[]>([])
+  const [devNoteDraft, setDevNoteDraft] = useState('')
+  const [devNoteMsg, setDevNoteMsg] = useState('')
+  const [devNotesBusy, setDevNotesBusy] = useState(false)
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
   const [editingScene, setEditingScene] = useState(0)
   const [liveScene, setLiveScene] = useState(0)
@@ -296,13 +312,93 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }, [palette])
 
+  const canUseGm = Boolean(
+    account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    void fetchMe().then((me) => {
+      if (cancelled) return
+      setAccount(me)
+      if (me && (me.isGm || me.isAdmin || nickIsGm(me.name))) {
+        setView('gm')
+      } else {
+        setView('player')
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   useEffect(() => {
     if (view !== 'gm') setGmPanel(null)
   }, [view])
 
+  useEffect(() => {
+    if (!canUseGm && view === 'gm') setView('player')
+  }, [canUseGm, view])
+
+  useEffect(() => {
+    if (gmPanel !== 'feedback' || !canUseGm) return
+    let cancelled = false
+    setDevNotesBusy(true)
+    setDevNoteMsg('')
+    void fetchDevNotes()
+      .then((notes) => {
+        if (!cancelled) setDevNotes(notes)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setDevNoteMsg(
+            err instanceof Error ? err.message : 'Błąd pobierania notatek',
+          )
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDevNotesBusy(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [gmPanel, canUseGm])
+
   // Esc zamyka workspace docka (GmWorkspace też nasłuchuje — podwójnie OK).
 
-  const isGM = view === 'gm'
+  const isGM = view === 'gm' && canUseGm
+
+  async function submitDevNote(e: FormEvent) {
+    e.preventDefault()
+    const body = devNoteDraft.trim()
+    if (!body) return
+    setDevNotesBusy(true)
+    setDevNoteMsg('')
+    try {
+      const note = await createDevNote(body)
+      setDevNotes((prev) => [note, ...prev])
+      setDevNoteDraft('')
+      setDevNoteMsg('Zapisano — Piotr zobaczy to przy aktualizacji gry.')
+    } catch (err) {
+      setDevNoteMsg(err instanceof Error ? err.message : 'Błąd zapisu')
+    } finally {
+      setDevNotesBusy(false)
+    }
+  }
+
+  async function toggleDevNoteDone(note: DevNote) {
+    setDevNotesBusy(true)
+    try {
+      const updated = await setDevNoteDone(note.id, !note.done)
+      setDevNotes((prev) =>
+        prev.map((n) => (n.id === updated.id ? updated : n)),
+      )
+    } catch (err) {
+      setDevNoteMsg(err instanceof Error ? err.message : 'Błąd aktualizacji')
+    } finally {
+      setDevNotesBusy(false)
+    }
+  }
   function toggleGmPanel(id: GmPanelId) {
     if (id === 'table') {
       setGmPanel(null)
@@ -996,6 +1092,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           view={view}
           onView={setView}
           viewDisabled={rolling}
+          account={account}
+          onAccount={setAccount}
+          canUseGm={canUseGm}
         />
       </div>
 
@@ -1672,6 +1771,74 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     ) : (
                       'Brak wpisów w tym widoku.'
                     )}
+                  </div>
+                </div>
+              </GmWorkspace>
+            ) : isGM && gmPanel === 'feedback' ? (
+              <GmWorkspace
+                title={GM_WORKSPACE_TITLES.feedback}
+                onClose={() => setGmPanel(null)}
+              >
+                <div className="ps-workspace-grid">
+                  <div className="ps-workspace-main">
+                    <p className="ps-feedback-lead">
+                      Tu Konrad zostawia uwagi do gry. Piotr czyta je przy
+                      aktualizacji Pas Snów (zapis na serwerze, nie tylko w tej
+                      przeglądarce).
+                    </p>
+                    <form className="note-form" onSubmit={(e) => void submitDevNote(e)}>
+                      <label>
+                        Notatka dla autora
+                        <textarea
+                          rows={6}
+                          required
+                          maxLength={4000}
+                          value={devNoteDraft}
+                          onChange={(e) => setDevNoteDraft(e.target.value)}
+                          placeholder="Np. brakuje przycisku X / scena młyna jest za ciemna…"
+                        />
+                      </label>
+                      <button type="submit" disabled={devNotesBusy}>
+                        Wyślij notatkę
+                      </button>
+                      {devNoteMsg ? (
+                        <p className="ps-feedback-msg">{devNoteMsg}</p>
+                      ) : null}
+                    </form>
+                  </div>
+                  <div className="log journal ps-workspace-side" aria-live="polite">
+                    {devNotesBusy && !devNotes.length
+                      ? 'Ładowanie…'
+                      : null}
+                    {devNotes.length ? (
+                      devNotes.map((note) => (
+                        <article
+                          key={note.id}
+                          className={
+                            'ps-dev-note' + (note.done ? ' is-done' : '')
+                          }
+                        >
+                          <small>
+                            {[
+                              new Date(note.createdAt).toLocaleString('pl-PL'),
+                              note.author,
+                              note.done ? 'zrobione' : 'otwarte',
+                            ].join(' · ')}
+                          </small>
+                          <div>{note.body}</div>
+                          <button
+                            type="button"
+                            className="ps-dev-note-toggle"
+                            disabled={devNotesBusy}
+                            onClick={() => void toggleDevNoteDone(note)}
+                          >
+                            {note.done ? 'Otwórz ponownie' : 'Oznacz jako zrobione'}
+                          </button>
+                        </article>
+                      ))
+                    ) : !devNotesBusy ? (
+                      'Brak notatek — napisz pierwszą z lewej.'
+                    ) : null}
                   </div>
                 </div>
               </GmWorkspace>
