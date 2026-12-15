@@ -80,6 +80,7 @@ import {
   heroForAccount,
   loadCharactersState,
 } from './characters'
+import { pullCharactersFromServer } from './charactersApi'
 import {
   defaultRecipe,
   executeRecipe,
@@ -398,9 +399,17 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
   )
 
+  function bindHeroForNick(nick: string) {
+    const hero = heroForAccount(loadCharactersState(), nick)
+    if (hero?.tokenKey) {
+      setPlayerKey(hero.tokenKey)
+      setCharacterKey(hero.tokenKey)
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
-    void fetchMe().then((me) => {
+    void fetchMe().then(async (me) => {
       if (cancelled) return
       setAccount(me)
       if (me && (me.isGm || me.isAdmin || nickIsGm(me.name))) {
@@ -409,17 +418,29 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         setView('player')
       }
       if (me) {
-        const hero = heroForAccount(loadCharactersState(), me.name)
-        if (hero?.tokenKey) {
-          setPlayerKey(hero.tokenKey)
-          setCharacterKey(hero.tokenKey)
-        }
+        await pullCharactersFromServer()
+        if (cancelled) return
+        bindHeroForNick(me.name)
       }
     })
     return () => {
       cancelled = true
     }
   }, [])
+
+  // Po logowaniu z menu (albo zmianie konta) dociągnij karty i podepnij pionek.
+  useEffect(() => {
+    if (!account?.name) return
+    let cancelled = false
+    void (async () => {
+      await pullCharactersFromServer()
+      if (cancelled) return
+      bindHeroForNick(account.name)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [account?.name])
 
   useEffect(() => {
     if (view !== 'gm') setGmPanel(null)
