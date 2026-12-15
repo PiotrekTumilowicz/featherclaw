@@ -61,6 +61,8 @@ export type Hero = {
   attributeOverrides?: Partial<Attributes>
   /** Extra umiejętności wpisane przez MG: nazwa → ranga. */
   skillOverrides?: SkillMap
+  /** MG odebrał umiejętność (z szablonu/klasy/override) — nie wchodzi na kartę. */
+  skillRemovals?: string[]
   /** player | npc | monster — karta w zeszycie postaci. */
   role?: 'player' | 'npc' | 'monster'
 }

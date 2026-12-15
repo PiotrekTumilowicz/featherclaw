@@ -3,7 +3,6 @@
  * Zapis lokalny + sync na serwer (żeby czwartek nie ginął w przeglądarce).
  */
 import { useEffect, useState, type FormEvent } from 'react'
-import { authHeaders } from '../site/authSession'
 import {
   NEWCOMER_CLASS_ID,
   SKILL_LABELS,
@@ -17,6 +16,10 @@ import {
   type Hero,
   type SkillRank,
 } from './characters'
+import {
+  pullCharactersFromServer,
+  pushCharactersToServer,
+} from './charactersApi'
 
 type Props = {
   hidden?: boolean
@@ -218,22 +221,10 @@ export function CharacterPanel({ hidden }: Props) {
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      try {
-        const res = await fetch('/api/pas-snow/characters', {
-          headers: authHeaders(),
-        })
-        if (!res.ok) return
-        const data = (await res.json()) as { charactersJson?: string | null }
-        if (!data.charactersJson || cancelled) return
-        const parsed = JSON.parse(data.charactersJson) as CharactersState
-        if (parsed?.heroes && parsed.templates) {
-          setState(parsed)
-          saveCharactersState(parsed)
-          setSyncMsg('Wczytano karty z serwera.')
-        }
-      } catch {
-        /* offline / gość */
-      }
+      const parsed = await pullCharactersFromServer()
+      if (!parsed || cancelled) return
+      setState(parsed)
+      setSyncMsg('Wczytano karty z serwera.')
     })()
     return () => {
       cancelled = true
@@ -256,6 +247,27 @@ export function CharacterPanel({ hidden }: Props) {
     }))
   }
 
+  function patchSelectedAndPush(
+    patch: Partial<Hero>,
+    okMsg: string,
+  ) {
+    if (!selected) return
+    setState((s) => {
+      const next: CharactersState = {
+        ...s,
+        heroes: s.heroes.map((h) =>
+          h.id === selected.id ? { ...h, ...patch } : h,
+        ),
+      }
+      saveCharactersState(next)
+      void (async () => {
+        const result = await pushCharactersToServer(next)
+        setSyncMsg(result.ok ? okMsg : result.error)
+      })()
+      return next
+    })
+  }
+
   function setOverride(key: keyof Attributes, value: number) {
     if (!selected) return
     patchSelected({
@@ -270,33 +282,50 @@ export function CharacterPanel({ hidden }: Props) {
     e.preventDefault()
     if (!selected || !skillName.trim()) return
     const key = skillName.trim().toLowerCase()
-    patchSelected({
-      skillOverrides: {
-        ...(selected.skillOverrides ?? {}),
-        [key]: skillRank,
+    const removals = (selected.skillRemovals ?? []).filter((n) => n !== key)
+    patchSelectedAndPush(
+      {
+        skillOverrides: {
+          ...(selected.skillOverrides ?? {}),
+          [key]: skillRank,
+        },
+        skillRemovals: removals,
       },
-    })
+      `Dodano „${key}” — gracze widzą bez odświeżania.`,
+    )
     setSkillName('')
     setSkillRank(1)
-    setSyncMsg(`Dodano umiejętność „${key}”. Zapisz na serwer.`)
   }
 
   function setSkillOverride(name: string, rank: SkillRank) {
     if (!selected) return
-    patchSelected({
-      skillOverrides: {
-        ...(selected.skillOverrides ?? {}),
-        [name]: rank,
+    const removals = (selected.skillRemovals ?? []).filter((n) => n !== name)
+    patchSelectedAndPush(
+      {
+        skillOverrides: {
+          ...(selected.skillOverrides ?? {}),
+          [name]: rank,
+        },
+        skillRemovals: removals,
       },
-    })
+      `Zaktualizowano „${name}” na żywo.`,
+    )
   }
 
-  function removeSkillOverride(name: string) {
+  function removeSkill(name: string) {
     if (!selected) return
-    const next = { ...(selected.skillOverrides ?? {}) }
-    delete next[name]
-    patchSelected({ skillOverrides: next })
-    setSyncMsg(`Usunięto umiejętność „${name}”. Zapisz na serwer.`)
+    const nextOverrides = { ...(selected.skillOverrides ?? {}) }
+    delete nextOverrides[name]
+    const removals = Array.from(
+      new Set([...(selected.skillRemovals ?? []), name]),
+    )
+    patchSelectedAndPush(
+      {
+        skillOverrides: nextOverrides,
+        skillRemovals: removals,
+      },
+      `Odebrano „${name}” — gracze widzą bez odświeżania.`,
+    )
   }
 
   function addClassDraftSkill() {
@@ -550,37 +579,12 @@ export function CharacterPanel({ hidden }: Props) {
 
   async function pushToServer() {
     setSyncMsg('Zapisuję…')
-    try {
-      const res = await fetch('/api/pas-snow/characters', {
-        method: 'PUT',
-        headers: authHeaders(),
-        body: JSON.stringify({ charactersJson: JSON.stringify(state) }),
-      })
-      const raw = await res.text()
-      let data: { error?: string; ok?: boolean } = {}
-      try {
-        data = raw ? (JSON.parse(raw) as typeof data) : {}
-      } catch {
-        setSyncMsg(
-          res.ok
-            ? 'serwer zwrócił nie-JSON'
-            : `błąd serwera (HTTP ${res.status})`,
-        )
-        return
-      }
-      if (!res.ok) {
-        setSyncMsg(
-          data.error ||
-            (res.status === 401
-              ? 'nie zalogowany — zaloguj się jako LuKo'
-              : `Nie udało się zapisać (${res.status})`),
-        )
-        return
-      }
-      setSyncMsg('Zapisano karty na serwerze — gracze je zobaczą.')
-    } catch (err) {
-      setSyncMsg(err instanceof Error ? err.message : 'błąd sieci')
-    }
+    const result = await pushCharactersToServer(state)
+    setSyncMsg(
+      result.ok
+        ? 'Zapisano karty na serwerze — gracze je zobaczą bez odświeżania.'
+        : result.error,
+    )
   }
 
   if (hidden) return null
@@ -791,43 +795,41 @@ export function CharacterPanel({ hidden }: Props) {
           <section className="ps-char-skills">
             <h3>Umiejętności postaci</h3>
             <p className="hint">
-              Dodaj dowolną liczbę umiejętności na kartę (ranga 0–4). Potem
-              Zapisz na serwer.
+              MG dodaje i odbiera umiejętności — zapis na serwer idzie od razu,
+              gracze widzą zmianę bez odświeżania (poll ~4s).
             </p>
-            {Object.keys(selected.skillOverrides ?? {}).length === 0 ? (
-              <p className="ps-muted-note">Brak ręcznych umiejętności na karcie.</p>
+            {!stats || Object.keys(stats.skills).length === 0 ? (
+              <p className="ps-muted-note">Brak umiejętności na karcie.</p>
             ) : (
               <ul className="ps-skill-list">
-                {Object.entries(selected.skillOverrides ?? {}).map(
-                  ([name, rank]) => (
-                    <li key={name} className="ps-skill-row">
-                      <strong>{name}</strong>
-                      <select
-                        value={rank}
-                        aria-label={`Ranga ${name}`}
-                        onChange={(e) =>
-                          setSkillOverride(
-                            name,
-                            Number(e.target.value) as SkillRank,
-                          )
-                        }
-                      >
-                        {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
-                          <option key={r} value={r}>
-                            {SKILL_LABELS[r]} ({r})
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="ps-class-remove"
-                        onClick={() => removeSkillOverride(name)}
-                      >
-                        Usuń
-                      </button>
-                    </li>
-                  ),
-                )}
+                {Object.entries(stats.skills).map(([name, rank]) => (
+                  <li key={name} className="ps-skill-row">
+                    <strong>{name}</strong>
+                    <select
+                      value={rank}
+                      aria-label={`Ranga ${name}`}
+                      onChange={(e) =>
+                        setSkillOverride(
+                          name,
+                          Number(e.target.value) as SkillRank,
+                        )
+                      }
+                    >
+                      {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
+                        <option key={r} value={r}>
+                          {SKILL_LABELS[r]} ({r})
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="ps-class-remove"
+                      onClick={() => removeSkill(name)}
+                    >
+                      Odbierz
+                    </button>
+                  </li>
+                ))}
               </ul>
             )}
             <form className="ps-char-skill-form" onSubmit={addSkill}>

@@ -67,6 +67,11 @@ export function computeStats(
       skills[name] = clampSkill(rank)
     }
   }
+  if (hero.skillRemovals?.length) {
+    for (const name of hero.skillRemovals) {
+      delete skills[name]
+    }
+  }
 
   return {
     attributes,

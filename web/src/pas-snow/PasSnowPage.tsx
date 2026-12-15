@@ -80,7 +80,11 @@ import {
   heroForAccount,
   loadCharactersState,
 } from './characters'
-import { pullCharactersFromServer } from './charactersApi'
+import {
+  CHARACTERS_UPDATED_EVENT,
+  charactersFingerprint,
+  pullCharactersFromServer,
+} from './charactersApi'
 import {
   defaultRecipe,
   executeRecipe,
@@ -428,19 +432,59 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }, [])
 
+  const [charsTick, setCharsTick] = useState(0)
+  const charsFpRef = useRef<string>('')
+
   // Po logowaniu z menu (albo zmianie konta) dociągnij karty i podepnij pionek.
   useEffect(() => {
     if (!account?.name) return
     let cancelled = false
     void (async () => {
-      await pullCharactersFromServer()
+      const parsed = await pullCharactersFromServer()
       if (cancelled) return
+      if (parsed) {
+        charsFpRef.current = charactersFingerprint(parsed)
+        setCharsTick((n) => n + 1)
+      }
       bindHeroForNick(account.name)
     })()
     return () => {
       cancelled = true
     }
   }, [account?.name])
+
+  // Karty postaci na żywo (umiejętności MG → gracze bez F5).
+  useEffect(() => {
+    if (!account) return
+    function bumpFromEvent() {
+      const local = loadCharactersState()
+      const fp = charactersFingerprint(local)
+      if (fp === charsFpRef.current) return
+      charsFpRef.current = fp
+      setCharsTick((n) => n + 1)
+      if (account?.name) bindHeroForNick(account.name)
+    }
+    window.addEventListener(CHARACTERS_UPDATED_EVENT, bumpFromEvent)
+
+    const tick = () => {
+      void (async () => {
+        const parsed = await pullCharactersFromServer({
+          quietIfUnchanged: true,
+        })
+        if (!parsed) return
+        const fp = charactersFingerprint(parsed)
+        if (fp === charsFpRef.current) return
+        charsFpRef.current = fp
+        setCharsTick((n) => n + 1)
+        if (account.name) bindHeroForNick(account.name)
+      })()
+    }
+    const id = window.setInterval(tick, 4000)
+    return () => {
+      window.removeEventListener(CHARACTERS_UPDATED_EVENT, bumpFromEvent)
+      window.clearInterval(id)
+    }
+  }, [account])
 
   useEffect(() => {
     if (view !== 'gm') setGmPanel(null)
@@ -1429,14 +1473,36 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const focusKind = focus ? kinds[focus] : null
   const focusInv = focus ? inventories[focus] ?? [] : []
   const focusHeroStats = (() => {
+    void charsTick
     if (!focus || focusKind !== 'player') return null
     const chars = loadCharactersState()
-    const hero = chars.heroes.find(
-      (h) => h.name.toLowerCase() === (names[focus] || '').toLowerCase(),
-    )
+    const hero =
+      chars.heroes.find(
+        (h) => h.name.toLowerCase() === (names[focus] || '').toLowerCase(),
+      ) ??
+      chars.heroes.find(
+        (h) => (h.tokenKey || '').toUpperCase() === focus.toUpperCase(),
+      )
     if (!hero) return null
     return computeStats(hero, chars.templates, chars.classes)
   })()
+  const playerHeroStats = (() => {
+    void charsTick
+    if (isGM) return null
+    const chars = loadCharactersState()
+    return (
+      heroForAccount(chars, account?.name) ??
+      chars.heroes.find((h) => h.tokenKey === playerKey) ??
+      null
+    )
+  })()
+  const playerComputed = playerHeroStats
+    ? computeStats(
+        playerHeroStats,
+        loadCharactersState().templates,
+        loadCharactersState().classes,
+      )
+    : null
   const onPlayTable = isGM && gmPanel === null
 
   return (
@@ -2919,6 +2985,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     ))}
                   </select>
                   <strong className="ps-hero-name">{names[playerKey]}</strong>
+                  {playerComputed ? (
+                    <div className="ps-hero-inv">
+                      <span className="ps-hero-kicker">Umiejętności</span>
+                      <ul>
+                        {Object.keys(playerComputed.skills).length ? (
+                          Object.entries(playerComputed.skills).map(
+                            ([name, rank]) => (
+                              <li key={name}>
+                                {name}: {SKILL_LABELS[rank]} ({rank})
+                              </li>
+                            ),
+                          )
+                        ) : (
+                          <li className="is-empty">Brak</li>
+                        )}
+                      </ul>
+                    </div>
+                  ) : null}
                   <div className="ps-hero-inv">
                     <span className="ps-hero-kicker">Ekwipunek</span>
                     <ul>
