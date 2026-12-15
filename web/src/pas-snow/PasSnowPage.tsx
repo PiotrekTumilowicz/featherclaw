@@ -19,9 +19,21 @@ import { DicePanel } from './DicePanel'
 import {
   createDevNote,
   fetchDevNotes,
-  setDevNoteDone,
+  NOTE_KIND_LABELS,
+  NOTE_KINDS,
+  updateDevNote,
   type DevNote,
+  type NoteKind,
 } from './devNotes'
+import {
+  loadCrtOn,
+  loadDockOrder,
+  loadDockRearrange,
+  resetLayoutPrefs,
+  saveCrtOn,
+  saveDockOrder,
+  saveDockRearrange,
+} from './layoutPrefs'
 import { nickIsGm } from './roles'
 import {
   fetchMe,
@@ -204,8 +216,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [account, setAccount] = useState<AuthUser | null>(null)
   const [devNotes, setDevNotes] = useState<DevNote[]>([])
   const [devNoteDraft, setDevNoteDraft] = useState('')
+  const [devNoteTitle, setDevNoteTitle] = useState('')
+  const [devNoteKind, setDevNoteKind] = useState<NoteKind>('notes')
+  const [devNoteFilter, setDevNoteFilter] = useState<NoteKind | ''>('')
+  const [devNoteEditId, setDevNoteEditId] = useState<string | null>(null)
   const [devNoteMsg, setDevNoteMsg] = useState('')
   const [devNotesBusy, setDevNotesBusy] = useState(false)
+  const [crtOn, setCrtOn] = useState(() => loadCrtOn())
+  const [dockRearrange, setDockRearrange] = useState(() => loadDockRearrange())
+  const [dockOrder, setDockOrder] = useState<string[]>(() =>
+    loadDockOrder(GM_DOCK.map((d) => d.id)),
+  )
+  const dockDragId = useRef<string | null>(null)
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
   const [editingScene, setEditingScene] = useState(0)
   const [liveScene, setLiveScene] = useState(0)
@@ -312,6 +334,25 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }, [palette])
 
+  useEffect(() => {
+    const root = document.documentElement
+    const prev = root.dataset.crt
+    root.dataset.crt = crtOn ? 'on' : 'off'
+    saveCrtOn(crtOn)
+    return () => {
+      if (prev === undefined) delete root.dataset.crt
+      else root.dataset.crt = prev
+    }
+  }, [crtOn])
+
+  useEffect(() => {
+    saveDockRearrange(dockRearrange)
+  }, [dockRearrange])
+
+  useEffect(() => {
+    saveDockOrder(dockOrder)
+  }, [dockOrder])
+
   const canUseGm = Boolean(
     account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
   )
@@ -375,10 +416,29 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setDevNotesBusy(true)
     setDevNoteMsg('')
     try {
-      const note = await createDevNote(body)
-      setDevNotes((prev) => [note, ...prev])
+      if (devNoteEditId) {
+        const note = await updateDevNote(devNoteEditId, {
+          body,
+          title: devNoteTitle,
+          kind: devNoteKind,
+        })
+        setDevNotes((prev) =>
+          prev.map((n) => (n.id === note.id ? note : n)),
+        )
+        setDevNoteMsg('Zapisano zmiany w zeszycie.')
+      } else {
+        const note = await createDevNote({
+          body,
+          title: devNoteTitle,
+          kind: devNoteKind,
+        })
+        setDevNotes((prev) => [note, ...prev])
+        setDevNoteMsg('Dodano do zeszytu — feedback dla aktualizacji gry.')
+      }
       setDevNoteDraft('')
-      setDevNoteMsg('Zapisano — Piotr zobaczy to przy aktualizacji gry.')
+      setDevNoteTitle('')
+      setDevNoteEditId(null)
+      setDevNoteKind('notes')
     } catch (err) {
       setDevNoteMsg(err instanceof Error ? err.message : 'Błąd zapisu')
     } finally {
@@ -386,10 +446,26 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }
 
+  function startEditDevNote(note: DevNote) {
+    setDevNoteEditId(note.id)
+    setDevNoteTitle(note.title)
+    setDevNoteKind(note.kind)
+    setDevNoteDraft(note.body)
+    setDevNoteMsg('')
+  }
+
+  function clearDevNoteEditor() {
+    setDevNoteEditId(null)
+    setDevNoteTitle('')
+    setDevNoteDraft('')
+    setDevNoteKind('notes')
+    setDevNoteMsg('')
+  }
+
   async function toggleDevNoteDone(note: DevNote) {
     setDevNotesBusy(true)
     try {
-      const updated = await setDevNoteDone(note.id, !note.done)
+      const updated = await updateDevNote(note.id, { done: !note.done })
       setDevNotes((prev) =>
         prev.map((n) => (n.id === updated.id ? updated : n)),
       )
@@ -399,6 +475,41 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       setDevNotesBusy(false)
     }
   }
+
+  function onDockDragStart(id: string) {
+    if (!dockRearrange) return
+    dockDragId.current = id
+  }
+
+  function onDockDrop(targetId: string) {
+    const from = dockDragId.current
+    dockDragId.current = null
+    if (!from || from === targetId) return
+    setDockOrder((prev) => {
+      const next = [...prev]
+      const fromIdx = next.indexOf(from)
+      const toIdx = next.indexOf(targetId)
+      if (fromIdx < 0 || toIdx < 0) return prev
+      next.splice(fromIdx, 1)
+      next.splice(toIdx, 0, from)
+      return next
+    })
+  }
+
+  function resetUiLayout() {
+    resetLayoutPrefs()
+    setDockOrder(GM_DOCK.map((d) => d.id))
+    setDockRearrange(false)
+    setCrtOn(false)
+  }
+
+  const orderedDock = dockOrder
+    .map((id) => GM_DOCK.find((d) => d.id === id))
+    .filter((d): d is (typeof GM_DOCK)[number] => Boolean(d))
+
+  const filteredDevNotes = devNoteFilter
+    ? devNotes.filter((n) => n.kind === devNoteFilter)
+    : devNotes
   function toggleGmPanel(id: GmPanelId) {
     if (id === 'table') {
       setGmPanel(null)
@@ -1095,6 +1206,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           account={account}
           onAccount={setAccount}
           canUseGm={canUseGm}
+          crtOn={crtOn}
+          onCrt={setCrtOn}
+          dockRearrange={dockRearrange}
+          onDockRearrange={setDockRearrange}
+          onResetLayout={resetUiLayout}
         />
       </div>
 
@@ -1141,8 +1257,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           </div>
 
           {isGM ? (
-            <nav className="ps-gm-dock" aria-label="Narzędzia prowadzącego">
-              {GM_DOCK.map((item) => {
+            <nav
+              className={
+                'ps-gm-dock' + (dockRearrange ? ' is-rearrange' : '')
+              }
+              aria-label="Narzędzia prowadzącego"
+            >
+              {orderedDock.map((item) => {
                 const pressed =
                   item.id === 'table'
                     ? gmPanel === null
@@ -1153,7 +1274,21 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     type="button"
                     className={'ps-dock-btn' + (pressed ? ' is-active' : '')}
                     aria-pressed={pressed}
-                    onClick={() => toggleGmPanel(item.id)}
+                    draggable={dockRearrange}
+                    onDragStart={() => onDockDragStart(item.id)}
+                    onDragOver={(e) => {
+                      if (dockRearrange) e.preventDefault()
+                    }}
+                    onDrop={() => onDockDrop(item.id)}
+                    onClick={() => {
+                      if (dockRearrange) return
+                      toggleGmPanel(item.id)
+                    }}
+                    title={
+                      dockRearrange
+                        ? 'Przeciągnij, żeby zmienić kolejność'
+                        : item.label
+                    }
                   >
                     {item.label}
                   </button>
@@ -1779,66 +1914,150 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 title={GM_WORKSPACE_TITLES.feedback}
                 onClose={() => setGmPanel(null)}
               >
-                <div className="ps-workspace-grid">
-                  <div className="ps-workspace-main">
-                    <p className="ps-feedback-lead">
-                      Tu Konrad zostawia uwagi do gry. Piotr czyta je przy
-                      aktualizacji Pas Snów (zapis na serwerze, nie tylko w tej
-                      przeglądarce).
-                    </p>
-                    <form className="note-form" onSubmit={(e) => void submitDevNote(e)}>
-                      <label>
-                        Notatka dla autora
-                        <textarea
-                          rows={6}
-                          required
-                          maxLength={4000}
-                          value={devNoteDraft}
-                          onChange={(e) => setDevNoteDraft(e.target.value)}
-                          placeholder="Np. brakuje przycisku X / scena młyna jest za ciemna…"
-                        />
-                      </label>
-                      <button type="submit" disabled={devNotesBusy}>
-                        Wyślij notatkę
-                      </button>
-                      {devNoteMsg ? (
-                        <p className="ps-feedback-msg">{devNoteMsg}</p>
-                      ) : null}
-                    </form>
-                  </div>
-                  <div className="log journal ps-workspace-side" aria-live="polite">
-                    {devNotesBusy && !devNotes.length
-                      ? 'Ładowanie…'
-                      : null}
-                    {devNotes.length ? (
-                      devNotes.map((note) => (
-                        <article
-                          key={note.id}
-                          className={
-                            'ps-dev-note' + (note.done ? ' is-done' : '')
+                <div className="ps-notebook">
+                  <p className="ps-feedback-lead">
+                    Zeszyt mistrza gry: lore, bestiariusz, luźne notatki i
+                    feedback do aktualizacji gry. Zapis na serwerze — Piotr
+                    czyta to przy rozwoju Pas Snów.
+                  </p>
+                  <div className="ps-notebook-grid">
+                    <div className="ps-notebook-editor">
+                      <form
+                        className="note-form"
+                        onSubmit={(e) => void submitDevNote(e)}
+                      >
+                        <div className="ps-notebook-meta">
+                          <label>
+                            Rodzaj
+                            <select
+                              value={devNoteKind}
+                              onChange={(e) =>
+                                setDevNoteKind(e.target.value as NoteKind)
+                              }
+                            >
+                              {NOTE_KINDS.map((k) => (
+                                <option key={k} value={k}>
+                                  {NOTE_KIND_LABELS[k]}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="ps-notebook-title">
+                            Tytuł
+                            <input
+                              value={devNoteTitle}
+                              maxLength={120}
+                              placeholder="Np. Most przy młynie / Wilk mgły"
+                              onChange={(e) => setDevNoteTitle(e.target.value)}
+                            />
+                          </label>
+                        </div>
+                        <label>
+                          Treść
+                          <textarea
+                            className="ps-notebook-body"
+                            rows={14}
+                            required
+                            maxLength={20000}
+                            value={devNoteDraft}
+                            onChange={(e) => setDevNoteDraft(e.target.value)}
+                            placeholder="Pisz jak w zeszycie: opis lokacji, bestię, zasadę, albo feedback UI…"
+                          />
+                        </label>
+                        <div className="ps-notebook-actions">
+                          <button type="submit" disabled={devNotesBusy}>
+                            {devNoteEditId ? 'Zapisz zmiany' : 'Dodaj wpis'}
+                          </button>
+                          {devNoteEditId ? (
+                            <button
+                              type="button"
+                              disabled={devNotesBusy}
+                              onClick={clearDevNoteEditor}
+                            >
+                              Anuluj edycję
+                            </button>
+                          ) : null}
+                        </div>
+                        {devNoteMsg ? (
+                          <p className="ps-feedback-msg">{devNoteMsg}</p>
+                        ) : null}
+                      </form>
+                    </div>
+                    <aside className="ps-notebook-list" aria-label="Wpisy zeszytu">
+                      <label className="ps-notebook-filter">
+                        Filtr
+                        <select
+                          value={devNoteFilter}
+                          onChange={(e) =>
+                            setDevNoteFilter(
+                              (e.target.value || '') as NoteKind | '',
+                            )
                           }
                         >
-                          <small>
-                            {[
-                              new Date(note.createdAt).toLocaleString('pl-PL'),
-                              note.author,
-                              note.done ? 'zrobione' : 'otwarte',
-                            ].join(' · ')}
-                          </small>
-                          <div>{note.body}</div>
-                          <button
-                            type="button"
-                            className="ps-dev-note-toggle"
-                            disabled={devNotesBusy}
-                            onClick={() => void toggleDevNoteDone(note)}
-                          >
-                            {note.done ? 'Otwórz ponownie' : 'Oznacz jako zrobione'}
-                          </button>
-                        </article>
-                      ))
-                    ) : !devNotesBusy ? (
-                      'Brak notatek — napisz pierwszą z lewej.'
-                    ) : null}
+                          <option value="">Wszystko</option>
+                          {NOTE_KINDS.map((k) => (
+                            <option key={k} value={k}>
+                              {NOTE_KIND_LABELS[k]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className="log journal" aria-live="polite">
+                        {devNotesBusy && !devNotes.length
+                          ? 'Ładowanie…'
+                          : null}
+                        {filteredDevNotes.length ? (
+                          filteredDevNotes.map((note) => (
+                            <article
+                              key={note.id}
+                              className={
+                                'ps-dev-note' +
+                                (note.done ? ' is-done' : '') +
+                                (devNoteEditId === note.id ? ' is-editing' : '')
+                              }
+                            >
+                              <small>
+                                {[
+                                  NOTE_KIND_LABELS[note.kind],
+                                  note.title || 'Bez tytułu',
+                                  note.author,
+                                  new Date(note.createdAt).toLocaleString(
+                                    'pl-PL',
+                                  ),
+                                  note.done ? 'zrobione' : 'otwarte',
+                                ].join(' · ')}
+                              </small>
+                              <div className="ps-dev-note-preview">
+                                {note.body.slice(0, 280)}
+                                {note.body.length > 280 ? '…' : ''}
+                              </div>
+                              <div className="ps-dev-note-actions">
+                                <button
+                                  type="button"
+                                  className="ps-dev-note-toggle"
+                                  disabled={devNotesBusy}
+                                  onClick={() => startEditDevNote(note)}
+                                >
+                                  Edytuj
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ps-dev-note-toggle"
+                                  disabled={devNotesBusy}
+                                  onClick={() => void toggleDevNoteDone(note)}
+                                >
+                                  {note.done
+                                    ? 'Otwórz ponownie'
+                                    : 'Oznacz jako zrobione'}
+                                </button>
+                              </div>
+                            </article>
+                          ))
+                        ) : !devNotesBusy ? (
+                          'Brak wpisów — napisz pierwszy w edytorze obok.'
+                        ) : null}
+                      </div>
+                    </aside>
                   </div>
                 </div>
               </GmWorkspace>

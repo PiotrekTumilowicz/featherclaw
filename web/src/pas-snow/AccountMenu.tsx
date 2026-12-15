@@ -24,6 +24,11 @@ type Props = {
   account: AuthUser | null
   onAccount: (user: AuthUser | null) => void
   canUseGm: boolean
+  crtOn: boolean
+  onCrt: (on: boolean) => void
+  dockRearrange: boolean
+  onDockRearrange: (on: boolean) => void
+  onResetLayout: () => void
 }
 
 export function AccountMenu({
@@ -35,6 +40,11 @@ export function AccountMenu({
   account,
   onAccount,
   canUseGm,
+  crtOn,
+  onCrt,
+  dockRearrange,
+  onDockRearrange,
+  onResetLayout,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [authName, setAuthName] = useState('')
@@ -320,6 +330,38 @@ export function AccountMenu({
               </small>
             </div>
           )}
+
+          <div className="ps-account-row" role="group" aria-label="Opcje układu">
+            <span className="ps-account-row-label">Opcje</span>
+            <label className="ps-option-check">
+              <input
+                type="checkbox"
+                checked={crtOn}
+                onChange={(e) => onCrt(e.target.checked)}
+              />{' '}
+              CRT (scanline)
+            </label>
+            {canUseGm ? (
+              <label className="ps-option-check">
+                <input
+                  type="checkbox"
+                  checked={dockRearrange}
+                  onChange={(e) => onDockRearrange(e.target.checked)}
+                />{' '}
+                Przesuwaj menu (dock)
+              </label>
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onResetLayout()
+                setOpen(false)
+              }}
+            >
+              Reset układu
+            </button>
+          </div>
 
           <div className="ps-account-row" role="group" aria-label="Paleta">
             <span className="ps-account-row-label">Kolor · {paletteLabel}</span>

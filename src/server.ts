@@ -42,7 +42,7 @@ import {
 import {
   createPasSnowDevNote,
   listPasSnowDevNotes,
-  setPasSnowDevNoteDone,
+  updatePasSnowDevNote,
 } from "./pasSnowNotes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -539,9 +539,13 @@ const server = http.createServer((req, res) => {
           return;
         }
         const body = await readJson(req);
+        const createOpts: { title?: string; kind?: string } = {};
+        if (body.title != null) createOpts.title = String(body.title);
+        if (body.kind != null) createOpts.kind = String(body.kind);
         const result = createPasSnowDevNote(
           gate.user.name,
           String(body.body ?? body.message ?? ""),
+          createOpts,
         );
         if (!result.ok) {
           json(res, 400, { error: result.error });
@@ -560,13 +564,21 @@ const server = http.createServer((req, res) => {
           json(res, gate.status, { error: gate.error });
           return;
         }
-        // Oznaczanie „zrobione” — głównie dla autora (admin), MG też może.
         const id = decodeURIComponent(
           pathname.slice("/api/pas-snow/dev-notes/".length),
         );
         const body = await readJson(req);
-        const done = Boolean(body.done);
-        const result = setPasSnowDevNoteDone(id, done);
+        const patch: {
+          body?: string;
+          title?: string;
+          kind?: string;
+          done?: boolean;
+        } = {};
+        if (body.body != null) patch.body = String(body.body);
+        if (body.title != null) patch.title = String(body.title);
+        if (body.kind != null) patch.kind = String(body.kind);
+        if (body.done !== undefined) patch.done = Boolean(body.done);
+        const result = updatePasSnowDevNote(id, patch);
         if (!result.ok) {
           json(res, 404, { error: result.error });
           return;

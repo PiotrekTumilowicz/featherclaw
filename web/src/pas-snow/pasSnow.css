@@ -133,12 +133,13 @@
   gap: 12px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--ps-line);
-  background: color-mix(in srgb, var(--ps-panel) 90%, transparent);
+  background: color-mix(in srgb, var(--ps-panel) 92%, transparent);
   color: var(--ps-muted);
   font-size: 12px;
   letter-spacing: 0.04em;
   position: relative;
-  z-index: 20;
+  /* Ponad globalnym CRT (body::before/after ≈ 9998–9999). */
+  z-index: 10020;
 }
 
 .pas-snow-chrome-start {
@@ -180,7 +181,7 @@
   color: var(--ps-muted);
   font-size: 0.85rem;
   line-height: 1.45;
-  max-width: 36rem;
+  max-width: 42rem;
 }
 
 .ps-feedback-msg {
@@ -189,26 +190,116 @@
   font-size: 0.8rem;
 }
 
+.ps-notebook {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  height: 100%;
+}
+
+.ps-notebook-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.9fr);
+  gap: 1rem;
+  min-height: 0;
+  flex: 1;
+}
+
+.ps-notebook-editor,
+.ps-notebook-list {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ps-notebook-meta {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.ps-notebook-body {
+  min-height: 18rem;
+  font-size: 0.95rem !important;
+  line-height: 1.45;
+}
+
+.ps-notebook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ps-notebook-filter {
+  display: block;
+}
+
+.ps-notebook-list .log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 .ps-dev-note.is-done {
   opacity: 0.55;
 }
 
-.ps-dev-note-toggle {
+.ps-dev-note.is-editing {
+  outline: 1px solid var(--ps-accent);
+}
+
+.ps-dev-note-preview {
+  white-space: pre-wrap;
+  margin-top: 0.25rem;
+}
+
+.ps-dev-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin-top: 0.45rem;
+}
+
+.ps-dev-note-toggle {
+  margin-top: 0;
   font-size: 0.72rem !important;
   padding: 0.2rem 0.5rem !important;
+}
+
+@media (max-width: 900px) {
+  .ps-notebook-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ps-notebook-meta {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ——— Menu konta (wzór Featherclaw account-menu) ——— */
 .ps-account-menu {
   position: relative;
-  z-index: 30;
+  z-index: 10030;
+}
+
+.ps-option-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.35rem 0;
+  font-size: 0.78rem;
+  color: var(--ps-fg);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  cursor: pointer;
 }
 
 .ps-account-burger {
-  width: 2.4rem !important;
-  height: 2.4rem !important;
-  min-width: 2.4rem;
+  width: 3rem !important;
+  height: 3rem !important;
+  min-width: 3rem;
   padding: 0 !important;
   border: 2px solid var(--ps-fg) !important;
   background: var(--ps-bg) !important;
@@ -1331,27 +1422,39 @@
 .pas-snow-root .ps-gm-dock {
   /* Pod paskiem statusu — Sceny / Mapa / Rzuty / … */
   position: relative;
-  z-index: 60;
+  z-index: 10010;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   justify-content: flex-start;
-  padding: 8px 0 2px;
+  padding: 10px 0 4px;
   border: 0;
   background: transparent;
+  isolation: isolate;
+}
+
+.pas-snow-root .ps-gm-dock.is-rearrange .ps-dock-btn {
+  cursor: grab;
+  outline: 1px dashed color-mix(in srgb, var(--ps-accent) 55%, transparent);
+}
+
+.pas-snow-root .ps-gm-dock.is-rearrange .ps-dock-btn:active {
+  cursor: grabbing;
 }
 
 .pas-snow-root .ps-dock-btn {
   width: auto !important;
   min-width: 0;
-  padding: 8px 12px !important;
+  /* +25% względem poprzednich 8/12 / 11px */
+  padding: 10px 15px !important;
   border: 1px solid var(--ps-line) !important;
-  background: var(--ps-panel) !important;
+  background: color-mix(in srgb, var(--ps-panel) 96%, #000) !important;
   color: var(--ps-fg) !important;
-  font-size: 11px !important;
+  font-size: 14px !important;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  box-shadow: 0 1px 0 color-mix(in srgb, #000 28%, transparent);
 }
 
 .pas-snow-root .ps-dock-btn.is-active,
