@@ -1,34 +1,24 @@
 /**
- * Ustawienia UI per użytkownik (układ okien Pas Snów itd.) — SQLite.
+ * Ustawienia UI per użytkownik i per gra (układ okien Pas Snów itd.).
  */
-import { db } from "./db.js";
+import {
+  GAME_PAS_SNOW,
+  loadGameUserPrefsJson,
+  saveGameUserPrefsJson,
+} from "./games.js";
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS user_ui_prefs (
-    user_id TEXT PRIMARY KEY,
-    prefs_json TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-  );
-`);
-
-export function loadUserUiPrefsJson(userId: string): string | null {
-  const row = db
-    .prepare(`SELECT prefs_json FROM user_ui_prefs WHERE user_id = ?`)
-    .get(userId) as { prefs_json?: string } | undefined;
-  return row?.prefs_json ?? null;
+/** Domyślnie Pas Snów — klient site może później podać inną grę. */
+export function loadUserUiPrefsJson(
+  userId: string,
+  gameId: string = GAME_PAS_SNOW,
+): string | null {
+  return loadGameUserPrefsJson(gameId, userId);
 }
 
 export function saveUserUiPrefsJson(
   userId: string,
   prefsJson: string,
+  gameId: string = GAME_PAS_SNOW,
 ): { ok: true; updatedAt: string } {
-  const updatedAt = new Date().toISOString();
-  db.prepare(
-    `INSERT INTO user_ui_prefs (user_id, prefs_json, updated_at) VALUES (?, ?, ?)
-     ON CONFLICT(user_id) DO UPDATE SET
-       prefs_json = excluded.prefs_json,
-       updated_at = excluded.updated_at`,
-  ).run(userId, prefsJson, updatedAt);
-  return { ok: true, updatedAt };
+  return saveGameUserPrefsJson(gameId, userId, prefsJson);
 }

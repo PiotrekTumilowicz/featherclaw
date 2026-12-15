@@ -94,11 +94,12 @@ function requireAdmin(req: http.IncomingMessage) {
   return { ok: true as const, user, pub };
 }
 
-/** MG Pas Snów (Konrad) albo admin — notatki dla autora gry. */
+/** MG gry Pas Snów (rola w game_members) albo admin. */
 function requirePasSnowGm(req: http.IncomingMessage) {
   const user = userFromToken(bearerToken(req));
   if (!user) return { ok: false as const, status: 401, error: "nie zalogowany" };
   const pub = publicUser(user);
+  // isGm = membership pas-snow role=gm (nie globalne hasło/flaga strony).
   if (!pub.isGm && !pub.isAdmin) {
     return { ok: false as const, status: 403, error: "tylko mistrz gry" };
   }

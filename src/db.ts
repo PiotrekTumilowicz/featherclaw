@@ -46,15 +46,15 @@ db.prepare(
   "UPDATE users SET is_admin = 1 WHERE name = ? COLLATE NOCASE",
 ).run("admin");
 
-/** Migracja: flaga MG Pas Snów. */
+/**
+ * Legacy: flaga is_gm na users (przed modelem User→Game).
+ * Źródłem prawdy jest teraz game_members (patrz games.ts).
+ * Kolumnę zostawiamy i seedujemy, żeby migracja przy starcie miała dane.
+ */
 if (!userCols.some((c) => c.name === "is_gm")) {
   db.exec("ALTER TABLE users ADD COLUMN is_gm INTEGER NOT NULL DEFAULT 0");
 }
 
-/**
- * Konrad / LuKo = Mistrz Gry Pas Snów.
- * Admin też ma MG (Piotr aktualizuje grę i może testować stół).
- */
 db.prepare(
   "UPDATE users SET is_gm = 1 WHERE name = ? COLLATE NOCASE",
 ).run("konrad");

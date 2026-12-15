@@ -86,13 +86,17 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
         return
       }
       persistToken(data.token)
-      setUser({
-        name: data.user.name,
-        isAdmin: Boolean(data.user.isAdmin),
-        isGm: Boolean(
-          (data.user as { isGm?: boolean }).isGm || data.user.isAdmin,
-        ),
-      })
+      const me = await fetchMe()
+      setUser(
+        me ?? {
+          name: data.user.name,
+          isAdmin: Boolean(data.user.isAdmin),
+          isGm: Boolean(
+            (data.user as { isGm?: boolean }).isGm || data.user.isAdmin,
+          ),
+          memberships: [],
+        },
+      )
       setPassword('')
       setError(null)
       setPwOpen(false)

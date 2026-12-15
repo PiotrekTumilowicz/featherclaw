@@ -35,10 +35,17 @@ export function authHeaders(): HeadersInit {
   return h
 }
 
+export type GameMembership = {
+  gameId: string
+  role: 'player' | 'gm'
+}
+
 export type AuthUser = {
   name: string
   isAdmin: boolean
+  /** MG Pas Snów (rola w tej grze, nie „MG całej strony”). */
   isGm: boolean
+  memberships: GameMembership[]
 }
 
 export async function fetchMe(): Promise<AuthUser | null> {
@@ -51,14 +58,28 @@ export async function fetchMe(): Promise<AuthUser | null> {
       return null
     }
     const data = (await res.json()) as {
-      user?: { name?: string; isAdmin?: boolean; isGm?: boolean }
+      user?: {
+        name?: string
+        isAdmin?: boolean
+        isGm?: boolean
+        memberships?: Array<{ gameId?: string; role?: string }>
+      }
     }
     if (!data.user?.name) return null
     const isAdmin = Boolean(data.user.isAdmin)
+    const memberships: GameMembership[] = Array.isArray(data.user.memberships)
+      ? data.user.memberships
+          .filter((m) => typeof m?.gameId === 'string')
+          .map((m) => ({
+            gameId: String(m.gameId),
+            role: m.role === 'gm' ? 'gm' : 'player',
+          }))
+      : []
     return {
       name: data.user.name,
       isAdmin,
       isGm: Boolean(data.user.isGm) || isAdmin,
+      memberships,
     }
   } catch {
     return null

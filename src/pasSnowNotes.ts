@@ -1,9 +1,9 @@
 /**
- * Notatki MG (Konrad) → autor gry (Piotr).
- * Trzymane w SQLite na Pi, żeby działały między urządzeniami.
+ * Notatki MG → autor gry. Scoped do game_id (Pas Snów).
  */
 import { randomBytes } from "node:crypto";
 import { db } from "./db.js";
+import { GAME_PAS_SNOW } from "./games.js";
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS pas_snow_dev_notes (
@@ -32,6 +32,14 @@ if (!noteCols.some((c) => c.name === "title")) {
 if (!noteCols.some((c) => c.name === "updated_at")) {
   db.exec(`ALTER TABLE pas_snow_dev_notes ADD COLUMN updated_at TEXT`);
 }
+if (!noteCols.some((c) => c.name === "game_id")) {
+  db.exec(
+    `ALTER TABLE pas_snow_dev_notes ADD COLUMN game_id TEXT NOT NULL DEFAULT 'pas-snow'`,
+  );
+}
+db.prepare(
+  `UPDATE pas_snow_dev_notes SET game_id = ? WHERE game_id IS NULL OR game_id = ''`,
+).run(GAME_PAS_SNOW);
 
 export const NOTE_KINDS = ["feedback", "lore", "bestiary", "notes"] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
@@ -73,9 +81,10 @@ export function listPasSnowDevNotes(): PasSnowDevNote[] {
   const rows = db
     .prepare(
       `SELECT * FROM pas_snow_dev_notes
+       WHERE game_id = ?
        ORDER BY done ASC, created_at DESC`,
     )
-    .all() as Array<Record<string, unknown>>;
+    .all(GAME_PAS_SNOW) as Array<Record<string, unknown>>;
   return rows.map(rowToNote);
 }
 
@@ -94,8 +103,8 @@ export function createPasSnowDevNote(
   const createdAt = new Date().toISOString();
   db.prepare(
     `INSERT INTO pas_snow_dev_notes
-      (id, author, body, created_at, done, kind, title, updated_at)
-     VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+      (id, author, body, created_at, done, kind, title, updated_at, game_id)
+     VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)`,
   ).run(
     id,
     author.trim() || "MG",
@@ -104,6 +113,7 @@ export function createPasSnowDevNote(
     kind,
     title,
     createdAt,
+    GAME_PAS_SNOW,
   );
   const row = db
     .prepare(`SELECT * FROM pas_snow_dev_notes WHERE id = ?`)

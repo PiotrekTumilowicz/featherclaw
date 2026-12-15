@@ -1,5 +1,11 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { db, type DbUser } from "./db.js";
+import {
+  ensureGameMember,
+  GAME_PAS_SNOW,
+  isGameGm,
+  listMemberships,
+} from "./games.js";
 
 const SCRYPT_KEYLEN = 64;
 
@@ -20,23 +26,24 @@ function rowToUser(row: Record<string, unknown>): DbUser {
   };
 }
 
-function isGmUser(u: DbUser): boolean {
-  const nick = u.name.toLowerCase();
-  return (
-    u.is_gm === 1 ||
-    u.is_admin === 1 ||
-    nick === "admin" ||
-    nick === "konrad" ||
-    nick === "luko"
-  );
+/** GM Pas Snów = membership gry (nie flaga na całym koncie). */
+function isPasSnowGm(u: DbUser): boolean {
+  if (u.is_admin === 1 || u.name.toLowerCase() === "admin") return true;
+  return isGameGm(u.id, GAME_PAS_SNOW);
 }
 
 export function publicUser(u: DbUser) {
+  const memberships = listMemberships(u.id);
   return {
     id: u.id,
     name: u.name,
     isAdmin: u.is_admin === 1 || u.name.toLowerCase() === "admin",
-    isGm: isGmUser(u),
+    /** Kompatybilność: isGm = MG Pas Snów (główna gra stołowa). */
+    isGm: isPasSnowGm(u),
+    memberships: memberships.map((m) => ({
+      gameId: m.gameId,
+      role: m.role,
+    })),
     stats: {
       roomsCreated: u.rooms_created,
       roomsJoined: u.rooms_joined,
@@ -66,14 +73,27 @@ export function registerUser(
   const createdAt = new Date().toISOString();
 
   const nick = name.toLowerCase();
-  const isGm =
+  const isGmLegacy =
     nick === "konrad" || nick === "luko" || nick === "admin" ? 1 : 0;
   db.prepare(
     `INSERT INTO users (id, name, password_hash, password_salt, created_at, is_gm)
      VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(id, name, hash.toString("hex"), salt.toString("hex"), createdAt, isGm);
+  ).run(
+    id,
+    name,
+    hash.toString("hex"),
+    salt.toString("hex"),
+    createdAt,
+    isGmLegacy,
+  );
 
   const user = getUserById(id)!;
+  // Rola per gra — nie globalne „MG całej strony”.
+  if (isGmLegacy) {
+    ensureGameMember(user.id, GAME_PAS_SNOW, "gm");
+  } else {
+    ensureGameMember(user.id, GAME_PAS_SNOW, "player");
+  }
   const token = createSession(user.id);
   return { ok: true, user, token };
 }
@@ -93,6 +113,19 @@ export function loginUser(
   }
 
   const user = rowToUser(row);
+  // Upewnij membership Pas Snów (stare konta sprzed migracji).
+  const nick = user.name.toLowerCase();
+  if (
+    user.is_gm === 1 ||
+    user.is_admin === 1 ||
+    nick === "luko" ||
+    nick === "konrad" ||
+    nick === "admin"
+  ) {
+    ensureGameMember(user.id, GAME_PAS_SNOW, "gm");
+  } else {
+    ensureGameMember(user.id, GAME_PAS_SNOW, "player");
+  }
   const token = createSession(user.id);
   return { ok: true, user, token };
 }

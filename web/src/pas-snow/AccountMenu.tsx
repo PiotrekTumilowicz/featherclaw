@@ -114,6 +114,7 @@ export function AccountMenu({
           Boolean(data.user.isGm) ||
           Boolean(data.user.isAdmin) ||
           nickIsGm(data.user.name),
+        memberships: [],
       }
       onAccount(me)
       setAuthPassword('')
@@ -263,6 +264,10 @@ export function AccountMenu({
               </button>
               {pwOpen ? (
                 <div className="ps-auth-form">
+                  <small className="ps-account-hint">
+                    Hasło konta BezaSpace — jedno na wszystkie gry. Rola MG jest
+                    per gra (Pas Snów).
+                  </small>
                   <label>
                     Obecne hasło
                     <input
