@@ -873,6 +873,72 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setEditingScene(scenes.length)
   }
 
+  function removeScene(index: number) {
+    if (scenes.length <= 1) {
+      setSavedMsg('Zostaw przynajmniej jedną scenę.')
+      return
+    }
+    setScenes((prev) => prev.filter((_, i) => i !== index))
+    setEditingScene((prev) => {
+      if (prev === index) return Math.max(0, index - 1)
+      if (prev > index) return prev - 1
+      return prev
+    })
+    setLiveScene((prev) => {
+      if (prev === index) return Math.max(0, index - 1)
+      if (prev > index) return prev - 1
+      return prev
+    })
+    setSavedMsg('Usunięto scenę.')
+  }
+
+  function removeCharacter(key: string) {
+    if (kinds[key] === 'player') {
+      const playerCount = Object.keys(names).filter(
+        (k) => kinds[k] === 'player',
+      ).length
+      if (playerCount <= 1) {
+        setSavedMsg('Zostaw przynajmniej jedną postać gracza.')
+        return
+      }
+    }
+    setNames((n) => {
+      const next = { ...n }
+      delete next[key]
+      return next
+    })
+    setLabels((l) => {
+      const next = { ...l }
+      delete next[key]
+      return next
+    })
+    setKinds((k) => {
+      const next = { ...k }
+      delete next[key]
+      return next
+    })
+    setInventories((inv) => {
+      const next = { ...inv }
+      delete next[key]
+      return next
+    })
+    setScenes((prev) =>
+      prev.map((s) => {
+        if (!(key in s.positions)) return s
+        const positions = { ...s.positions }
+        delete positions[key]
+        return { ...s, positions }
+      }),
+    )
+    setMovePermit((prev) => prev.filter((k) => k !== key))
+    setOrder((prev) => prev.filter((k) => k !== key))
+    const remaining = Object.keys(names).filter((k) => k !== key)
+    setCharacterKey((prev) =>
+      prev === key ? remaining[0] ?? 'G' : prev,
+    )
+    setSavedMsg('Usunięto postać „' + (names[key] || key) + '”.')
+  }
+
   function onSaveEdit(e: FormEvent) {
     e.preventDefault()
     const nextInfo: SceneInfo = {
@@ -888,13 +954,31 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       .map((item) => item.trim())
       .filter(Boolean)
 
-    updateScene(activeSceneIndex, (s) => ({ ...s, info: nextInfo }))
+    updateScene(editingScene, (s) => ({ ...s, info: nextInfo }))
     setNames((n) => ({ ...n, [characterKey]: nextName }))
     setLabels((l) => ({ ...l, [characterKey]: nextLabel }))
     setInventories((inv) => ({ ...inv, [characterKey]: nextInv }))
     // Edycja sceny/postaci/ekwipunku NIE idzie do dziennika —
     // dziennik = akcje w grze (kości, pokazanie sceny) + ręczne notatki MG.
-    setSavedMsg('Zapisano w bieżącej sesji.')
+    setSavedMsg(
+      'Zapisano scenę „' +
+        nextInfo.sceneTitle +
+        '” i postać „' +
+        nextName +
+        '”.',
+    )
+  }
+
+  function onSaveSceneOnly(e: FormEvent) {
+    e.preventDefault()
+    const nextInfo: SceneInfo = {
+      town: editDraft.town.trim() || scene.info.town,
+      sceneTitle: editDraft.sceneTitle.trim() || scene.info.sceneTitle,
+      description: editDraft.description.trim(),
+      rollTitle: editDraft.rollTitle.trim() || scene.info.rollTitle,
+    }
+    updateScene(editingScene, (s) => ({ ...s, info: nextInfo }))
+    setSavedMsg('Zapisano scenę „' + nextInfo.sceneTitle + '”.')
   }
 
   function onAddMarker(e: FormEvent) {
@@ -1614,7 +1698,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       >
                         {scenes.map((item, index) => (
                           <option key={index} value={index}>
-                            {item.info.sceneTitle}
+                            {index + 1}. {item.info.sceneTitle}
                             {index === liveScene ? ' (na żywo)' : ''}
                           </option>
                         ))}
@@ -1631,10 +1715,86 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       >
                         Pokaż graczom
                       </button>
+                      <button
+                        type="button"
+                        className="ps-char-danger"
+                        disabled={scenes.length <= 1}
+                        onClick={() => removeScene(editingScene)}
+                      >
+                        Usuń scenę
+                      </button>
                     </div>
                     <small>
                       Gracze widzą: {scenes[liveScene]?.info.sceneTitle}
                     </small>
+
+                    <form
+                      className="edit-form ps-form-wide ps-scene-edit-inline"
+                      onSubmit={onSaveSceneOnly}
+                    >
+                      <h3>Edytuj wybraną scenę</h3>
+                      <div className="ps-form-cols">
+                        <label>
+                          Miejscowość
+                          <input
+                            required
+                            maxLength={80}
+                            value={editDraft.town}
+                            onChange={(e) =>
+                              setEditDraft((d) => ({
+                                ...d,
+                                town: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                        <label>
+                          Nazwa sceny
+                          <input
+                            required
+                            maxLength={80}
+                            value={editDraft.sceneTitle}
+                            onChange={(e) =>
+                              setEditDraft((d) => ({
+                                ...d,
+                                sceneTitle: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                        <label className="ps-form-span">
+                          Opis sceny
+                          <textarea
+                            rows={4}
+                            value={editDraft.description}
+                            onChange={(e) =>
+                              setEditDraft((d) => ({
+                                ...d,
+                                description: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                        <label>
+                          Nazwa testu
+                          <input
+                            required
+                            maxLength={80}
+                            value={editDraft.rollTitle}
+                            onChange={(e) =>
+                              setEditDraft((d) => ({
+                                ...d,
+                                rollTitle: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                      </div>
+                      <button type="submit">Zapisz scenę</button>
+                      <small className="saved" role="status">
+                        {savedMsg}
+                      </small>
+                    </form>
                   </div>
                   <div className="ps-workspace-side">
                     <div className="town">{scene.info.town}</div>
@@ -1734,7 +1894,47 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 onClose={() => setGmPanel(null)}
               >
                 <form className="edit-form ps-form-wide" onSubmit={onSaveEdit}>
+                  <p className="hint">
+                    Wybierz dowolną scenę i dowolną postać z listy — edytujesz
+                    właśnie je, potem Zapisz zmiany.
+                  </p>
                   <div className="ps-form-cols">
+                    <label>
+                      Scena
+                      <select
+                        value={editingScene}
+                        onChange={(e) =>
+                          setEditingScene(Number(e.target.value))
+                        }
+                      >
+                        {scenes.map((item, index) => (
+                          <option key={index} value={index}>
+                            {index + 1}. {item.info.sceneTitle}
+                            {index === liveScene ? ' (na żywo)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Postać
+                      <select
+                        value={
+                          Object.keys(names).includes(characterKey)
+                            ? characterKey
+                            : (Object.keys(names)[0] ?? '')
+                        }
+                        onChange={(e) => setCharacterKey(e.target.value)}
+                      >
+                        {Object.keys(names).map((key) => (
+                          <option key={key} value={key}>
+                            {(labels[key] || '?') +
+                              ' · ' +
+                              names[key] +
+                              (kinds[key] ? ' · ' + kinds[key] : '')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <label>
                       Miejscowość
                       <input
@@ -1791,19 +1991,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       />
                     </label>
                     <label>
-                      Postać
-                      <select
-                        value={characterKey}
-                        onChange={(e) => setCharacterKey(e.target.value)}
-                      >
-                        {Object.keys(names).map((key) => (
-                          <option key={key} value={key}>
-                            {names[key]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
                       Nazwa postaci
                       <input
                         required
@@ -1831,6 +2018,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                       />
                     </label>
+                    <label>
+                      Rodzaj postaci
+                      <select
+                        value={kinds[characterKey] ?? 'npc'}
+                        onChange={(e) =>
+                          setKinds((k) => ({
+                            ...k,
+                            [characterKey]: e.target.value as TokenKind,
+                          }))
+                        }
+                      >
+                        <option value="player">Gracz</option>
+                        <option value="npc">NPC</option>
+                        <option value="monster">Potwór</option>
+                        <option value="object">Przedmiot</option>
+                      </select>
+                    </label>
                     <label className="ps-form-span">
                       Ekwipunek
                       <textarea
@@ -1846,7 +2050,17 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       />
                     </label>
                   </div>
-                  <button type="submit">Zapisz zmiany</button>
+                  <div className="ps-form-actions">
+                    <button type="submit">Zapisz zmiany</button>
+                    <button
+                      type="button"
+                      className="ps-char-danger"
+                      disabled={Object.keys(names).length <= 1}
+                      onClick={() => removeCharacter(characterKey)}
+                    >
+                      Usuń postać
+                    </button>
+                  </div>
                   <small className="saved" role="status">
                     {savedMsg}
                   </small>

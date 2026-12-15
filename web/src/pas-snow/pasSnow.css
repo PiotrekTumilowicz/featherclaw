@@ -2670,11 +2670,30 @@ body.ps-panel-dragging * {
   color: var(--ps-fg) !important;
 }
 
-.ps-character-panel .ps-form-actions {
+.ps-character-panel .ps-form-actions,
+.pas-snow-root .ps-form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 0.5rem;
+  align-items: center;
+}
+
+.pas-snow-root .ps-scene-edit-inline {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--ps-line);
+}
+
+.pas-snow-root .ps-scene-edit-inline h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1rem;
+}
+
+.pas-snow-root .ps-char-danger,
+.ps-character-panel .ps-char-danger {
+  border-color: color-mix(in srgb, var(--ps-evil) 45%, var(--ps-line)) !important;
+  color: var(--ps-evil) !important;
 }
 
 .ps-character-panel .ps-char-danger {
