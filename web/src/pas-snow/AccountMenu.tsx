@@ -144,8 +144,13 @@ export function AccountMenu({
     setPwBusy(true)
     setPwError(null)
     setPwNotice(null)
-    if (!pwCurrent || !pwNew) {
+    if (!pwCurrent.trim() || !pwNew.trim()) {
       setPwError('podaj obecne i nowe hasło')
+      setPwBusy(false)
+      return
+    }
+    if (!pwConfirm.trim()) {
+      setPwError('potwierdź nowe hasło')
       setPwBusy(false)
       return
     }
@@ -164,9 +169,20 @@ export function AccountMenu({
           confirmPassword: pwConfirm,
         }),
       })
-      const data = (await res.json()) as { error?: string }
+      const raw = await res.text()
+      let data: { error?: string; ok?: boolean } = {}
+      try {
+        data = raw ? (JSON.parse(raw) as { error?: string; ok?: boolean }) : {}
+      } catch {
+        setPwError(
+          res.ok
+            ? 'serwer zwrócił nie-JSON'
+            : `błąd serwera (HTTP ${res.status})`,
+        )
+        return
+      }
       if (!res.ok) {
-        setPwError(data.error || 'nie udało się zmienić hasła')
+        setPwError(data.error || `nie udało się zmienić hasła (${res.status})`)
         return
       }
       setPwCurrent('')

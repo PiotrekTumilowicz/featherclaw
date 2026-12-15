@@ -27,7 +27,11 @@ export function persistToken(token: string | null): void {
 export function authHeaders(): HeadersInit {
   const t = readToken()
   const h: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (t) h.Authorization = `Bearer ${t}`
+  if (t) {
+    h.Authorization = `Bearer ${t}`
+    // Fallback gdy proxy ucina Authorization.
+    h['X-FC-Token'] = t
+  }
   return h
 }
 

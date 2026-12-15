@@ -152,7 +152,18 @@ export function SiteAccountChrome({ onOpenEdit }: Props) {
           confirmPassword: pwConfirm,
         }),
       })
-      const data = (await res.json()) as { error?: string; ok?: boolean }
+      const raw = await res.text()
+      let data: { error?: string; ok?: boolean } = {}
+      try {
+        data = raw ? (JSON.parse(raw) as { error?: string; ok?: boolean }) : {}
+      } catch {
+        setPwError(
+          res.ok
+            ? 'serwer zwrócił nie-JSON'
+            : `błąd serwera (HTTP ${res.status})`,
+        )
+        return
+      }
       if (!res.ok) {
         setPwError(data.error ?? `HTTP ${res.status}`)
         return

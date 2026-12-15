@@ -88,13 +88,7 @@ export function loginUser(
     .get(name) as Record<string, unknown> | undefined;
   if (!row) return { ok: false, error: "zły nick lub hasło" };
 
-  const salt = Buffer.from(String(row.password_salt), "hex");
-  const expected = Buffer.from(String(row.password_hash), "hex");
-  const actual = hashPassword(password, salt);
-  if (
-    expected.length !== actual.length ||
-    !timingSafeEqual(expected, actual)
-  ) {
+  if (!passwordMatchesRow(row, password)) {
     return { ok: false, error: "zły nick lub hasło" };
   }
 
@@ -103,16 +97,40 @@ export function loginUser(
   return { ok: true, user, token };
 }
 
+function passwordMatchesRow(
+  row: Record<string, unknown>,
+  password: string,
+): boolean {
+  const saltHex = String(row.password_salt ?? "");
+  const hashHex = String(row.password_hash ?? "");
+  if (!/^[0-9a-f]+$/i.test(saltHex) || !/^[0-9a-f]+$/i.test(hashHex)) {
+    return false;
+  }
+  const salt = Buffer.from(saltHex, "hex");
+  const expected = Buffer.from(hashHex, "hex");
+  if (salt.length < 8 || expected.length !== SCRYPT_KEYLEN) return false;
+  const actual = hashPassword(password, salt);
+  return (
+    expected.length === actual.length && timingSafeEqual(expected, actual)
+  );
+}
+
 /**
  * Zmiana hasła zalogowanego użytkownika.
- * Weryfikuje stary hash (scrypt + timingSafeEqual), zapisuje nowy salt/hash.
+ * Weryfikuje stary hash (scrypt + timingSafeEqual), zapisuje nowy salt/hash,
+ * potem odczytuje wiersz i sprawdza, że nowe hasło faktycznie przechodzi.
  * Nigdy nie loguj plaintext — ta funkcja też nic nie loguje.
  */
 export function changePassword(
   userId: string,
-  currentPassword: string,
-  newPassword: string,
+  currentPasswordRaw: string,
+  newPasswordRaw: string,
 ): { ok: true } | { ok: false; error: string } {
+  const currentPassword = currentPasswordRaw.trim();
+  const newPassword = newPasswordRaw.trim();
+  if (!currentPassword || !newPassword) {
+    return { ok: false, error: "podaj obecne i nowe hasło" };
+  }
   if (newPassword.length < 4) return { ok: false, error: "hasło min. 4 znaki" };
   if (currentPassword === newPassword) {
     return { ok: false, error: "nowe hasło musi być inne" };
@@ -123,21 +141,33 @@ export function changePassword(
     | undefined;
   if (!row) return { ok: false, error: "nie zalogowany" };
 
-  const salt = Buffer.from(String(row.password_salt), "hex");
-  const expected = Buffer.from(String(row.password_hash), "hex");
-  const actual = hashPassword(currentPassword, salt);
-  if (
-    expected.length !== actual.length ||
-    !timingSafeEqual(expected, actual)
-  ) {
+  if (!passwordMatchesRow(row, currentPassword)) {
     return { ok: false, error: "złe obecne hasło" };
   }
 
   const nextSalt = randomBytes(16);
   const nextHash = hashPassword(newPassword, nextSalt);
-  db.prepare(
-    `UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?`,
-  ).run(nextHash.toString("hex"), nextSalt.toString("hex"), userId);
+  const nextHashHex = nextHash.toString("hex");
+  const nextSaltHex = nextSalt.toString("hex");
+  const updated = db
+    .prepare(
+      `UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?`,
+    )
+    .run(nextHashHex, nextSaltHex, userId);
+  if (!updated.changes) {
+    return { ok: false, error: "nie udało się zapisać hasła" };
+  }
+
+  const verify = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as
+    | Record<string, unknown>
+    | undefined;
+  if (!verify || !passwordMatchesRow(verify, newPassword)) {
+    // Przywróć poprzedni hash, żeby konto nie zostało zablokowane.
+    db.prepare(
+      `UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?`,
+    ).run(String(row.password_hash), String(row.password_salt), userId);
+    return { ok: false, error: "zapis hasła nie przeszedł weryfikacji" };
+  }
 
   return { ok: true };
 }

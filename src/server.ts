@@ -67,7 +67,8 @@ function json(
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-FC-Token",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     ...extraHeaders,
   });
@@ -115,8 +116,15 @@ function readJson(
 
 function bearerToken(req: http.IncomingMessage): string | null {
   const h = req.headers.authorization;
-  if (!h?.startsWith("Bearer ")) return null;
-  return h.slice("Bearer ".length).trim() || null;
+  if (h?.startsWith("Bearer ")) {
+    const t = h.slice("Bearer ".length).trim();
+    if (t) return t;
+  }
+  // Fallback gdy proxy ucina Authorization (np. część konfiguracji Cloudflare).
+  const alt = req.headers["x-fc-token"];
+  if (typeof alt === "string" && alt.trim()) return alt.trim();
+  if (Array.isArray(alt) && alt[0]?.trim()) return alt[0].trim();
+  return null;
 }
 
 
@@ -399,7 +407,8 @@ const server = http.createServer((req, res) => {
   if (req.method === "OPTIONS" && pathname.startsWith("/api/")) {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers":
+        "Content-Type, Authorization, X-FC-Token",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     });
     res.end();
@@ -464,26 +473,40 @@ const server = http.createServer((req, res) => {
         return;
       }
 
-      // Zmiana hasła — Bearer + obecne + nowe (+ confirm). Bez logowania plaintext.
+      // Zmiana hasła — Bearer/X-FC-Token + obecne + nowe + confirm. Bez logowania plaintext.
       if (pathname === "/api/change-password" && req.method === "POST") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
           return;
         }
-        const body = await readJson(req);
+        const token =
+          bearerToken(req) ||
+          (typeof body.token === "string" ? body.token.trim() : "") ||
+          null;
+        const user = userFromToken(token);
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany — zaloguj się ponownie" });
+          return;
+        }
         const currentPassword = String(
           body.currentPassword ?? body.oldPassword ?? "",
-        );
-        const newPassword = String(body.newPassword ?? "");
+        ).trim();
+        const newPassword = String(body.newPassword ?? "").trim();
         const confirmPassword = String(
           body.confirmPassword ?? body.newPasswordConfirm ?? "",
-        );
+        ).trim();
         if (!currentPassword || !newPassword) {
           json(res, 400, { error: "podaj obecne i nowe hasło" });
           return;
         }
-        if (confirmPassword && confirmPassword !== newPassword) {
+        if (!confirmPassword) {
+          json(res, 400, { error: "potwierdź nowe hasło" });
+          return;
+        }
+        if (confirmPassword !== newPassword) {
           json(res, 400, { error: "potwierdzenie nie pasuje" });
           return;
         }
