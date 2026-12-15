@@ -27,6 +27,13 @@ import {
 } from './devNotes'
 import { FloatingPanel } from './FloatingPanel'
 import {
+  GM_TABLE_DECK_PAGES,
+  MobileDeck,
+  MobileDeckTabs,
+  PLAYER_DECK_PAGES,
+  useMobileDeck,
+} from './MobileDeck'
+import {
   loadCrtOn,
   loadDockOrder,
   loadDockRearrange,
@@ -246,6 +253,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [panelLayout, setPanelLayout] = useState(() => loadPanelLayout())
   const [mapScale, setMapScale] = useState(() => loadMapScale())
   const [panelFocus, setPanelFocus] = useState<TablePanelId>('map')
+  const playerDeck = useMobileDeck('map')
+  const gmTableDeck = useMobileDeck('map')
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
   const [editingScene, setEditingScene] = useState(0)
   const [liveScene, setLiveScene] = useState(0)
@@ -1305,6 +1314,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             {result ? <span className="ps-status-result">{result}</span> : null}
           </div>
 
+          {!isGM ? (
+            <MobileDeckTabs
+              pages={PLAYER_DECK_PAGES}
+              active={playerDeck.active}
+              onSelect={playerDeck.setActive}
+              label="Widok gracza"
+            />
+          ) : null}
+
+          {isGM && gmPanel === null ? (
+            <MobileDeckTabs
+              pages={GM_TABLE_DECK_PAGES}
+              active={gmTableDeck.active}
+              onSelect={gmTableDeck.setActive}
+              label="Widok stołu"
+            />
+          ) : null}
+
           {isGM ? (
             <nav
               className={
@@ -1346,16 +1373,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             </nav>
           ) : null}
 
+          {isGM ? (
           <section
             className={
               'ps-stage' +
-              (isGM ? '' : ' ps-stage-player') +
-              (isGM && isPrepPanel(gmPanel) ? ' ps-stage-workspace' : '') +
-              (isGM && gmPanel === 'map' ? ' ps-stage-map-edit' : '') +
-              (isGM && gmPanel === null ? ' ps-stage-table' : '')
+              (isPrepPanel(gmPanel) ? ' ps-stage-workspace' : '') +
+              (gmPanel === 'map' ? ' ps-stage-map-edit' : '') +
+              (gmPanel === null ? ' ps-stage-table' : '')
             }
           >
-            {isGM && gmPanel === 'map' ? (
+            {gmPanel === 'map' ? (
               <GmWorkspace
                 title={GM_WORKSPACE_TITLES.map}
                 onClose={() => setGmPanel(null)}
@@ -2111,7 +2138,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </div>
               </GmWorkspace>
             ) : onPlayTable ? (
-              <div className="ps-float-stage" aria-label="Stół prowadzenia">
+              <MobileDeck
+                className="ps-float-stage"
+                pages={GM_TABLE_DECK_PAGES}
+                active={gmTableDeck.active}
+                onActive={gmTableDeck.setActive}
+              >
+                <div data-deck-page="map" className="ps-deck-page">
                 <FloatingPanel
                   id="map"
                   title={`${scene.info.town} · ${scene.info.sceneTitle}`}
@@ -2164,7 +2197,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   </div>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </FloatingPanel>
+                </div>
 
+                <div data-deck-page="tools" className="ps-deck-page ps-deck-stack">
                 <FloatingPanel
                   id="tools"
                   title="Narzędzia live"
@@ -2290,7 +2325,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </div>
                   </div>
                 </FloatingPanel>
+                </div>
 
+                <div data-deck-page="card" className="ps-deck-page">
                 <FloatingPanel
                   id="card"
                   title={
@@ -2362,7 +2399,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     )}
                   </div>
                 </FloatingPanel>
+                </div>
 
+                <div data-deck-page="roll" className="ps-deck-page">
                 <FloatingPanel
                   id="roll"
                   title={active ? 'Tura: ' + names[active] : 'Zleć rzut'}
@@ -2427,22 +2466,34 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     ) : null}
                   </div>
                 </FloatingPanel>
-              </div>
-            ) : (
-              <>
+                </div>
+              </MobileDeck>
+            ) : null}
+          </section>
+          ) : (
+            <MobileDeck
+              className="ps-player-deck"
+              pages={PLAYER_DECK_PAGES}
+              active={playerDeck.active}
+              onActive={playerDeck.setActive}
+            >
+              <section
+                data-deck-page="map"
+                className="ps-stage ps-stage-player ps-deck-page"
+                aria-label="Mapa"
+              >
                 <div className="ps-board-host">
                   <div className="board pixel-board">{boardCells}</div>
                 </div>
                 {scene.info.description ? (
                   <p className="ps-scene-flavor">{scene.info.description}</p>
                 ) : null}
-              </>
-            )}
-          </section>
-
-          {!isGM ? (
-            <>
-              <aside className="ps-player-profile" aria-label="Profil gracza">
+              </section>
+              <aside
+                data-deck-page="hero"
+                className="ps-player-profile ps-deck-page"
+                aria-label="Profil gracza"
+              >
                 <div className="ps-avatar-block">
                   <div className="ps-avatar-frame">
                     <img
@@ -2530,7 +2581,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </div>
               </aside>
 
-              <aside className="ps-player-journal" aria-label="Dziennik">
+              <aside
+                data-deck-page="log"
+                className="ps-player-journal ps-deck-page"
+                aria-label="Dziennik"
+              >
                 <span className="ps-hero-kicker">Dziennik</span>
                 <div className="log journal" aria-live="polite">
                   {visibleEntries.length ? (
@@ -2549,8 +2604,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   )}
                 </div>
               </aside>
-            </>
-          ) : null}
+            </MobileDeck>
+          )}
 
           {!isGM && request ? (
             <div className="ps-roll-modal-root" role="presentation">
