@@ -179,34 +179,126 @@
   font-size: 13px;
 }
 
+.ps-character-panel {
+  --ps-ctrl-h: 2.5rem;
+  --ps-field-gap: 0.3rem;
+}
+
 .ps-character-panel .ps-char-toolbar {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.2fr) auto;
+  gap: 0.55rem 0.75rem;
+  align-items: end;
+  margin-bottom: 0.85rem;
+}
+
+.ps-character-panel .ps-char-toolbar-pick {
+  display: grid;
+  gap: var(--ps-field-gap);
+  margin: 0;
+  min-width: 0;
+}
+
+.ps-character-panel .ps-char-toolbar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  align-items: end;
-  margin-bottom: 0.75rem;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.ps-character-panel .ps-char-toolbar-msg {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ps-accent);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.ps-character-panel .ps-char-toolbar select,
+.ps-character-panel .ps-char-toolbar button {
+  box-sizing: border-box;
+  min-height: var(--ps-ctrl-h);
+  height: var(--ps-ctrl-h);
+  margin: 0;
+  padding: 0 0.85rem;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.ps-character-panel .ps-char-toolbar select {
+  width: 100%;
+  justify-content: flex-start;
 }
 
 .ps-character-panel .ps-char-card {
   display: grid;
-  gap: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
   margin-bottom: 1rem;
-  padding: 0.75rem;
+  padding: 0.85rem;
   border: 1px solid var(--ps-line);
   background: color-mix(in srgb, var(--ps-panel) 88%, transparent);
+  align-items: start;
+}
+
+.ps-character-panel .ps-char-card > label {
+  display: grid;
+  gap: var(--ps-field-gap);
+  margin: 0;
+  min-width: 0;
+}
+
+.ps-character-panel .ps-char-card > label > input,
+.ps-character-panel .ps-char-card > label > select,
+.ps-character-panel .ps-char-card > label > textarea {
+  margin-top: 0;
+  min-height: var(--ps-ctrl-h);
+  box-sizing: border-box;
+}
+
+.ps-character-panel .ps-char-card > .ps-char-hp,
+.ps-character-panel .ps-char-card > .ps-char-attrs,
+.ps-character-panel .ps-char-card > .class-picks,
+.ps-character-panel .ps-char-card > .ps-char-skills,
+.ps-character-panel .ps-char-card > .ps-char-notes,
+.ps-character-panel .ps-char-card > .computed-stats {
+  grid-column: 1 / -1;
+}
+
+.ps-character-panel .ps-char-notes {
+  display: grid;
+  gap: var(--ps-field-gap);
+  margin: 0;
 }
 
 .ps-character-panel .ps-char-hp,
 .ps-character-panel .ps-char-attrs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.45rem;
+  gap: 0.65rem 1rem;
+}
+
+.ps-character-panel .ps-char-hp > label,
+.ps-character-panel .ps-char-attrs > label {
+  display: grid;
+  gap: var(--ps-field-gap);
+  margin: 0;
+}
+
+.ps-character-panel .ps-char-hp input,
+.ps-character-panel .ps-char-attrs input {
+  margin-top: 0;
+  min-height: var(--ps-ctrl-h);
+  box-sizing: border-box;
 }
 
 .ps-character-panel .ps-char-skills {
   display: grid;
-  gap: 0.45rem;
-  padding: 0.55rem 0 0.15rem;
+  gap: 0.5rem;
+  padding: 0.65rem 0 0.15rem;
   border-top: 1px solid color-mix(in srgb, var(--ps-line) 70%, transparent);
 }
 
@@ -221,14 +313,22 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .ps-character-panel .ps-skill-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 10rem) auto;
+  gap: 0.45rem;
   align-items: center;
+}
+
+.ps-character-panel .ps-skill-row select,
+.ps-character-panel .ps-skill-row button {
+  min-height: var(--ps-ctrl-h);
+  height: var(--ps-ctrl-h);
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .ps-character-panel .ps-char-skill-form {
@@ -238,6 +338,21 @@
   align-items: end;
 }
 
+.ps-character-panel .ps-char-skill-form > label {
+  display: grid;
+  gap: var(--ps-field-gap);
+  margin: 0;
+}
+
+.ps-character-panel .ps-char-skill-form input,
+.ps-character-panel .ps-char-skill-form select,
+.ps-character-panel .ps-char-skill-form button {
+  min-height: var(--ps-ctrl-h);
+  height: var(--ps-ctrl-h);
+  margin: 0;
+  box-sizing: border-box;
+}
+
 .ps-character-panel .ps-npc-create {
   margin-top: 1rem;
   padding-top: 0.75rem;
@@ -245,7 +360,16 @@
 }
 
 @media (max-width: 720px) {
-  .ps-character-panel .ps-char-skill-form {
+  .ps-character-panel .ps-char-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .ps-character-panel .ps-char-card {
+    grid-template-columns: 1fr;
+  }
+
+  .ps-character-panel .ps-char-skill-form,
+  .ps-character-panel .ps-skill-row {
     grid-template-columns: 1fr;
   }
 }
@@ -1807,12 +1931,13 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-gm-dock {
-  /* Pod paskiem statusu — Sceny / Mapa / Rzuty / … */
+  /* Pod paskiem statusu — Sceny / Rzuty / … (bez Mapa) */
   position: relative;
   z-index: 10010;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+  align-items: stretch;
   justify-content: flex-start;
   padding: 10px 0 4px;
   border: 0;
@@ -1832,8 +1957,8 @@ body.ps-panel-dragging * {
 .pas-snow-root .ps-dock-btn {
   width: auto !important;
   min-width: 0;
-  /* +25% względem poprzednich 8/12 / 11px */
-  padding: 10px 15px !important;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.95rem !important;
   border: 1px solid var(--ps-line) !important;
   background: color-mix(in srgb, var(--ps-panel) 96%, #000) !important;
   color: var(--ps-fg) !important;
@@ -1842,6 +1967,10 @@ body.ps-panel-dragging * {
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 1px 0 color-mix(in srgb, #000 28%, transparent);
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
 }
 
 .pas-snow-root .ps-dock-btn.is-active,
@@ -2624,29 +2753,56 @@ body.ps-panel-dragging * {
 .pas-snow-root .note-form label,
 .pas-snow-root .marker-form label,
 .pas-snow-root .dice-systems label,
-.pas-snow-root .character-panel label {
-  display: block;
-  margin: 10px 0;
+.pas-snow-root .character-panel label,
+.ps-character-panel .note-form > label,
+.ps-character-panel .ps-class-create > label,
+.ps-character-panel .ps-template-manage label,
+.ps-character-panel .ps-npc-create > label {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 0.75rem;
+  align-content: start;
 }
 
 .pas-snow-root .edit-form input,
 .pas-snow-root .edit-form textarea,
 .pas-snow-root .edit-form select,
 .pas-snow-root .note-form textarea,
+.pas-snow-root .note-form input,
+.pas-snow-root .note-form select,
 .pas-snow-root .marker-form input,
 .pas-snow-root .marker-form select,
 .pas-snow-root .dice-systems input,
 .pas-snow-root .character-panel input,
 .pas-snow-root .character-panel select,
-.pas-snow-root .character-panel textarea {
+.pas-snow-root .character-panel textarea,
+.ps-character-panel input,
+.ps-character-panel select,
+.ps-character-panel textarea {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 8px;
+  margin-top: 0;
+  padding: 0.55rem 0.7rem;
+  min-height: 2.5rem;
+  box-sizing: border-box;
   background: var(--ps-input);
   color: inherit;
   border: 1px solid var(--ps-line);
   font: inherit;
+}
+
+.pas-snow-root .edit-form button,
+.pas-snow-root .note-form button,
+.pas-snow-root .marker-form button,
+.pas-snow-root .scene-actions button,
+.ps-character-panel button {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
 }
 
 .pas-snow-root .edit-form textarea,
@@ -2682,14 +2838,17 @@ body.ps-panel-dragging * {
 
 .pas-snow-root .scene-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 10px 0;
+  align-items: stretch;
 }
 
 .pas-snow-root .scene-actions button {
   width: auto;
-  flex: 1;
-  padding: 10px;
+  flex: 1 1 8rem;
+  padding: 0.55rem 0.85rem;
+  min-height: 2.5rem;
   background: var(--ps-btn);
   color: var(--ps-btn-ink);
   font-weight: 700;
@@ -2743,11 +2902,20 @@ body.ps-panel-dragging * {
   justify-content: space-between;
   gap: 0.5rem;
   flex-wrap: wrap;
+  min-height: 2.5rem;
 }
 
 .ps-character-panel .ps-class-row label {
   flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ps-character-panel .ps-form-actions button {
+  min-height: 2.5rem;
 }
 
 .ps-character-panel .ps-class-mods {
@@ -2765,7 +2933,9 @@ body.ps-panel-dragging * {
 
 .ps-character-panel .ps-class-remove {
   flex: 0 0 auto;
-  padding: 0.2rem 0.45rem !important;
+  min-height: 2rem !important;
+  height: 2rem !important;
+  padding: 0 0.55rem !important;
   font-size: 11px !important;
   border: 1px dashed var(--ps-line) !important;
   background: transparent !important;

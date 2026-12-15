@@ -598,7 +598,7 @@ export function CharacterPanel({ hidden }: Props) {
       </p>
 
       <div className="ps-char-toolbar">
-        <label>
+        <label className="ps-char-toolbar-pick">
           Karta
           <select
             value={selectedId ?? ''}
@@ -613,21 +613,27 @@ export function CharacterPanel({ hidden }: Props) {
             ))}
           </select>
         </label>
-        <button type="button" onClick={duplicateHero} disabled={!selected}>
-          Duplikuj kartę
-        </button>
-        <button
-          type="button"
-          className="ps-char-danger"
-          onClick={removeHero}
-          disabled={!selected}
-        >
-          Usuń kartę
-        </button>
-        <button type="button" onClick={() => void pushToServer()}>
-          Zapisz na serwer
-        </button>
-        {syncMsg ? <small className="ps-feedback-msg">{syncMsg}</small> : null}
+        <div className="ps-char-toolbar-actions">
+          <button type="button" onClick={duplicateHero} disabled={!selected}>
+            Duplikuj kartę
+          </button>
+          <button
+            type="button"
+            className="ps-char-danger"
+            onClick={removeHero}
+            disabled={!selected}
+          >
+            Usuń kartę
+          </button>
+          <button type="button" onClick={() => void pushToServer()}>
+            Zapisz na serwer
+          </button>
+        </div>
+        {syncMsg ? (
+          <p className="ps-char-toolbar-msg" role="status">
+            {syncMsg}
+          </p>
+        ) : null}
       </div>
 
       {selected ? (
@@ -861,7 +867,7 @@ export function CharacterPanel({ hidden }: Props) {
             </form>
           </section>
 
-          <label className="ps-form-span">
+          <label className="ps-char-notes">
             Notatki na karcie
             <textarea
               rows={4}
