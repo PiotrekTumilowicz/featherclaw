@@ -89,6 +89,7 @@ import {
 } from './diceRecipe'
 import { loadPalette, PALETTE_STORAGE_KEY, type PaletteId } from './palettes'
 import { STORAGE_KEY, loadRawSession, saveRawSession } from './storage'
+import { fetchSessionJson, pushSessionJson } from './sessionApi'
 import './pasSnow.css'
 
 type Terrain = 'ground' | 'wall' | 'water' | 'bridge'
@@ -748,9 +749,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }, [players, playerKey])
 
-  useEffect(() => {
-    if (skipPersist.current) return
-    saveRawSession({
+  function buildSessionPayload() {
+    return {
       scenes: scenes.map((item) => ({
         ...item,
         terrain: [...item.terrain],
@@ -766,7 +766,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       markerId,
       movePermit,
       roll: { order, request, recipe, result },
-    })
+    }
+  }
+
+  useEffect(() => {
+    if (skipPersist.current) return
+    saveRawSession(buildSessionPayload())
   }, [
     scenes,
     editingScene,
@@ -783,6 +788,78 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     recipe,
     result,
   ])
+
+  async function pushSessionToServer(
+    okMsg = 'Zapisano sesję na serwerze.',
+    payload?: unknown,
+  ) {
+    try {
+      await pushSessionJson(payload ?? buildSessionPayload())
+      setSavedMsg(okMsg)
+      return true
+    } catch (err) {
+      setSavedMsg(
+        err instanceof Error ? err.message : 'błąd zapisu sesji na serwer',
+      )
+      return false
+    }
+  }
+
+  function sessionWithSceneInfo(index: number, info: SceneInfo) {
+    const base = buildSessionPayload()
+    return {
+      ...base,
+      scenes: base.scenes.map((s, i) => (i === index ? { ...s, info } : s)),
+      editingScene: index,
+    }
+  }
+
+  // Po zalogowaniu: wczytaj sesję z serwera (nadpisuje lokalną, jeśli jest).
+  useEffect(() => {
+    if (!account) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const remote = await fetchSessionJson()
+        if (cancelled || !remote) return
+        const parsed = JSON.parse(remote) as unknown
+        skipPersist.current = true
+        applySessionRaw(parsed, { seedJournalIfEmpty: false })
+        queueMicrotask(() => {
+          skipPersist.current = false
+        })
+        setSavedMsg('Wczytano sesję z serwera.')
+      } catch {
+        /* brak sesji / offline — zostaw lokalną */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [account])
+
+  // Gracz: odświeżaj sesję z serwera, żeby widzieć scenę MG.
+  useEffect(() => {
+    if (!account || canUseGm) return
+    const tick = () => {
+      void (async () => {
+        try {
+          const remote = await fetchSessionJson()
+          if (!remote) return
+          const parsed = JSON.parse(remote) as unknown
+          skipPersist.current = true
+          applySessionRaw(parsed, { seedJournalIfEmpty: false })
+          queueMicrotask(() => {
+            skipPersist.current = false
+          })
+        } catch {
+          /* ignore poll errors */
+        }
+      })()
+    }
+    const id = window.setInterval(tick, 4000)
+    return () => window.clearInterval(id)
+  }, [account, canUseGm])
 
   function toggleMovePermit(key: string) {
     setMovePermit((prev) =>
@@ -852,6 +929,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       'Pokazano scenę „' + title + '” w miejscowości „' + town + '”.',
       GM_NAME,
       false,
+    )
+    const payload = {
+      ...buildSessionPayload(),
+      liveScene: idx,
+      editingScene: idx,
+    }
+    void pushSessionToServer(
+      'Opublikowano scenę i zapisano na serwerze.',
+      payload,
     )
   }
 
@@ -960,12 +1046,19 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setInventories((inv) => ({ ...inv, [characterKey]: nextInv }))
     // Edycja sceny/postaci/ekwipunku NIE idzie do dziennika —
     // dziennik = akcje w grze (kości, pokazanie sceny) + ręczne notatki MG.
-    setSavedMsg(
-      'Zapisano scenę „' +
+    const payload = {
+      ...sessionWithSceneInfo(editingScene, nextInfo),
+      names: { ...names, [characterKey]: nextName },
+      labels: { ...labels, [characterKey]: nextLabel },
+      inventories: { ...inventories, [characterKey]: nextInv },
+    }
+    void pushSessionToServer(
+      'Zapisano na serwerze: scena „' +
         nextInfo.sceneTitle +
-        '” i postać „' +
+        '” + postać „' +
         nextName +
         '”.',
+      payload,
     )
   }
 
@@ -978,7 +1071,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       rollTitle: editDraft.rollTitle.trim() || scene.info.rollTitle,
     }
     updateScene(editingScene, (s) => ({ ...s, info: nextInfo }))
-    setSavedMsg('Zapisano scenę „' + nextInfo.sceneTitle + '”.')
+    void pushSessionToServer(
+      'Zapisano scenę „' + nextInfo.sceneTitle + '” na serwerze.',
+      sessionWithSceneInfo(editingScene, nextInfo),
+    )
   }
 
   function onAddMarker(e: FormEvent) {

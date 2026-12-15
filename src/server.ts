@@ -40,14 +40,18 @@ import {
   updatePost,
 } from "./postsStore.js";
 import {
+  loadPasSnowCharactersJson,
+  savePasSnowCharactersJson,
+} from "./pasSnowCharacters.js";
+import {
+  loadPasSnowSessionJson,
+  savePasSnowSessionJson,
+} from "./pasSnowSession.js";
+import {
   createPasSnowDevNote,
   listPasSnowDevNotes,
   updatePasSnowDevNote,
 } from "./pasSnowNotes.js";
-import {
-  loadPasSnowCharactersJson,
-  savePasSnowCharactersJson,
-} from "./pasSnowCharacters.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
@@ -66,6 +70,7 @@ function json(
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers":
       "Content-Type, Authorization, X-FC-Token",
@@ -568,7 +573,13 @@ const server = http.createServer((req, res) => {
           json(res, gate.status, { error: gate.error });
           return;
         }
-        const body = await readJson(req);
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
         const raw = body.charactersJson ?? body.state;
         const jsonText =
           typeof raw === "string" ? raw : JSON.stringify(raw ?? null);
@@ -583,6 +594,50 @@ const server = http.createServer((req, res) => {
           return;
         }
         const saved = savePasSnowCharactersJson(jsonText);
+        json(res, 200, saved);
+        return;
+      }
+
+      // Pas Snów — sesja / sceny / pionki (makieta)
+      if (pathname === "/api/pas-snow/session" && req.method === "GET") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        json(res, 200, {
+          sessionJson: loadPasSnowSessionJson(),
+        });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/session" && req.method === "PUT") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
+        const raw = body.sessionJson ?? body.state ?? body.session;
+        const jsonText =
+          typeof raw === "string" ? raw : JSON.stringify(raw ?? null);
+        if (!jsonText || jsonText === "null") {
+          json(res, 400, { error: "brak danych sesji" });
+          return;
+        }
+        try {
+          JSON.parse(jsonText);
+        } catch {
+          json(res, 400, { error: "zły JSON sesji" });
+          return;
+        }
+        const saved = savePasSnowSessionJson(jsonText);
         json(res, 200, saved);
         return;
       }

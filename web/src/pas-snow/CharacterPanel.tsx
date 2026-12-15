@@ -456,16 +456,32 @@ export function CharacterPanel({ hidden }: Props) {
   }
 
   async function pushToServer() {
-    setSyncMsg('')
+    setSyncMsg('Zapisuję…')
     try {
       const res = await fetch('/api/pas-snow/characters', {
         method: 'PUT',
         headers: authHeaders(),
         body: JSON.stringify({ charactersJson: JSON.stringify(state) }),
       })
-      const data = (await res.json()) as { error?: string }
+      const raw = await res.text()
+      let data: { error?: string; ok?: boolean } = {}
+      try {
+        data = raw ? (JSON.parse(raw) as typeof data) : {}
+      } catch {
+        setSyncMsg(
+          res.ok
+            ? 'serwer zwrócił nie-JSON'
+            : `błąd serwera (HTTP ${res.status})`,
+        )
+        return
+      }
       if (!res.ok) {
-        setSyncMsg(data.error || 'Nie udało się zapisać na serwer')
+        setSyncMsg(
+          data.error ||
+            (res.status === 401
+              ? 'nie zalogowany — zaloguj się jako LuKo'
+              : `Nie udało się zapisać (${res.status})`),
+        )
         return
       }
       setSyncMsg('Zapisano karty na serwerze — gracze je zobaczą.')
