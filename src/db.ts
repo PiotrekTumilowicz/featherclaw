@@ -52,12 +52,15 @@ if (!userCols.some((c) => c.name === "is_gm")) {
 }
 
 /**
- * Konrad = Mistrz Gry Pas Snów.
+ * Konrad / LuKo = Mistrz Gry Pas Snów.
  * Admin też ma MG (Piotr aktualizuje grę i może testować stół).
  */
 db.prepare(
   "UPDATE users SET is_gm = 1 WHERE name = ? COLLATE NOCASE",
 ).run("konrad");
+db.prepare(
+  "UPDATE users SET is_gm = 1 WHERE name = ? COLLATE NOCASE",
+).run("luko");
 db.prepare(
   "UPDATE users SET is_gm = 1 WHERE is_admin = 1 OR name = ? COLLATE NOCASE",
 ).run("admin");

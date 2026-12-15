@@ -163,7 +163,7 @@ export function AccountMenu({
               Widok gracza
               {account
                 ? ''
-                : ' · zaloguj się jako Konrad, żeby prowadzić'}
+                : ' · zaloguj się jako LuKo, żeby prowadzić'}
             </p>
           )}
 
@@ -216,7 +216,7 @@ export function AccountMenu({
                 Załóż konto
               </button>
               <small className="ps-account-hint">
-                To samo konto co BezaSpace. Nick Konrad = mistrz gry.
+                To samo konto co BezaSpace. Nick LuKo lub Konrad = mistrz gry.
               </small>
             </div>
           )}

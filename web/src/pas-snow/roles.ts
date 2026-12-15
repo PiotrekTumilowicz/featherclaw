@@ -1,6 +1,6 @@
 /** Role Pas Snów — MG ma Konrad (+ admin). */
 
-export const PAS_SNOW_GM_NICKS = ['konrad', 'admin'] as const
+export const PAS_SNOW_GM_NICKS = ['konrad', 'luko', 'admin'] as const
 
 export function nickIsGm(name: string | null | undefined): boolean {
   if (!name) return false

@@ -26,7 +26,8 @@ function isGmUser(u: DbUser): boolean {
     u.is_gm === 1 ||
     u.is_admin === 1 ||
     nick === "admin" ||
-    nick === "konrad"
+    nick === "konrad" ||
+    nick === "luko"
   );
 }
 
@@ -64,8 +65,9 @@ export function registerUser(
   const hash = hashPassword(password, salt);
   const createdAt = new Date().toISOString();
 
+  const nick = name.toLowerCase();
   const isGm =
-    name.toLowerCase() === "konrad" || name.toLowerCase() === "admin" ? 1 : 0;
+    nick === "konrad" || nick === "luko" || nick === "admin" ? 1 : 0;
   db.prepare(
     `INSERT INTO users (id, name, password_hash, password_salt, created_at, is_gm)
      VALUES (?, ?, ?, ?, ?, ?)`,
