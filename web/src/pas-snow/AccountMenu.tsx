@@ -41,6 +41,13 @@ export function AccountMenu({
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
   const [authBusy, setAuthBusy] = useState(false)
+  const [pwOpen, setPwOpen] = useState(false)
+  const [pwCurrent, setPwCurrent] = useState('')
+  const [pwNew, setPwNew] = useState('')
+  const [pwConfirm, setPwConfirm] = useState('')
+  const [pwError, setPwError] = useState<string | null>(null)
+  const [pwNotice, setPwNotice] = useState<string | null>(null)
+  const [pwBusy, setPwBusy] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
 
   const paletteLabel =
@@ -123,6 +130,46 @@ export function AccountMenu({
     setOpen(false)
   }
 
+  async function changePassword() {
+    setPwBusy(true)
+    setPwError(null)
+    setPwNotice(null)
+    if (!pwCurrent || !pwNew) {
+      setPwError('podaj obecne i nowe hasło')
+      setPwBusy(false)
+      return
+    }
+    if (pwNew !== pwConfirm) {
+      setPwError('potwierdzenie nie pasuje')
+      setPwBusy(false)
+      return
+    }
+    try {
+      const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          currentPassword: pwCurrent,
+          newPassword: pwNew,
+          confirmPassword: pwConfirm,
+        }),
+      })
+      const data = (await res.json()) as { error?: string }
+      if (!res.ok) {
+        setPwError(data.error || 'nie udało się zmienić hasła')
+        return
+      }
+      setPwCurrent('')
+      setPwNew('')
+      setPwConfirm('')
+      setPwNotice('Hasło zmienione.')
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'błąd sieci')
+    } finally {
+      setPwBusy(false)
+    }
+  }
+
   return (
     <div className="ps-account-menu" ref={menuRef}>
       <button
@@ -176,9 +223,62 @@ export function AccountMenu({
           </p>
 
           {account ? (
-            <button type="button" role="menuitem" onClick={() => void doLogout()}>
-              Wyloguj
-            </button>
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setPwOpen((o) => !o)
+                  setPwError(null)
+                  setPwNotice(null)
+                }}
+              >
+                Zmień hasło {pwOpen ? '▲' : '▼'}
+              </button>
+              {pwOpen ? (
+                <div className="ps-auth-form">
+                  <label>
+                    Obecne hasło
+                    <input
+                      type="password"
+                      value={pwCurrent}
+                      autoComplete="current-password"
+                      onChange={(e) => setPwCurrent(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Nowe hasło
+                    <input
+                      type="password"
+                      value={pwNew}
+                      autoComplete="new-password"
+                      onChange={(e) => setPwNew(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Potwierdź
+                    <input
+                      type="password"
+                      value={pwConfirm}
+                      autoComplete="new-password"
+                      onChange={(e) => setPwConfirm(e.target.value)}
+                    />
+                  </label>
+                  {pwError ? <p className="ps-auth-error">{pwError}</p> : null}
+                  {pwNotice ? <p className="ps-feedback-msg">{pwNotice}</p> : null}
+                  <button
+                    type="button"
+                    disabled={pwBusy}
+                    onClick={() => void changePassword()}
+                  >
+                    Zapisz hasło
+                  </button>
+                </div>
+              ) : null}
+              <button type="button" role="menuitem" onClick={() => void doLogout()}>
+                Wyloguj
+              </button>
+            </>
           ) : (
             <div className="ps-auth-form">
               <label>
