@@ -1,5 +1,6 @@
 /**
- * Seed bestiariusza, klas i bohaterów sesji (Gustaw / Imogen).
+ * Seed ras (szablon bestiariusza), klas i bohaterów sesji (Gustaw / Imogen).
+ * Rasa ≠ zawsze człowiek — elf, krasnolud, bestie itd.
  */
 import type { BestiaryTemplate, ClassModifier, Hero } from './types'
 
@@ -10,9 +11,23 @@ export const DEFAULT_TEMPLATES: BestiaryTemplate[] = [
   {
     id: 'human',
     name: 'Człowiek',
-    description: 'Uniwersalny szablon startowy (~100 pkt).',
+    description: 'Rasa startowa (~100 pkt na atrybut).',
     attributes: { sila: 100, zrecznosc: 100, inteligencja: 100, charyzma: 100 },
     skills: {},
+  },
+  {
+    id: 'elf',
+    name: 'Elf',
+    description: 'Zręczny i spostrzegawczy, mniej krzepki.',
+    attributes: { sila: 85, zrecznosc: 120, inteligencja: 110, charyzma: 105 },
+    skills: { spostrzegawczosc: 1, 'broń dystansowa': 1 },
+  },
+  {
+    id: 'krasnolud',
+    name: 'Krasnolud',
+    description: 'Twardy i silny, mniej zwinny.',
+    attributes: { sila: 120, zrecznosc: 80, inteligencja: 95, charyzma: 90 },
+    skills: { 'krótkie ostrza': 1 },
   },
   {
     id: 'wampir',

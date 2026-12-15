@@ -629,6 +629,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }
 
   const orderedDock = dockOrder
+    .filter((id) => id !== 'map')
     .map((id) => GM_DOCK.find((d) => d.id === id))
     .filter((d): d is (typeof GM_DOCK)[number] => Boolean(d))
 
@@ -1653,7 +1654,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             {gmPanel === 'map' ? (
               <GmWorkspace
                 title={GM_WORKSPACE_TITLES.map}
-                onClose={() => setGmPanel(null)}
+                onClose={() => setGmPanel('scenes')}
                 variant="map"
               >
               <div className="ps-map-editor" aria-label="Edytor mapy">
@@ -1663,8 +1664,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     <button
                       type="button"
                       className="ps-map-assets-close"
-                      aria-label="Zamknij edytor"
-                      onClick={() => setGmPanel(null)}
+                      aria-label="Wróć do sceny"
+                      onClick={() => setGmPanel('scenes')}
                     >
                       ✕
                     </button>
@@ -1891,6 +1892,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     <div className="scene-actions">
                       <button type="button" onClick={addScene}>
                         Dodaj scenę
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMapLayer(layerForTool(tool))
+                          setGmPanel('map')
+                        }}
+                      >
+                        Edytuj mapę
                       </button>
                       <button
                         type="button"

@@ -1,5 +1,5 @@
 /**
- * GM: karty Gustaw / Imogen + NPC / potwory + klasy / szablony.
+ * GM: karty Gustaw / Imogen + NPC / potwory + rasy + klasy.
  * Zapis lokalny + sync na serwer (żeby czwartek nie ginął w przeglądarce).
  */
 import { useEffect, useState, type FormEvent } from 'react'
@@ -448,7 +448,7 @@ export function CharacterPanel({ hidden }: Props) {
   function startEditTemplate(t: BestiaryTemplate) {
     setEditingTemplateId(t.id)
     setTemplateDraft(templateToDraft(t))
-    setSyncMsg(`Edycja szablonu „${t.name}”.`)
+    setSyncMsg(`Edycja rasy „${t.name}”.`)
   }
 
   function cancelTemplateEdit() {
@@ -471,12 +471,12 @@ export function CharacterPanel({ hidden }: Props) {
           t.id === editingTemplateId ? next : t,
         ),
       }))
-      setSyncMsg(`Zaktualizowano szablon „${name}”. Zapisz na serwer.`)
+      setSyncMsg(`Zaktualizowano rasę „${name}”. Zapisz na serwer.`)
       cancelTemplateEdit()
       return
     }
 
-    const id = uniqueId(slugifyId(name, 'szablon'), (cand) =>
+    const id = uniqueId(slugifyId(name, 'rasa'), (cand) =>
       state.templates.some((t) => t.id === cand),
     )
     setState((s) => ({
@@ -484,14 +484,14 @@ export function CharacterPanel({ hidden }: Props) {
       templates: [...s.templates, draftToTemplate(id, templateDraft)],
     }))
     setTemplateDraft(EMPTY_TEMPLATE_DRAFT)
-    setSyncMsg(`Dodano szablon „${name}”. Zapisz na serwer.`)
+    setSyncMsg(`Dodano rasę „${name}”. Zapisz na serwer.`)
   }
 
   function duplicateTemplate(templateId: string) {
     const src = state.templates.find((t) => t.id === templateId)
     if (!src) return
     const id = uniqueId(
-      slugifyId(src.name, 'szablon') + '-kopia',
+      slugifyId(src.name, 'rasa') + '-kopia',
       (cand) => state.templates.some((t) => t.id === cand),
     )
     const copy: BestiaryTemplate = {
@@ -502,13 +502,13 @@ export function CharacterPanel({ hidden }: Props) {
     setState((s) => ({ ...s, templates: [...s.templates, copy] }))
     setEditingTemplateId(id)
     setTemplateDraft(templateToDraft(copy))
-    setSyncMsg(`Zduplikowano szablon „${src.name}”. Zapisz na serwer.`)
+    setSyncMsg(`Zduplikowano rasę „${src.name}”. Zapisz na serwer.`)
   }
 
   function removeTemplate(templateId: string) {
     const inUse = state.heroes.some((h) => h.templateId === templateId)
     if (inUse) {
-      setSyncMsg('Szablon jest używany na karcie — zmień szablon na kartach.')
+      setSyncMsg('Rasa jest używana na karcie — zmień rasę na kartach.')
       return
     }
     if (editingTemplateId === templateId) cancelTemplateEdit()
@@ -516,7 +516,7 @@ export function CharacterPanel({ hidden }: Props) {
       ...s,
       templates: s.templates.filter((t) => t.id !== templateId),
     }))
-    setSyncMsg('Usunięto szablon. Zapisz na serwer.')
+    setSyncMsg('Usunięto rasę. Zapisz na serwer.')
   }
 
   function duplicateHero() {
@@ -593,8 +593,8 @@ export function CharacterPanel({ hidden }: Props) {
     <div className="panel character-panel ps-character-panel">
       <h2>Karty postaci (GM)</h2>
       <p className="hint">
-        Edytuj / duplikuj karty, klasy i szablony lokalnie, potem „Zapisz na
-        serwer”.
+        Rasa (nie tylko człowiek) + klasy + karty. Umiejętności lecą na serwer
+        od razu; resztę zapisz przyciskiem poniżej.
       </p>
 
       <div className="ps-char-toolbar">
@@ -677,7 +677,7 @@ export function CharacterPanel({ hidden }: Props) {
             </select>
           </label>
           <label>
-            Szablon (bestiariusz)
+            Rasa
             <select
               value={selected.templateId}
               onChange={(e) => patchSelected({ templateId: e.target.value })}
@@ -900,11 +900,173 @@ export function CharacterPanel({ hidden }: Props) {
         </div>
       ) : null}
 
+      <section className="ps-template-manage note-form">
+        <h3>Rasy</h3>
+        <p className="hint">
+          Nie każdy jest człowiekiem — dodaj elfa, krasnoluda, bestię… Rasa =
+          bazowe atrybuty i umiejętności.
+        </p>
+        <ul className="ps-entity-list">
+          {state.templates.map((t) => (
+            <li key={t.id} className="ps-class-row">
+              <span>
+                <strong>{t.name}</strong>
+                <small className="ps-class-mods">
+                  {' '}
+                  · S{t.attributes.sila} Zr{t.attributes.zrecznosc} Int
+                  {t.attributes.inteligencja} Cha{t.attributes.charyzma}
+                </small>
+              </span>
+              <div className="ps-row-actions">
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => startEditTemplate(t)}
+                >
+                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => duplicateTemplate(t.id)}
+                >
+                  Kopia
+                </button>
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => removeTemplate(t.id)}
+                >
+                  Usuń
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <form onSubmit={saveTemplate}>
+          <h4>{editingTemplateId ? 'Edytuj rasę' : 'Dodaj rasę'}</h4>
+          <label>
+            Nazwa
+            <input
+              required
+              value={templateDraft.name}
+              maxLength={40}
+              placeholder="np. Elf, Krasnolud, Goblin…"
+              onChange={(e) =>
+                setTemplateDraft((d) => ({ ...d, name: e.target.value }))
+              }
+            />
+          </label>
+          <label className="ps-form-span">
+            Opis
+            <input
+              value={templateDraft.description}
+              maxLength={120}
+              onChange={(e) =>
+                setTemplateDraft((d) => ({
+                  ...d,
+                  description: e.target.value,
+                }))
+              }
+            />
+          </label>
+          <fieldset className="ps-char-attrs">
+            <legend>Atrybuty bazowe rasy</legend>
+            {ATTR_LABELS.map(({ key, label }) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  value={templateDraft[key]}
+                  onChange={(e) =>
+                    setTemplateDraft((d) => ({
+                      ...d,
+                      [key]: Number(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </label>
+            ))}
+          </fieldset>
+          <div className="ps-char-skills">
+            <h4>Umiejętności rasy</h4>
+            {templateDraft.skills.length === 0 ? (
+              <p className="ps-muted-note">Brak — dodaj poniżej.</p>
+            ) : (
+              <ul className="ps-skill-list">
+                {templateDraft.skills.map((row) => (
+                  <li key={row.name} className="ps-skill-row">
+                    <strong>{row.name}</strong>
+                    <span>
+                      {SKILL_LABELS[
+                        (row.value <= 0
+                          ? 0
+                          : row.value >= 4
+                            ? 4
+                            : row.value) as SkillRank
+                      ]}{' '}
+                      ({row.value})
+                    </span>
+                    <button
+                      type="button"
+                      className="ps-class-remove"
+                      onClick={() => removeDraftSkill('template', row.name)}
+                    >
+                      Usuń
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="ps-char-skill-form">
+              <label>
+                Nowa umiejętność
+                <input
+                  value={templateSkillName}
+                  onChange={(e) => setTemplateSkillName(e.target.value)}
+                  placeholder="np. ugryzienie…"
+                  maxLength={40}
+                />
+              </label>
+              <label>
+                Ranga
+                <select
+                  value={templateSkillRank}
+                  onChange={(e) =>
+                    setTemplateSkillRank(Number(e.target.value) as SkillRank)
+                  }
+                >
+                  {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
+                    <option key={r} value={r}>
+                      {SKILL_LABELS[r]} ({r})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={addTemplateDraftSkill}>
+                Dodaj umiejętność
+              </button>
+            </div>
+          </div>
+          <div className="ps-form-actions">
+            <button type="submit">
+              {editingTemplateId ? 'Zapisz rasę' : 'Dodaj rasę'}
+            </button>
+            {editingTemplateId ? (
+              <button type="button" onClick={cancelTemplateEdit}>
+                Anuluj
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </section>
+
       <form className="ps-class-create note-form" onSubmit={saveClass}>
         <h3>{editingClassId ? 'Edytuj klasę' : 'Dodaj klasę'}</h3>
         <p className="hint">
-          Klasa = modyfikatory (można mieć kilka naraz). Zmiany lokalne — potem
-          Zapisz na serwer.
+          Klasa = zawód / archetyp (wojownik, złodziej…) — osobno od rasy.
+          Można mieć kilka naraz. Potem Zapisz na serwer.
         </p>
         <label>
           Nazwa
@@ -1008,163 +1170,6 @@ export function CharacterPanel({ hidden }: Props) {
         </div>
       </form>
 
-      <section className="ps-template-manage note-form">
-        <h3>Szablony (bestiariusz)</h3>
-        <ul className="ps-entity-list">
-          {state.templates.map((t) => (
-            <li key={t.id} className="ps-class-row">
-              <span>
-                <strong>{t.name}</strong>
-                <small className="ps-class-mods">
-                  {' '}
-                  · S{t.attributes.sila} Zr{t.attributes.zrecznosc} Int
-                  {t.attributes.inteligencja} Cha{t.attributes.charyzma}
-                </small>
-              </span>
-              <div className="ps-row-actions">
-                <button
-                  type="button"
-                  className="ps-class-remove"
-                  onClick={() => startEditTemplate(t)}
-                >
-                  Edytuj
-                </button>
-                <button
-                  type="button"
-                  className="ps-class-remove"
-                  onClick={() => duplicateTemplate(t.id)}
-                >
-                  Kopia
-                </button>
-                <button
-                  type="button"
-                  className="ps-class-remove"
-                  onClick={() => removeTemplate(t.id)}
-                >
-                  Usuń
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <form onSubmit={saveTemplate}>
-          <h4>{editingTemplateId ? 'Edytuj szablon' : 'Dodaj szablon'}</h4>
-          <label>
-            Nazwa
-            <input
-              required
-              value={templateDraft.name}
-              maxLength={40}
-              onChange={(e) =>
-                setTemplateDraft((d) => ({ ...d, name: e.target.value }))
-              }
-            />
-          </label>
-          <label className="ps-form-span">
-            Opis
-            <input
-              value={templateDraft.description}
-              maxLength={120}
-              onChange={(e) =>
-                setTemplateDraft((d) => ({
-                  ...d,
-                  description: e.target.value,
-                }))
-              }
-            />
-          </label>
-          <fieldset className="ps-char-attrs">
-            <legend>Atrybuty bazowe</legend>
-            {ATTR_LABELS.map(({ key, label }) => (
-              <label key={key}>
-                {label}
-                <input
-                  type="number"
-                  value={templateDraft[key]}
-                  onChange={(e) =>
-                    setTemplateDraft((d) => ({
-                      ...d,
-                      [key]: Number(e.target.value) || 0,
-                    }))
-                  }
-                />
-              </label>
-            ))}
-          </fieldset>
-          <div className="ps-char-skills">
-            <h4>Umiejętności szablonu</h4>
-            {templateDraft.skills.length === 0 ? (
-              <p className="ps-muted-note">Brak — dodaj poniżej.</p>
-            ) : (
-              <ul className="ps-skill-list">
-                {templateDraft.skills.map((row) => (
-                  <li key={row.name} className="ps-skill-row">
-                    <strong>{row.name}</strong>
-                    <span>
-                      {SKILL_LABELS[
-                        (row.value <= 0
-                          ? 0
-                          : row.value >= 4
-                            ? 4
-                            : row.value) as SkillRank
-                      ]}{' '}
-                      ({row.value})
-                    </span>
-                    <button
-                      type="button"
-                      className="ps-class-remove"
-                      onClick={() => removeDraftSkill('template', row.name)}
-                    >
-                      Usuń
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="ps-char-skill-form">
-              <label>
-                Nowa umiejętność
-                <input
-                  value={templateSkillName}
-                  onChange={(e) => setTemplateSkillName(e.target.value)}
-                  placeholder="np. ugryzienie…"
-                  maxLength={40}
-                />
-              </label>
-              <label>
-                Ranga
-                <select
-                  value={templateSkillRank}
-                  onChange={(e) =>
-                    setTemplateSkillRank(Number(e.target.value) as SkillRank)
-                  }
-                >
-                  {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
-                    <option key={r} value={r}>
-                      {SKILL_LABELS[r]} ({r})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="button" onClick={addTemplateDraftSkill}>
-                Dodaj umiejętność
-              </button>
-            </div>
-          </div>
-          <div className="ps-form-actions">
-            <button type="submit">
-              {editingTemplateId ? 'Zapisz szablon' : 'Dodaj szablon'}
-            </button>
-            {editingTemplateId ? (
-              <button type="button" onClick={cancelTemplateEdit}>
-                Anuluj
-              </button>
-            ) : null}
-          </div>
-        </form>
-      </section>
-
       <form className="ps-npc-create note-form" onSubmit={createNpc}>
         <h3>Dodaj NPC / potwora</h3>
         <label>
@@ -1194,7 +1199,7 @@ export function CharacterPanel({ hidden }: Props) {
           </select>
         </label>
         <label>
-          Szablon
+          Rasa
           <select
             value={npcDraft.templateId}
             onChange={(e) =>

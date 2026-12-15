@@ -24,10 +24,13 @@ export type GmPanelId =
  * Stół = prowadzenie (HUD). Reszta = prep (pełny workspace).
  * `table` nie otwiera workspace — wraca do stołu.
  */
+/**
+ * Mapa nie ma osobnego przycisku w docku — wchodzi się ze Sceny → „Edytuj mapę”.
+ * `map` zostaje jako GmPanelId (workspace edytora).
+ */
 export const GM_DOCK: { id: GmPanelId; label: string }[] = [
   { id: 'table', label: 'Stół' },
   { id: 'scenes', label: 'Sceny' },
-  { id: 'map', label: 'Mapa' },
   { id: 'rolls', label: 'Rzuty' },
   { id: 'heroes', label: 'Bohaterowie' },
   { id: 'edit', label: 'Edycja' },

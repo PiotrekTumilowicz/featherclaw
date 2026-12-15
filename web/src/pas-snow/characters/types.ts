@@ -25,11 +25,12 @@ export const SKILL_LABELS: Record<SkillRank, string> = {
 
 export type SkillMap = Record<string, SkillRank>
 
+/** Rasa / gatunek (Człowiek, Elf, Wilk…) — baza atrybutów, nie „zawsze człowiek”. */
 export type BestiaryTemplate = {
   id: string
   name: string
   description: string
-  /** Średnio ~100 pkt na atrybut w szablonie. */
+  /** Średnio ~100 pkt na atrybut u ras humanoidalnych. */
   attributes: Attributes
   skills: SkillMap
 }
