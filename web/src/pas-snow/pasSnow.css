@@ -2621,7 +2621,9 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .recipients,
-.ps-character-panel .ps-class-create {
+.ps-character-panel .ps-class-create,
+.ps-character-panel .ps-template-manage,
+.ps-character-panel .ps-npc-create {
   margin-top: 1rem;
   padding-top: 0.85rem;
   border-top: 1px solid var(--ps-line);
@@ -2632,6 +2634,7 @@ body.ps-panel-dragging * {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .ps-character-panel .ps-class-row label {
@@ -2646,6 +2649,12 @@ body.ps-panel-dragging * {
   text-transform: none;
 }
 
+.ps-character-panel .ps-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .ps-character-panel .ps-class-remove {
   flex: 0 0 auto;
   padding: 0.2rem 0.45rem !important;
@@ -2657,8 +2666,33 @@ body.ps-panel-dragging * {
 }
 
 .ps-character-panel .ps-class-remove:hover {
-  border-color: var(--ps-evil) !important;
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-fg) !important;
+}
+
+.ps-character-panel .ps-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0.5rem;
+}
+
+.ps-character-panel .ps-char-danger {
+  border-color: color-mix(in srgb, var(--ps-evil) 45%, var(--ps-line)) !important;
   color: var(--ps-evil) !important;
+}
+
+.ps-character-panel .ps-entity-list {
+  list-style: none;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ps-character-panel .ps-template-manage h4 {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 0.95rem;
 }
 
 .pas-snow-root .class-picks {

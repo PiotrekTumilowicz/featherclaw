@@ -1,5 +1,5 @@
 /**
- * GM: karty Gustaw / Imogen + NPC / potwory.
+ * GM: karty Gustaw / Imogen + NPC / potwory + klasy / szablony.
  * Zapis lokalny + sync na serwer (żeby czwartek nie ginął w przeglądarce).
  */
 import { useEffect, useState, type FormEvent } from 'react'
@@ -11,6 +11,7 @@ import {
   loadCharactersState,
   saveCharactersState,
   type Attributes,
+  type BestiaryTemplate,
   type CharactersState,
   type ClassModifier,
   type Hero,
@@ -28,6 +29,136 @@ const ATTR_LABELS: { key: keyof Attributes; label: string }[] = [
   { key: 'charyzma', label: 'Charyzma' },
 ]
 
+type ClassDraft = {
+  name: string
+  description: string
+  sila: number
+  zrecznosc: number
+  inteligencja: number
+  charyzma: number
+  skillName: string
+  skillBonus: number
+}
+
+type TemplateDraft = {
+  name: string
+  description: string
+  sila: number
+  zrecznosc: number
+  inteligencja: number
+  charyzma: number
+}
+
+const EMPTY_CLASS_DRAFT: ClassDraft = {
+  name: '',
+  description: '',
+  sila: 0,
+  zrecznosc: 0,
+  inteligencja: 0,
+  charyzma: 0,
+  skillName: '',
+  skillBonus: 1,
+}
+
+const EMPTY_TEMPLATE_DRAFT: TemplateDraft = {
+  name: '',
+  description: '',
+  sila: 100,
+  zrecznosc: 100,
+  inteligencja: 100,
+  charyzma: 100,
+}
+
+function slugifyId(name: string, fallback: string) {
+  const base = name
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return base || fallback
+}
+
+function uniqueId(
+  base: string,
+  taken: (id: string) => boolean,
+  reserved?: string,
+) {
+  let id = base
+  if ((reserved && id === reserved) || taken(id)) {
+    id = base + '-' + Date.now().toString(36)
+  }
+  return id
+}
+
+function classToDraft(c: ClassModifier): ClassDraft {
+  const skillEntries = Object.entries(c.skills)
+  const [skillName, skillBonus] = skillEntries[0] ?? ['', 1]
+  return {
+    name: c.name,
+    description: c.description,
+    sila: c.attributes.sila ?? 0,
+    zrecznosc: c.attributes.zrecznosc ?? 0,
+    inteligencja: c.attributes.inteligencja ?? 0,
+    charyzma: c.attributes.charyzma ?? 0,
+    skillName,
+    skillBonus: Number(skillBonus) || 0,
+  }
+}
+
+function draftToClass(id: string, draft: ClassDraft): ClassModifier {
+  const skills: Record<string, number> = {}
+  const skillKey = draft.skillName.trim().toLowerCase()
+  if (skillKey) skills[skillKey] = draft.skillBonus
+  const attributes: Partial<Attributes> = {}
+  for (const { key } of ATTR_LABELS) {
+    const n = Number(draft[key]) || 0
+    if (n !== 0) attributes[key] = n
+  }
+  return {
+    id,
+    name: draft.name.trim(),
+    description: draft.description.trim(),
+    attributes,
+    skills,
+  }
+}
+
+function templateToDraft(t: BestiaryTemplate): TemplateDraft {
+  return {
+    name: t.name,
+    description: t.description,
+    sila: t.attributes.sila,
+    zrecznosc: t.attributes.zrecznosc,
+    inteligencja: t.attributes.inteligencja,
+    charyzma: t.attributes.charyzma,
+  }
+}
+
+function draftToTemplate(id: string, draft: TemplateDraft): BestiaryTemplate {
+  return {
+    id,
+    name: draft.name.trim(),
+    description: draft.description.trim(),
+    attributes: {
+      sila: Number(draft.sila) || 0,
+      zrecznosc: Number(draft.zrecznosc) || 0,
+      inteligencja: Number(draft.inteligencja) || 0,
+      charyzma: Number(draft.charyzma) || 0,
+    },
+    skills: {},
+  }
+}
+
+function formatAttrMods(attrs: Partial<Attributes>) {
+  return ATTR_LABELS.map(({ key, label }) => {
+    const n = attrs[key]
+    if (!n) return null
+    return `${label} ${n > 0 ? '+' : ''}${n}`
+  }).filter(Boolean)
+}
+
 export function CharacterPanel({ hidden }: Props) {
   const [state, setState] = useState<CharactersState>(() =>
     typeof localStorage === 'undefined'
@@ -43,16 +174,13 @@ export function CharacterPanel({ hidden }: Props) {
     templateId: 'bandyta',
     role: 'npc' as 'npc' | 'monster',
   })
-  const [classDraft, setClassDraft] = useState({
-    name: '',
-    description: '',
-    sila: 0,
-    zrecznosc: 0,
-    inteligencja: 0,
-    charyzma: 0,
-    skillName: '',
-    skillBonus: 1,
-  })
+  const [classDraft, setClassDraft] = useState<ClassDraft>(EMPTY_CLASS_DRAFT)
+  const [editingClassId, setEditingClassId] = useState<string | null>(null)
+  const [templateDraft, setTemplateDraft] =
+    useState<TemplateDraft>(EMPTY_TEMPLATE_DRAFT)
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
+    null,
+  )
 
   useEffect(() => {
     saveCharactersState(state)
@@ -87,7 +215,7 @@ export function CharacterPanel({ hidden }: Props) {
   const stats = selected
     ? computeStats(selected, state.templates, state.classes)
     : null
-  const playableClasses = state.classes.filter((c) => c.id !== 'nowoprzybyly')
+  const playableClasses = state.classes.filter((c) => c.id !== NEWCOMER_CLASS_ID)
 
   function patchSelected(patch: Partial<Hero>) {
     if (!selected) return
@@ -121,58 +249,71 @@ export function CharacterPanel({ hidden }: Props) {
     setSkillName('')
   }
 
-  function slugifyClassId(name: string) {
-    const base = name
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-    return base || 'klasa'
+  function startEditClass(c: ClassModifier) {
+    if (c.id === NEWCOMER_CLASS_ID) return
+    setEditingClassId(c.id)
+    setClassDraft(classToDraft(c))
+    setSyncMsg(`Edycja klasy „${c.name}”.`)
   }
 
-  function createClass(e: FormEvent) {
+  function cancelClassEdit() {
+    setEditingClassId(null)
+    setClassDraft(EMPTY_CLASS_DRAFT)
+  }
+
+  function saveClass(e: FormEvent) {
     e.preventDefault()
     const name = classDraft.name.trim()
     if (!name) return
-    let id = slugifyClassId(name)
-    if (id === NEWCOMER_CLASS_ID || state.classes.some((c) => c.id === id)) {
-      id = id + '-' + Date.now().toString(36)
+
+    if (editingClassId) {
+      const next = draftToClass(editingClassId, classDraft)
+      setState((s) => ({
+        ...s,
+        classes: s.classes.map((c) =>
+          c.id === editingClassId ? next : c,
+        ),
+      }))
+      setSyncMsg(`Zaktualizowano klasę „${name}”. Zapisz na serwer.`)
+      cancelClassEdit()
+      return
     }
-    const skills: Record<string, number> = {}
-    const skillKey = classDraft.skillName.trim().toLowerCase()
-    if (skillKey) {
-      skills[skillKey] = classDraft.skillBonus
-    }
-    const attrs: Partial<Attributes> = {}
-    for (const key of ATTR_LABELS.map((a) => a.key)) {
-      const n = Number(classDraft[key]) || 0
-      if (n !== 0) attrs[key] = n
-    }
-    const next: ClassModifier = {
-      id,
-      name,
-      description: classDraft.description.trim(),
-      attributes: attrs,
-      skills,
-    }
-    setState((s) => ({ ...s, classes: [...s.classes, next] }))
-    setClassDraft({
-      name: '',
-      description: '',
-      sila: 0,
-      zrecznosc: 0,
-      inteligencja: 0,
-      charyzma: 0,
-      skillName: '',
-      skillBonus: 1,
-    })
+
+    const id = uniqueId(
+      slugifyId(name, 'klasa'),
+      (cand) => state.classes.some((c) => c.id === cand),
+      NEWCOMER_CLASS_ID,
+    )
+    setState((s) => ({
+      ...s,
+      classes: [...s.classes, draftToClass(id, classDraft)],
+    }))
+    setClassDraft(EMPTY_CLASS_DRAFT)
     setSyncMsg(`Dodano klasę „${name}”. Zapisz na serwer.`)
+  }
+
+  function duplicateClass(classId: string) {
+    const src = state.classes.find((c) => c.id === classId)
+    if (!src || src.id === NEWCOMER_CLASS_ID) return
+    const id = uniqueId(
+      slugifyId(src.name, 'klasa') + '-kopia',
+      (cand) => state.classes.some((c) => c.id === cand),
+      NEWCOMER_CLASS_ID,
+    )
+    const copy: ClassModifier = {
+      ...structuredClone(src),
+      id,
+      name: src.name + ' (kopia)',
+    }
+    setState((s) => ({ ...s, classes: [...s.classes, copy] }))
+    setEditingClassId(id)
+    setClassDraft(classToDraft(copy))
+    setSyncMsg(`Zduplikowano klasę „${src.name}”. Zapisz na serwer.`)
   }
 
   function removeClass(classId: string) {
     if (classId === NEWCOMER_CLASS_ID) return
+    if (editingClassId === classId) cancelClassEdit()
     setState((s) => ({
       ...s,
       classes: s.classes.filter((c) => c.id !== classId),
@@ -181,6 +322,113 @@ export function CharacterPanel({ hidden }: Props) {
         classIds: h.classIds.filter((id) => id !== classId),
       })),
     }))
+    setSyncMsg('Usunięto klasę. Zapisz na serwer.')
+  }
+
+  function startEditTemplate(t: BestiaryTemplate) {
+    setEditingTemplateId(t.id)
+    setTemplateDraft(templateToDraft(t))
+    setSyncMsg(`Edycja szablonu „${t.name}”.`)
+  }
+
+  function cancelTemplateEdit() {
+    setEditingTemplateId(null)
+    setTemplateDraft(EMPTY_TEMPLATE_DRAFT)
+  }
+
+  function saveTemplate(e: FormEvent) {
+    e.preventDefault()
+    const name = templateDraft.name.trim()
+    if (!name) return
+
+    if (editingTemplateId) {
+      const next = draftToTemplate(editingTemplateId, templateDraft)
+      setState((s) => ({
+        ...s,
+        templates: s.templates.map((t) =>
+          t.id === editingTemplateId ? { ...t, ...next, skills: t.skills } : t,
+        ),
+      }))
+      setSyncMsg(`Zaktualizowano szablon „${name}”. Zapisz na serwer.`)
+      cancelTemplateEdit()
+      return
+    }
+
+    const id = uniqueId(slugifyId(name, 'szablon'), (cand) =>
+      state.templates.some((t) => t.id === cand),
+    )
+    setState((s) => ({
+      ...s,
+      templates: [...s.templates, draftToTemplate(id, templateDraft)],
+    }))
+    setTemplateDraft(EMPTY_TEMPLATE_DRAFT)
+    setSyncMsg(`Dodano szablon „${name}”. Zapisz na serwer.`)
+  }
+
+  function duplicateTemplate(templateId: string) {
+    const src = state.templates.find((t) => t.id === templateId)
+    if (!src) return
+    const id = uniqueId(
+      slugifyId(src.name, 'szablon') + '-kopia',
+      (cand) => state.templates.some((t) => t.id === cand),
+    )
+    const copy: BestiaryTemplate = {
+      ...structuredClone(src),
+      id,
+      name: src.name + ' (kopia)',
+    }
+    setState((s) => ({ ...s, templates: [...s.templates, copy] }))
+    setEditingTemplateId(id)
+    setTemplateDraft(templateToDraft(copy))
+    setSyncMsg(`Zduplikowano szablon „${src.name}”. Zapisz na serwer.`)
+  }
+
+  function removeTemplate(templateId: string) {
+    const inUse = state.heroes.some((h) => h.templateId === templateId)
+    if (inUse) {
+      setSyncMsg('Szablon jest używany na karcie — zmień szablon na kartach.')
+      return
+    }
+    if (editingTemplateId === templateId) cancelTemplateEdit()
+    setState((s) => ({
+      ...s,
+      templates: s.templates.filter((t) => t.id !== templateId),
+    }))
+    setSyncMsg('Usunięto szablon. Zapisz na serwer.')
+  }
+
+  function duplicateHero() {
+    if (!selected) return
+    const id = 'hero-' + Date.now().toString(36)
+    const copy: Hero = {
+      ...structuredClone(selected),
+      id,
+      name: selected.name + ' (kopia)',
+      accountNick: undefined,
+      tokenKey: (selected.tokenKey || selected.name.slice(0, 1)).toUpperCase(),
+    }
+    setState((s) => ({ ...s, heroes: [...s.heroes, copy] }))
+    setSelectedId(id)
+    setSyncMsg(`Zduplikowano kartę „${selected.name}”. Zapisz na serwer.`)
+  }
+
+  function removeHero() {
+    if (!selected) return
+    if (selected.role === 'player' && state.heroes.filter((h) => h.role === 'player').length <= 1) {
+      setSyncMsg('Zostaw przynajmniej jedną kartę gracza.')
+      return
+    }
+    const id = selected.id
+    setState((s) => ({
+      ...s,
+      heroes: s.heroes.filter((h) => h.id !== id),
+    }))
+    setSelectedId((prev) => {
+      if (prev !== id) return prev
+      const rest = state.heroes.filter((h) => h.id !== id)
+      return rest[0]?.id ?? null
+    })
+    setSyncMsg('Usunięto kartę. Zapisz na serwer.')
   }
 
   function createNpc(e: FormEvent) {
@@ -204,6 +452,7 @@ export function CharacterPanel({ hidden }: Props) {
     setState((s) => ({ ...s, heroes: [...s.heroes, hero] }))
     setSelectedId(id)
     setNpcDraft((d) => ({ ...d, name: '' }))
+    setSyncMsg(`Dodano kartę „${name}”. Zapisz na serwer.`)
   }
 
   async function pushToServer() {
@@ -231,9 +480,8 @@ export function CharacterPanel({ hidden }: Props) {
     <div className="panel character-panel ps-character-panel">
       <h2>Karty postaci (GM)</h2>
       <p className="hint">
-        Gustaw = Piter, Imogen = Imogen. Uzupełnij atrybuty / HP / notatki, potem
-        „Zapisz na serwer”. NPC i potwory dodajesz poniżej — potem wrzuć pionek
-        w panelu Pionek.
+        Edytuj / duplikuj karty, klasy i szablony lokalnie, potem „Zapisz na
+        serwer”.
       </p>
 
       <div className="ps-char-toolbar">
@@ -252,6 +500,17 @@ export function CharacterPanel({ hidden }: Props) {
             ))}
           </select>
         </label>
+        <button type="button" onClick={duplicateHero} disabled={!selected}>
+          Duplikuj kartę
+        </button>
+        <button
+          type="button"
+          className="ps-char-danger"
+          onClick={removeHero}
+          disabled={!selected}
+        >
+          Usuń kartę
+        </button>
         <button type="button" onClick={() => void pushToServer()}>
           Zapisz na serwer
         </button>
@@ -319,16 +578,12 @@ export function CharacterPanel({ hidden }: Props) {
           </label>
 
           <fieldset className="class-picks">
-            <legend>Klasy</legend>
+            <legend>Klasy na karcie</legend>
             {playableClasses.length === 0 ? (
               <p className="ps-muted-note">Brak klas — dodaj poniżej.</p>
             ) : (
               playableClasses.map((c) => {
-                const mods = ATTR_LABELS.map(({ key, label }) => {
-                  const n = c.attributes[key]
-                  if (!n) return null
-                  return `${label} ${n > 0 ? '+' : ''}${n}`
-                }).filter(Boolean)
+                const mods = formatAttrMods(c.attributes)
                 return (
                   <div key={c.id} className="ps-class-row">
                     <label>
@@ -352,14 +607,29 @@ export function CharacterPanel({ hidden }: Props) {
                         ) : null}
                       </span>
                     </label>
-                    <button
-                      type="button"
-                      className="ps-class-remove"
-                      title="Usuń klasę z listy"
-                      onClick={() => removeClass(c.id)}
-                    >
-                      Usuń
-                    </button>
+                    <div className="ps-row-actions">
+                      <button
+                        type="button"
+                        className="ps-class-remove"
+                        onClick={() => startEditClass(c)}
+                      >
+                        Edytuj
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-class-remove"
+                        onClick={() => duplicateClass(c.id)}
+                      >
+                        Kopia
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-class-remove"
+                        onClick={() => removeClass(c.id)}
+                      >
+                        Usuń
+                      </button>
+                    </div>
                   </div>
                 )
               })
@@ -475,11 +745,11 @@ export function CharacterPanel({ hidden }: Props) {
         </div>
       ) : null}
 
-      <form className="ps-class-create note-form" onSubmit={createClass}>
-        <h3>Dodaj klasę</h3>
+      <form className="ps-class-create note-form" onSubmit={saveClass}>
+        <h3>{editingClassId ? 'Edytuj klasę' : 'Dodaj klasę'}</h3>
         <p className="hint">
-          Klasa = modyfikatory (można mieć kilka naraz). Po dodaniu zaznacz ją na
-          karcie postaci i zapisz na serwer.
+          Klasa = modyfikatory (można mieć kilka naraz). Zmiany lokalne — potem
+          Zapisz na serwer.
         </p>
         <label>
           Nazwa
@@ -549,8 +819,114 @@ export function CharacterPanel({ hidden }: Props) {
             />
           </label>
         </div>
-        <button type="submit">Dodaj klasę</button>
+        <div className="ps-form-actions">
+          <button type="submit">
+            {editingClassId ? 'Zapisz klasę' : 'Dodaj klasę'}
+          </button>
+          {editingClassId ? (
+            <button type="button" onClick={cancelClassEdit}>
+              Anuluj
+            </button>
+          ) : null}
+        </div>
       </form>
+
+      <section className="ps-template-manage note-form">
+        <h3>Szablony (bestiariusz)</h3>
+        <ul className="ps-entity-list">
+          {state.templates.map((t) => (
+            <li key={t.id} className="ps-class-row">
+              <span>
+                <strong>{t.name}</strong>
+                <small className="ps-class-mods">
+                  {' '}
+                  · S{t.attributes.sila} Zr{t.attributes.zrecznosc} Int
+                  {t.attributes.inteligencja} Cha{t.attributes.charyzma}
+                </small>
+              </span>
+              <div className="ps-row-actions">
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => startEditTemplate(t)}
+                >
+                  Edytuj
+                </button>
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => duplicateTemplate(t.id)}
+                >
+                  Kopia
+                </button>
+                <button
+                  type="button"
+                  className="ps-class-remove"
+                  onClick={() => removeTemplate(t.id)}
+                >
+                  Usuń
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <form onSubmit={saveTemplate}>
+          <h4>{editingTemplateId ? 'Edytuj szablon' : 'Dodaj szablon'}</h4>
+          <label>
+            Nazwa
+            <input
+              required
+              value={templateDraft.name}
+              maxLength={40}
+              onChange={(e) =>
+                setTemplateDraft((d) => ({ ...d, name: e.target.value }))
+              }
+            />
+          </label>
+          <label className="ps-form-span">
+            Opis
+            <input
+              value={templateDraft.description}
+              maxLength={120}
+              onChange={(e) =>
+                setTemplateDraft((d) => ({
+                  ...d,
+                  description: e.target.value,
+                }))
+              }
+            />
+          </label>
+          <fieldset className="ps-char-attrs">
+            <legend>Atrybuty bazowe</legend>
+            {ATTR_LABELS.map(({ key, label }) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="number"
+                  value={templateDraft[key]}
+                  onChange={(e) =>
+                    setTemplateDraft((d) => ({
+                      ...d,
+                      [key]: Number(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </label>
+            ))}
+          </fieldset>
+          <div className="ps-form-actions">
+            <button type="submit">
+              {editingTemplateId ? 'Zapisz szablon' : 'Dodaj szablon'}
+            </button>
+            {editingTemplateId ? (
+              <button type="button" onClick={cancelTemplateEdit}>
+                Anuluj
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </section>
 
       <form className="ps-npc-create note-form" onSubmit={createNpc}>
         <h3>Dodaj NPC / potwora</h3>
