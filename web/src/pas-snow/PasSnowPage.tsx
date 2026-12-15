@@ -55,6 +55,13 @@ import {
   type PanelRect,
   type TablePanelId,
 } from './panelLayout'
+import {
+  applyPasSnowPrefsLocally,
+  fetchUserUiPrefs,
+  normalizePanelLayout,
+  pushUserUiPrefs,
+  type UserUiPrefs,
+} from './uiPrefsApi'
 import { nickIsGm } from './roles'
 import {
   fetchMe,
@@ -269,6 +276,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [panelLayout, setPanelLayout] = useState(() => loadPanelLayout())
   const [mapScale, setMapScale] = useState(() => loadMapScale())
   const [panelFocus, setPanelFocus] = useState<TablePanelId>('map')
+  const uiPrefsRef = useRef<UserUiPrefs>({})
+  const uiPrefsHydrated = useRef(false)
+  const uiPrefsTimer = useRef<number | null>(null)
   const playerDeck = useMobileDeck('map')
   const gmTableDeck = useMobileDeck('map')
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
@@ -421,6 +431,32 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     saveMapScale(mapScale)
   }, [mapScale])
 
+  function schedulePushUiPrefs() {
+    if (!account || !uiPrefsHydrated.current) return
+    if (uiPrefsTimer.current != null) {
+      window.clearTimeout(uiPrefsTimer.current)
+    }
+    uiPrefsTimer.current = window.setTimeout(() => {
+      uiPrefsTimer.current = null
+      const pasSnow = {
+        panelLayout,
+        mapScale,
+        dockOrder: dockOrder.filter((id) => id !== 'map'),
+        panelsLocked,
+        crtOn,
+      }
+      applyPasSnowPrefsLocally(pasSnow)
+      const next: UserUiPrefs = { ...uiPrefsRef.current, pasSnow }
+      uiPrefsRef.current = next
+      void pushUserUiPrefs(next)
+    }, 700)
+  }
+
+  useEffect(() => {
+    schedulePushUiPrefs()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce snapshot
+  }, [panelLayout, mapScale, dockOrder, panelsLocked, crtOn, account])
+
   const canUseGm = Boolean(
     account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
   )
@@ -459,7 +495,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   // Po logowaniu z menu (albo zmianie konta) dociągnij karty i podepnij pionek.
   useEffect(() => {
-    if (!account?.name) return
+    if (!account?.name) {
+      uiPrefsHydrated.current = false
+      return
+    }
     let cancelled = false
     void (async () => {
       const parsed = await pullCharactersFromServer()
@@ -469,6 +508,54 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         setCharsTick((n) => n + 1)
       }
       bindHeroForNick(account.name)
+
+      uiPrefsHydrated.current = false
+      const prefs = await fetchUserUiPrefs()
+      if (cancelled) return
+      uiPrefsRef.current = prefs ?? {}
+      const ps = prefs?.pasSnow
+      if (ps) {
+        if (ps.panelLayout) {
+          setPanelLayout(normalizePanelLayout(ps.panelLayout))
+        }
+        if (
+          typeof ps.mapScale === 'number' &&
+          ps.mapScale >= 0.5 &&
+          ps.mapScale <= 2.5
+        ) {
+          setMapScale(ps.mapScale)
+        }
+        if (Array.isArray(ps.dockOrder) && ps.dockOrder.length) {
+          const known = new Set<string>(GM_DOCK.map((d) => d.id))
+          const next = ps.dockOrder.filter(
+            (id) => id !== 'map' && known.has(id),
+          )
+          for (const id of GM_DOCK.map((d) => d.id)) {
+            if (!next.includes(id)) next.push(id)
+          }
+          setDockOrder(next)
+        }
+        if (typeof ps.panelsLocked === 'boolean') {
+          setPanelsLocked(ps.panelsLocked)
+        }
+        if (typeof ps.crtOn === 'boolean') setCrtOn(ps.crtOn)
+        applyPasSnowPrefsLocally(ps)
+      } else {
+        // Pierwsze logowanie: wyślij lokalny układ jako startowy.
+        const pasSnow = {
+          panelLayout: loadPanelLayout(),
+          mapScale: loadMapScale(),
+          dockOrder: loadDockOrder(GM_DOCK.map((d) => d.id)).filter(
+            (id) => id !== 'map',
+          ),
+          panelsLocked: loadPanelsLocked(),
+          crtOn: loadCrtOn(),
+        }
+        const seed: UserUiPrefs = { pasSnow }
+        uiPrefsRef.current = seed
+        void pushUserUiPrefs(seed)
+      }
+      uiPrefsHydrated.current = true
     })()
     return () => {
       cancelled = true
@@ -640,6 +727,19 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setCrtOn(false)
     setPanelLayout(structuredClone(DEFAULT_PANEL_LAYOUT))
     setMapScale(1)
+    if (account) {
+      const pasSnow = {
+        panelLayout: structuredClone(DEFAULT_PANEL_LAYOUT),
+        mapScale: 1,
+        dockOrder: GM_DOCK.map((d) => d.id),
+        panelsLocked: false,
+        crtOn: false,
+      }
+      applyPasSnowPrefsLocally(pasSnow)
+      const next: UserUiPrefs = { ...uiPrefsRef.current, pasSnow }
+      uiPrefsRef.current = next
+      void pushUserUiPrefs(next)
+    }
   }
 
   function setPanelRect(id: TablePanelId, rect: PanelRect) {

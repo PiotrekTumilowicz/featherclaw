@@ -52,6 +52,10 @@ import {
   listPasSnowDevNotes,
   updatePasSnowDevNote,
 } from "./pasSnowNotes.js";
+import {
+  loadUserUiPrefsJson,
+  saveUserUiPrefsJson,
+} from "./userUiPrefs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "../public");
@@ -475,6 +479,57 @@ const server = http.createServer((req, res) => {
           return;
         }
         json(res, 200, { user: publicUser(user) });
+        return;
+      }
+
+      // Ustawienia UI użytkownika (układ okien Pas Snów, skala mapy…).
+      if (pathname === "/api/me/ui-prefs" && req.method === "GET") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const raw = loadUserUiPrefsJson(user.id);
+        let prefs: unknown = null;
+        if (raw) {
+          try {
+            prefs = JSON.parse(raw);
+          } catch {
+            prefs = null;
+          }
+        }
+        json(res, 200, { prefs });
+        return;
+      }
+
+      if (pathname === "/api/me/ui-prefs" && req.method === "PUT") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
+        const prefs = body.prefs ?? body;
+        let prefsJson: string;
+        try {
+          prefsJson = JSON.stringify(prefs);
+          JSON.parse(prefsJson);
+        } catch {
+          json(res, 400, { error: "zły JSON prefs" });
+          return;
+        }
+        if (prefsJson.length > 200_000) {
+          json(res, 400, { error: "prefs za duże" });
+          return;
+        }
+        const saved = saveUserUiPrefsJson(user.id, prefsJson);
+        json(res, 200, { ok: true, updatedAt: saved.updatedAt });
         return;
       }
 
