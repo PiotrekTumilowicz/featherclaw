@@ -3,6 +3,7 @@
 export const CRT_KEY = 'pas-snow-crt'
 export const DOCK_ORDER_KEY = 'pas-snow-dock-order-v1'
 export const DOCK_REARRANGE_KEY = 'pas-snow-dock-rearrange'
+export const PANELS_LOCKED_KEY = 'pas-snow-panels-locked'
 
 export function loadCrtOn(): boolean {
   try {
@@ -40,6 +41,22 @@ export function saveDockRearrange(on: boolean) {
   }
 }
 
+export function loadPanelsLocked(): boolean {
+  try {
+    return localStorage.getItem(PANELS_LOCKED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function savePanelsLocked(on: boolean) {
+  try {
+    localStorage.setItem(PANELS_LOCKED_KEY, on ? '1' : '0')
+  } catch {
+    /* ignore */
+  }
+}
+
 export function loadDockOrder(defaultIds: string[]): string[] {
   try {
     const raw = localStorage.getItem(DOCK_ORDER_KEY)
@@ -69,6 +86,9 @@ export function resetLayoutPrefs() {
   try {
     localStorage.removeItem(DOCK_ORDER_KEY)
     localStorage.removeItem(DOCK_REARRANGE_KEY)
+    localStorage.removeItem(PANELS_LOCKED_KEY)
+    localStorage.removeItem('pas-snow-panel-layout-v1')
+    localStorage.removeItem('pas-snow-map-scale-v1')
   } catch {
     /* ignore */
   }

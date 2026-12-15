@@ -26,8 +26,8 @@ type Props = {
   canUseGm: boolean
   crtOn: boolean
   onCrt: (on: boolean) => void
-  dockRearrange: boolean
-  onDockRearrange: (on: boolean) => void
+  panelsLocked: boolean
+  onPanelsLocked: (on: boolean) => void
   onResetLayout: () => void
 }
 
@@ -42,8 +42,8 @@ export function AccountMenu({
   canUseGm,
   crtOn,
   onCrt,
-  dockRearrange,
-  onDockRearrange,
+  panelsLocked,
+  onPanelsLocked,
   onResetLayout,
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -345,10 +345,10 @@ export function AccountMenu({
               <label className="ps-option-check">
                 <input
                   type="checkbox"
-                  checked={dockRearrange}
-                  onChange={(e) => onDockRearrange(e.target.checked)}
+                  checked={panelsLocked}
+                  onChange={(e) => onPanelsLocked(e.target.checked)}
                 />{' '}
-                Przesuwaj menu (dock)
+                Zablokuj panele
               </label>
             ) : null}
             <button

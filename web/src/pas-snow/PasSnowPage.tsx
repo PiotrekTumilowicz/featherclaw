@@ -25,15 +25,28 @@ import {
   type DevNote,
   type NoteKind,
 } from './devNotes'
+import { FloatingPanel } from './FloatingPanel'
 import {
   loadCrtOn,
   loadDockOrder,
   loadDockRearrange,
+  loadPanelsLocked,
   resetLayoutPrefs,
   saveCrtOn,
   saveDockOrder,
   saveDockRearrange,
+  savePanelsLocked,
 } from './layoutPrefs'
+import {
+  DEFAULT_PANEL_LAYOUT,
+  loadMapScale,
+  loadPanelLayout,
+  resetPanelLayoutStorage,
+  saveMapScale,
+  savePanelLayout,
+  type PanelRect,
+  type TablePanelId,
+} from './panelLayout'
 import { nickIsGm } from './roles'
 import {
   fetchMe,
@@ -225,10 +238,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [devNotesBusy, setDevNotesBusy] = useState(false)
   const [crtOn, setCrtOn] = useState(() => loadCrtOn())
   const [dockRearrange, setDockRearrange] = useState(() => loadDockRearrange())
+  const [panelsLocked, setPanelsLocked] = useState(() => loadPanelsLocked())
   const [dockOrder, setDockOrder] = useState<string[]>(() =>
     loadDockOrder(GM_DOCK.map((d) => d.id)),
   )
   const dockDragId = useRef<string | null>(null)
+  const [panelLayout, setPanelLayout] = useState(() => loadPanelLayout())
+  const [mapScale, setMapScale] = useState(() => loadMapScale())
+  const [panelFocus, setPanelFocus] = useState<TablePanelId>('map')
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
   const [editingScene, setEditingScene] = useState(0)
   const [liveScene, setLiveScene] = useState(0)
@@ -351,8 +368,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }, [dockRearrange])
 
   useEffect(() => {
+    savePanelsLocked(panelsLocked)
+  }, [panelsLocked])
+
+  useEffect(() => {
     saveDockOrder(dockOrder)
   }, [dockOrder])
+
+  useEffect(() => {
+    savePanelLayout(panelLayout)
+  }, [panelLayout])
+
+  useEffect(() => {
+    saveMapScale(mapScale)
+  }, [mapScale])
 
   const canUseGm = Boolean(
     account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
@@ -506,9 +535,21 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   function resetUiLayout() {
     resetLayoutPrefs()
+    resetPanelLayoutStorage()
     setDockOrder(GM_DOCK.map((d) => d.id))
     setDockRearrange(false)
+    setPanelsLocked(false)
     setCrtOn(false)
+    setPanelLayout(structuredClone(DEFAULT_PANEL_LAYOUT))
+    setMapScale(1)
+  }
+
+  function setPanelRect(id: TablePanelId, rect: PanelRect) {
+    setPanelLayout((prev) => ({ ...prev, [id]: rect }))
+  }
+
+  function panelZ(id: TablePanelId) {
+    return id === panelFocus ? 40 : 20
   }
 
   const orderedDock = dockOrder
@@ -1216,8 +1257,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           canUseGm={canUseGm}
           crtOn={crtOn}
           onCrt={setCrtOn}
-          dockRearrange={dockRearrange}
-          onDockRearrange={setDockRearrange}
+          panelsLocked={panelsLocked}
+          onPanelsLocked={setPanelsLocked}
           onResetLayout={resetUiLayout}
         />
       </div>
@@ -2070,19 +2111,69 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </div>
               </GmWorkspace>
             ) : onPlayTable ? (
-              <div className="ps-gm-table" aria-label="Stół prowadzenia">
-                <div className="ps-gm-table-map">
-                  <div className="ps-gm-table-meta">
-                    <span className="town">{scene.info.town}</span>
-                    <strong>{scene.info.sceneTitle}</strong>
-                  </div>
+              <div className="ps-float-stage" aria-label="Stół prowadzenia">
+                <FloatingPanel
+                  id="map"
+                  title={`${scene.info.town} · ${scene.info.sceneTitle}`}
+                  rect={panelLayout.map}
+                  zIndex={panelZ('map')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('map')}
+                  onChange={(rect) => setPanelRect('map', rect)}
+                  extraHeader={
+                    <div className="ps-float-scale" role="group" aria-label="Skala mapy">
+                      <button
+                        type="button"
+                        className="ps-float-scale-btn"
+                        disabled={mapScale <= 0.5}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setMapScale((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10))
+                        }}
+                      >
+                        −
+                      </button>
+                      <span>{Math.round(mapScale * 100)}%</span>
+                      <button
+                        type="button"
+                        className="ps-float-scale-btn"
+                        disabled={mapScale >= 2.5}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setMapScale((s) => Math.min(2.5, Math.round((s + 0.1) * 10) / 10))
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  }
+                >
                   {scene.info.description ? (
                     <p className="ps-gm-table-desc">{scene.info.description}</p>
                   ) : null}
-                  <div className="ps-board-host">
-                    <div className="board pixel-board">{boardCells}</div>
+                  <div className="ps-board-host ps-board-host--float">
+                    <div
+                      className="ps-board-scale"
+                      style={{
+                        transform: `scale(${mapScale})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      <div className="board pixel-board">{boardCells}</div>
+                    </div>
                   </div>
                   {legend ? <div className="legend">{legend}</div> : null}
+                </FloatingPanel>
+
+                <FloatingPanel
+                  id="tools"
+                  title="Narzędzia live"
+                  rect={panelLayout.tools}
+                  zIndex={panelZ('tools')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('tools')}
+                  onChange={(rect) => setPanelRect('tools', rect)}
+                >
                   <div className="ps-gm-live-tools" aria-label="Narzędzia live">
                     <div className="ps-live-group" role="group" aria-label="Mgła">
                       <span className="ps-hero-kicker">Mgła</span>
@@ -2160,11 +2251,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </button>
                     </div>
                   </div>
-                </div>
+                </FloatingPanel>
 
-                <aside className="ps-gm-table-rail" aria-label="Karty i rzuty">
+                <FloatingPanel
+                  id="tokens"
+                  title="Na planszy"
+                  rect={panelLayout.tokens}
+                  zIndex={panelZ('tokens')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('tokens')}
+                  onChange={(rect) => setPanelRect('tokens', rect)}
+                >
                   <div className="ps-table-tokens" role="tablist" aria-label="Na planszy">
-                    <span className="ps-hero-kicker">Na planszy</span>
                     <div className="ps-table-token-row">
                       {tableTokens.length ? (
                         tableTokens.map((key) => (
@@ -2191,19 +2289,28 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       )}
                     </div>
                   </div>
+                </FloatingPanel>
 
+                <FloatingPanel
+                  id="card"
+                  title={
+                    focusKind === 'player'
+                      ? 'Karta gracza'
+                      : focusKind === 'monster'
+                        ? 'Karta potwora'
+                        : focusKind === 'npc'
+                          ? 'NPC'
+                          : focusKind === 'object'
+                            ? 'Przedmiot'
+                            : 'Karta'
+                  }
+                  rect={panelLayout.card}
+                  zIndex={panelZ('card')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('card')}
+                  onChange={(rect) => setPanelRect('card', rect)}
+                >
                   <div className="ps-table-card">
-                    <span className="ps-hero-kicker">
-                      {focusKind === 'player'
-                        ? 'Karta gracza'
-                        : focusKind === 'monster'
-                          ? 'Karta potwora'
-                          : focusKind === 'npc'
-                            ? 'NPC'
-                            : focusKind === 'object'
-                              ? 'Przedmiot'
-                              : 'Karta'}
-                    </span>
                     {focus ? (
                       <>
                         <strong className="ps-hero-name">{names[focus]}</strong>
@@ -2254,11 +2361,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       <p className="ps-muted-note">Wybierz pionek na mapie.</p>
                     )}
                   </div>
+                </FloatingPanel>
 
+                <FloatingPanel
+                  id="roll"
+                  title={active ? 'Tura: ' + names[active] : 'Zleć rzut'}
+                  rect={panelLayout.roll}
+                  zIndex={panelZ('roll')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('roll')}
+                  onChange={(rect) => setPanelRect('roll', rect)}
+                >
                   <div className="ps-table-roll">
-                    <span className="ps-hero-kicker">
-                      {active ? 'Tura: ' + names[active] : 'Zleć rzut'}
-                    </span>
                     <h2>{request?.title ?? scene.info.rollTitle}</h2>
                     <p className="ps-muted-note">{recipeLabel(activeRecipe)}</p>
                     <fieldset className="recipients ps-table-recipients">
@@ -2312,7 +2426,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </p>
                     ) : null}
                   </div>
-                </aside>
+                </FloatingPanel>
               </div>
             ) : (
               <>
