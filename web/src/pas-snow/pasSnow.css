@@ -2696,11 +2696,6 @@ body.ps-panel-dragging * {
   color: var(--ps-evil) !important;
 }
 
-.ps-character-panel .ps-char-danger {
-  border-color: color-mix(in srgb, var(--ps-evil) 45%, var(--ps-line)) !important;
-  color: var(--ps-evil) !important;
-}
-
 .ps-character-panel .ps-entity-list {
   list-style: none;
   margin: 0 0 0.85rem;
