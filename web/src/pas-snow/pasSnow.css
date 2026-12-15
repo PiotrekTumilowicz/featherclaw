@@ -203,6 +203,34 @@
   gap: 0.45rem;
 }
 
+.ps-character-panel .ps-char-skills {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem 0 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--ps-line) 70%, transparent);
+}
+
+.ps-character-panel .ps-char-skills h3,
+.ps-character-panel .ps-char-skills h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.ps-character-panel .ps-skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ps-character-panel .ps-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
 .ps-character-panel .ps-char-skill-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 8rem auto;

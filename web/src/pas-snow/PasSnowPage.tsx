@@ -75,6 +75,7 @@ import {
   type GmPanelId,
 } from './GmDrawer'
 import {
+  SKILL_LABELS,
   computeStats,
   heroForAccount,
   loadCharactersState,
@@ -2668,19 +2669,38 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         {focusKind === 'player' ? (
                           <>
                             {focusHeroStats ? (
-                              <ul className="ps-table-stats">
-                                <li>Siła {focusHeroStats.attributes.sila}</li>
-                                <li>
-                                  Zręczność {focusHeroStats.attributes.zrecznosc}
-                                </li>
-                                <li>
-                                  Inteligencja{' '}
-                                  {focusHeroStats.attributes.inteligencja}
-                                </li>
-                                <li>
-                                  Charyzma {focusHeroStats.attributes.charyzma}
-                                </li>
-                              </ul>
+                              <>
+                                <ul className="ps-table-stats">
+                                  <li>Siła {focusHeroStats.attributes.sila}</li>
+                                  <li>
+                                    Zręczność{' '}
+                                    {focusHeroStats.attributes.zrecznosc}
+                                  </li>
+                                  <li>
+                                    Inteligencja{' '}
+                                    {focusHeroStats.attributes.inteligencja}
+                                  </li>
+                                  <li>
+                                    Charyzma {focusHeroStats.attributes.charyzma}
+                                  </li>
+                                </ul>
+                                <span className="ps-hero-kicker">
+                                  Umiejętności
+                                </span>
+                                <ul className="ps-table-inv">
+                                  {Object.keys(focusHeroStats.skills).length ? (
+                                    Object.entries(focusHeroStats.skills).map(
+                                      ([name, rank]) => (
+                                        <li key={name}>
+                                          {name}: {SKILL_LABELS[rank]} ({rank})
+                                        </li>
+                                      ),
+                                    )
+                                  ) : (
+                                    <li className="is-empty">Brak</li>
+                                  )}
+                                </ul>
+                              </>
                             ) : (
                               <p className="ps-muted-note">
                                 Brak sheetu w Bohaterowie (dopasowanie po imieniu).

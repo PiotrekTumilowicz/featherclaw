@@ -29,6 +29,8 @@ const ATTR_LABELS: { key: keyof Attributes; label: string }[] = [
   { key: 'charyzma', label: 'Charyzma' },
 ]
 
+type SkillDraftRow = { name: string; value: number }
+
 type ClassDraft = {
   name: string
   description: string
@@ -36,8 +38,7 @@ type ClassDraft = {
   zrecznosc: number
   inteligencja: number
   charyzma: number
-  skillName: string
-  skillBonus: number
+  skills: SkillDraftRow[]
 }
 
 type TemplateDraft = {
@@ -47,6 +48,7 @@ type TemplateDraft = {
   zrecznosc: number
   inteligencja: number
   charyzma: number
+  skills: SkillDraftRow[]
 }
 
 const EMPTY_CLASS_DRAFT: ClassDraft = {
@@ -56,8 +58,7 @@ const EMPTY_CLASS_DRAFT: ClassDraft = {
   zrecznosc: 0,
   inteligencja: 0,
   charyzma: 0,
-  skillName: '',
-  skillBonus: 1,
+  skills: [],
 }
 
 const EMPTY_TEMPLATE_DRAFT: TemplateDraft = {
@@ -67,6 +68,35 @@ const EMPTY_TEMPLATE_DRAFT: TemplateDraft = {
   zrecznosc: 100,
   inteligencja: 100,
   charyzma: 100,
+  skills: [],
+}
+
+function skillsToRows(skills: Record<string, number>): SkillDraftRow[] {
+  return Object.entries(skills).map(([name, value]) => ({
+    name,
+    value: Number(value) || 0,
+  }))
+}
+
+function rowsToSkillMap(rows: SkillDraftRow[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const row of rows) {
+    const key = row.name.trim().toLowerCase()
+    if (!key) continue
+    out[key] = Number(row.value) || 0
+  }
+  return out
+}
+
+function rowsToSkillRanks(rows: SkillDraftRow[]): Record<string, SkillRank> {
+  const out: Record<string, SkillRank> = {}
+  for (const row of rows) {
+    const key = row.name.trim().toLowerCase()
+    if (!key) continue
+    const n = Number(row.value) || 0
+    out[key] = (n <= 0 ? 0 : n >= 4 ? 4 : n) as SkillRank
+  }
+  return out
 }
 
 function slugifyId(name: string, fallback: string) {
@@ -93,8 +123,6 @@ function uniqueId(
 }
 
 function classToDraft(c: ClassModifier): ClassDraft {
-  const skillEntries = Object.entries(c.skills)
-  const [skillName, skillBonus] = skillEntries[0] ?? ['', 1]
   return {
     name: c.name,
     description: c.description,
@@ -102,15 +130,11 @@ function classToDraft(c: ClassModifier): ClassDraft {
     zrecznosc: c.attributes.zrecznosc ?? 0,
     inteligencja: c.attributes.inteligencja ?? 0,
     charyzma: c.attributes.charyzma ?? 0,
-    skillName,
-    skillBonus: Number(skillBonus) || 0,
+    skills: skillsToRows(c.skills),
   }
 }
 
 function draftToClass(id: string, draft: ClassDraft): ClassModifier {
-  const skills: Record<string, number> = {}
-  const skillKey = draft.skillName.trim().toLowerCase()
-  if (skillKey) skills[skillKey] = draft.skillBonus
   const attributes: Partial<Attributes> = {}
   for (const { key } of ATTR_LABELS) {
     const n = Number(draft[key]) || 0
@@ -121,7 +145,7 @@ function draftToClass(id: string, draft: ClassDraft): ClassModifier {
     name: draft.name.trim(),
     description: draft.description.trim(),
     attributes,
-    skills,
+    skills: rowsToSkillMap(draft.skills),
   }
 }
 
@@ -133,6 +157,7 @@ function templateToDraft(t: BestiaryTemplate): TemplateDraft {
     zrecznosc: t.attributes.zrecznosc,
     inteligencja: t.attributes.inteligencja,
     charyzma: t.attributes.charyzma,
+    skills: skillsToRows(t.skills),
   }
 }
 
@@ -147,7 +172,7 @@ function draftToTemplate(id: string, draft: TemplateDraft): BestiaryTemplate {
       inteligencja: Number(draft.inteligencja) || 0,
       charyzma: Number(draft.charyzma) || 0,
     },
-    skills: {},
+    skills: rowsToSkillRanks(draft.skills),
   }
 }
 
@@ -169,6 +194,10 @@ export function CharacterPanel({ hidden }: Props) {
   const [syncMsg, setSyncMsg] = useState('')
   const [skillName, setSkillName] = useState('')
   const [skillRank, setSkillRank] = useState<SkillRank>(1)
+  const [classSkillName, setClassSkillName] = useState('')
+  const [classSkillBonus, setClassSkillBonus] = useState(1)
+  const [templateSkillName, setTemplateSkillName] = useState('')
+  const [templateSkillRank, setTemplateSkillRank] = useState<SkillRank>(1)
   const [npcDraft, setNpcDraft] = useState({
     name: '',
     templateId: 'bandyta',
@@ -240,13 +269,73 @@ export function CharacterPanel({ hidden }: Props) {
   function addSkill(e: FormEvent) {
     e.preventDefault()
     if (!selected || !skillName.trim()) return
+    const key = skillName.trim().toLowerCase()
     patchSelected({
       skillOverrides: {
         ...(selected.skillOverrides ?? {}),
-        [skillName.trim().toLowerCase()]: skillRank,
+        [key]: skillRank,
       },
     })
     setSkillName('')
+    setSkillRank(1)
+    setSyncMsg(`Dodano umiejętność „${key}”. Zapisz na serwer.`)
+  }
+
+  function setSkillOverride(name: string, rank: SkillRank) {
+    if (!selected) return
+    patchSelected({
+      skillOverrides: {
+        ...(selected.skillOverrides ?? {}),
+        [name]: rank,
+      },
+    })
+  }
+
+  function removeSkillOverride(name: string) {
+    if (!selected) return
+    const next = { ...(selected.skillOverrides ?? {}) }
+    delete next[name]
+    patchSelected({ skillOverrides: next })
+    setSyncMsg(`Usunięto umiejętność „${name}”. Zapisz na serwer.`)
+  }
+
+  function addClassDraftSkill() {
+    const name = classSkillName.trim().toLowerCase()
+    if (!name) return
+    setClassDraft((d) => {
+      const without = d.skills.filter((s) => s.name !== name)
+      return { ...d, skills: [...without, { name, value: classSkillBonus }] }
+    })
+    setClassSkillName('')
+    setClassSkillBonus(1)
+  }
+
+  function addTemplateDraftSkill() {
+    const name = templateSkillName.trim().toLowerCase()
+    if (!name) return
+    setTemplateDraft((d) => {
+      const without = d.skills.filter((s) => s.name !== name)
+      return {
+        ...d,
+        skills: [...without, { name, value: templateSkillRank }],
+      }
+    })
+    setTemplateSkillName('')
+    setTemplateSkillRank(1)
+  }
+
+  function removeDraftSkill(which: 'class' | 'template', name: string) {
+    if (which === 'class') {
+      setClassDraft((d) => ({
+        ...d,
+        skills: d.skills.filter((s) => s.name !== name),
+      }))
+    } else {
+      setTemplateDraft((d) => ({
+        ...d,
+        skills: d.skills.filter((s) => s.name !== name),
+      }))
+    }
   }
 
   function startEditClass(c: ClassModifier) {
@@ -259,6 +348,8 @@ export function CharacterPanel({ hidden }: Props) {
   function cancelClassEdit() {
     setEditingClassId(null)
     setClassDraft(EMPTY_CLASS_DRAFT)
+    setClassSkillName('')
+    setClassSkillBonus(1)
   }
 
   function saveClass(e: FormEvent) {
@@ -334,6 +425,8 @@ export function CharacterPanel({ hidden }: Props) {
   function cancelTemplateEdit() {
     setEditingTemplateId(null)
     setTemplateDraft(EMPTY_TEMPLATE_DRAFT)
+    setTemplateSkillName('')
+    setTemplateSkillRank(1)
   }
 
   function saveTemplate(e: FormEvent) {
@@ -346,7 +439,7 @@ export function CharacterPanel({ hidden }: Props) {
       setState((s) => ({
         ...s,
         templates: s.templates.map((t) =>
-          t.id === editingTemplateId ? { ...t, ...next, skills: t.skills } : t,
+          t.id === editingTemplateId ? next : t,
         ),
       }))
       setSyncMsg(`Zaktualizowano szablon „${name}”. Zapisz na serwer.`)
@@ -695,32 +788,76 @@ export function CharacterPanel({ hidden }: Props) {
             ))}
           </fieldset>
 
-          <form className="ps-char-skill-form" onSubmit={addSkill}>
-            <label>
-              Umiejętność
-              <input
-                value={skillName}
-                onChange={(e) => setSkillName(e.target.value)}
-                placeholder="np. tropienie"
-              />
-            </label>
-            <label>
-              Ranga
-              <select
-                value={skillRank}
-                onChange={(e) =>
-                  setSkillRank(Number(e.target.value) as SkillRank)
-                }
-              >
-                {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
-                  <option key={r} value={r}>
-                    {SKILL_LABELS[r]} ({r})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit">Dodaj umiejętność</button>
-          </form>
+          <section className="ps-char-skills">
+            <h3>Umiejętności postaci</h3>
+            <p className="hint">
+              Dodaj dowolną liczbę umiejętności na kartę (ranga 0–4). Potem
+              Zapisz na serwer.
+            </p>
+            {Object.keys(selected.skillOverrides ?? {}).length === 0 ? (
+              <p className="ps-muted-note">Brak ręcznych umiejętności na karcie.</p>
+            ) : (
+              <ul className="ps-skill-list">
+                {Object.entries(selected.skillOverrides ?? {}).map(
+                  ([name, rank]) => (
+                    <li key={name} className="ps-skill-row">
+                      <strong>{name}</strong>
+                      <select
+                        value={rank}
+                        aria-label={`Ranga ${name}`}
+                        onChange={(e) =>
+                          setSkillOverride(
+                            name,
+                            Number(e.target.value) as SkillRank,
+                          )
+                        }
+                      >
+                        {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
+                          <option key={r} value={r}>
+                            {SKILL_LABELS[r]} ({r})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="ps-class-remove"
+                        onClick={() => removeSkillOverride(name)}
+                      >
+                        Usuń
+                      </button>
+                    </li>
+                  ),
+                )}
+              </ul>
+            )}
+            <form className="ps-char-skill-form" onSubmit={addSkill}>
+              <label>
+                Nowa umiejętność
+                <input
+                  value={skillName}
+                  onChange={(e) => setSkillName(e.target.value)}
+                  placeholder="np. tropienie, magia…"
+                  maxLength={40}
+                />
+              </label>
+              <label>
+                Ranga
+                <select
+                  value={skillRank}
+                  onChange={(e) =>
+                    setSkillRank(Number(e.target.value) as SkillRank)
+                  }
+                >
+                  {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
+                    <option key={r} value={r}>
+                      {SKILL_LABELS[r]} ({r})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit">Dodaj umiejętność</button>
+            </form>
+          </section>
 
           <label className="ps-form-span">
             Notatki na karcie
@@ -744,7 +881,7 @@ export function CharacterPanel({ hidden }: Props) {
                 <li>Inteligencja: {stats.attributes.inteligencja}</li>
                 <li>Charyzma: {stats.attributes.charyzma}</li>
               </ul>
-              <h3>Umiejętności</h3>
+              <h3>Umiejętności (łącznie)</h3>
               {Object.keys(stats.skills).length === 0 ? (
                 <p>Brak</p>
               ) : (
@@ -808,32 +945,54 @@ export function CharacterPanel({ hidden }: Props) {
             </label>
           ))}
         </fieldset>
-        <div className="ps-char-skill-form">
-          <label>
-            Umiejętność (opcjonalnie)
-            <input
-              value={classDraft.skillName}
-              placeholder="np. magia"
-              onChange={(e) =>
-                setClassDraft((d) => ({ ...d, skillName: e.target.value }))
-              }
-            />
-          </label>
-          <label>
-            Bonus rangi
-            <input
-              type="number"
-              min={0}
-              max={4}
-              value={classDraft.skillBonus}
-              onChange={(e) =>
-                setClassDraft((d) => ({
-                  ...d,
-                  skillBonus: Number(e.target.value) || 0,
-                }))
-              }
-            />
-          </label>
+        <div className="ps-char-skills">
+          <h4>Umiejętności klasy</h4>
+          {classDraft.skills.length === 0 ? (
+            <p className="ps-muted-note">Brak — dodaj poniżej.</p>
+          ) : (
+            <ul className="ps-skill-list">
+              {classDraft.skills.map((row) => (
+                <li key={row.name} className="ps-skill-row">
+                  <strong>{row.name}</strong>
+                  <span>+{row.value}</span>
+                  <button
+                    type="button"
+                    className="ps-class-remove"
+                    onClick={() => removeDraftSkill('class', row.name)}
+                  >
+                    Usuń
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="ps-char-skill-form">
+            <label>
+              Nowa umiejętność
+              <input
+                value={classSkillName}
+                onChange={(e) => setClassSkillName(e.target.value)}
+                placeholder="np. magia, tropienie…"
+                maxLength={40}
+              />
+            </label>
+            <label>
+              Bonus rangi
+              <select
+                value={classSkillBonus}
+                onChange={(e) => setClassSkillBonus(Number(e.target.value) || 0)}
+              >
+                {[0, 1, 2, 3, 4].map((r) => (
+                  <option key={r} value={r}>
+                    +{r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" onClick={addClassDraftSkill}>
+              Dodaj umiejętność
+            </button>
+          </div>
         </div>
         <div className="ps-form-actions">
           <button type="submit">
@@ -931,6 +1090,66 @@ export function CharacterPanel({ hidden }: Props) {
               </label>
             ))}
           </fieldset>
+          <div className="ps-char-skills">
+            <h4>Umiejętności szablonu</h4>
+            {templateDraft.skills.length === 0 ? (
+              <p className="ps-muted-note">Brak — dodaj poniżej.</p>
+            ) : (
+              <ul className="ps-skill-list">
+                {templateDraft.skills.map((row) => (
+                  <li key={row.name} className="ps-skill-row">
+                    <strong>{row.name}</strong>
+                    <span>
+                      {SKILL_LABELS[
+                        (row.value <= 0
+                          ? 0
+                          : row.value >= 4
+                            ? 4
+                            : row.value) as SkillRank
+                      ]}{' '}
+                      ({row.value})
+                    </span>
+                    <button
+                      type="button"
+                      className="ps-class-remove"
+                      onClick={() => removeDraftSkill('template', row.name)}
+                    >
+                      Usuń
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="ps-char-skill-form">
+              <label>
+                Nowa umiejętność
+                <input
+                  value={templateSkillName}
+                  onChange={(e) => setTemplateSkillName(e.target.value)}
+                  placeholder="np. ugryzienie…"
+                  maxLength={40}
+                />
+              </label>
+              <label>
+                Ranga
+                <select
+                  value={templateSkillRank}
+                  onChange={(e) =>
+                    setTemplateSkillRank(Number(e.target.value) as SkillRank)
+                  }
+                >
+                  {([0, 1, 2, 3, 4] as SkillRank[]).map((r) => (
+                    <option key={r} value={r}>
+                      {SKILL_LABELS[r]} ({r})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" onClick={addTemplateDraftSkill}>
+                Dodaj umiejętność
+              </button>
+            </div>
+          </div>
           <div className="ps-form-actions">
             <button type="submit">
               {editingTemplateId ? 'Zapisz szablon' : 'Dodaj szablon'}
