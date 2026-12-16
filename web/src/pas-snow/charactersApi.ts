@@ -73,7 +73,7 @@ export async function pushCharactersToServer(
         error:
           data.error ||
           (res.status === 401
-            ? 'nie zalogowany — zaloguj się jako LuKo'
+            ? 'nie zalogowany'
             : `Nie udało się zapisać (${res.status})`),
       }
     }
