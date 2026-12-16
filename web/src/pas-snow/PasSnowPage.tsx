@@ -114,6 +114,7 @@ import { BoardViewport } from './BoardViewport'
 import {
   TILE_CATEGORIES,
   MAP_MOODS,
+  DEFAULT_MAP_MOOD,
   isTerrainTool,
   terrainBlocksMove,
   terrainIdOf,
@@ -439,10 +440,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [mapLayer, setMapLayer] = useState<MapLayer>('tokens')
   const [mapHint, setMapHint] = useState('')
   const [customTiles, setCustomTiles] = useState<TileDef[]>([])
-  const [brushFlipX, setBrushFlipX] = useState(false)
-  const [brushFlipY, setBrushFlipY] = useState(false)
-  const [brushRot, setBrushRot] = useState<0 | 90 | 180 | 270>(0)
-  const [tileJoin, setTileJoin] = useState(true)
+  const tileJoin = true
   const [mapEditMode, setMapEditMode] = useState<
     'paint' | 'erase' | 'select' | 'fill' | 'eyedrop'
   >('paint')
@@ -468,14 +466,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }
 
   function brushTerrain(id: TerrainId, x?: number, y?: number): Terrain {
-    const manual = brushFlipX || brushFlipY || brushRot
-    if (manual) {
-      return makeTerrain(id, {
-        flipX: brushFlipX,
-        flipY: brushFlipY,
-        rot: brushRot,
-      })
-    }
     const tile = getTile(id, customTiles)
     if (tile.vary && x != null && y != null) {
       return makeTerrain(id, cellVariation(x, y, tile.vary))
@@ -551,96 +541,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       }
     }
     return out
-  }
-
-  function rotateSelectedCells() {
-    const cells = [...cellSelection]
-      .map(parseCellKey)
-      .filter((c): c is { x: number; y: number } => Boolean(c))
-    if (cells.length < 2) return
-    const minX = Math.min(...cells.map((c) => c.x))
-    const minY = Math.min(...cells.map((c) => c.y))
-    const maxY = Math.max(...cells.map((c) => c.y))
-    const h = maxY - minY + 1
-    const nextSel = new Set<string>()
-    updateScene(activeSceneIndex, (s) => {
-      const terrainMap = new Map(s.terrain)
-      const snap = new Map<string, Terrain | undefined>()
-      for (const { x, y } of cells) {
-        const key = `${x},${y}`
-        snap.set(key, terrainMap.get(key))
-        terrainMap.delete(key)
-      }
-      for (const { x, y } of cells) {
-        const lx = x - minX
-        const ly = y - minY
-        const nx = minX + (h - 1 - ly)
-        const ny = minY + lx
-        if (nx < 0 || nx > 11 || ny < 0 || ny > 7) continue
-        const from = snap.get(`${x},${y}`)
-        const nkey = `${nx},${ny}`
-        nextSel.add(nkey)
-        if (from === undefined) continue
-        const id = terrainIdOf(from)
-        const prevRot =
-          typeof from === 'object' && from.rot ? from.rot : 0
-        const nextRot = ((prevRot + 90) % 360) as 0 | 90 | 180 | 270
-        terrainMap.set(
-          nkey,
-          makeTerrain(id, {
-            flipX: typeof from === 'object' ? from.flipX : false,
-            flipY: typeof from === 'object' ? from.flipY : false,
-            rot: nextRot || undefined,
-          }),
-        )
-      }
-      return { ...s, terrain: terrainMap }
-    })
-    setCellSelection(nextSel)
-  }
-
-  function flipSelectedCells(axis: 'x' | 'y') {
-    const cells = [...cellSelection]
-      .map(parseCellKey)
-      .filter((c): c is { x: number; y: number } => Boolean(c))
-    if (!cells.length) return
-    const minX = Math.min(...cells.map((c) => c.x))
-    const maxX = Math.max(...cells.map((c) => c.x))
-    const minY = Math.min(...cells.map((c) => c.y))
-    const maxY = Math.max(...cells.map((c) => c.y))
-    const nextSel = new Set<string>()
-    updateScene(activeSceneIndex, (s) => {
-      const terrainMap = new Map(s.terrain)
-      const snap = new Map<string, Terrain | undefined>()
-      for (const { x, y } of cells) {
-        const key = `${x},${y}`
-        snap.set(key, terrainMap.get(key))
-        terrainMap.delete(key)
-      }
-      for (const { x, y } of cells) {
-        const nx = axis === 'x' ? maxX - (x - minX) : x
-        const ny = axis === 'y' ? maxY - (y - minY) : y
-        const nkey = `${nx},${ny}`
-        nextSel.add(nkey)
-        const from = snap.get(`${x},${y}`)
-        if (from === undefined) continue
-        const id = terrainIdOf(from)
-        const flipX =
-          Boolean(typeof from === 'object' && from.flipX) !== (axis === 'x')
-        const flipY =
-          Boolean(typeof from === 'object' && from.flipY) !== (axis === 'y')
-        terrainMap.set(
-          nkey,
-          makeTerrain(id, {
-            flipX,
-            flipY,
-            rot: typeof from === 'object' ? from.rot : 0,
-          }),
-        )
-      }
-      return { ...s, terrain: terrainMap }
-    })
-    setCellSelection(nextSel)
   }
 
   function eraseSelectedCells() {
@@ -1341,9 +1241,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           .filter((k): k is string => Boolean(k)),
       )
       const moodRaw = (item as { mapMood?: string }).mapMood
-      const mapMood = MAP_MOODS.some((m) => m.id === moodRaw)
-        ? (moodRaw as MapMood)
-        : 'winter'
+      const legacy: Record<string, MapMood> = {
+        forest: 'day',
+        ember: 'dusk',
+        slate: 'cave',
+      }
+      const mapped = legacy[moodRaw || ''] ?? moodRaw
+      const mapMood = MAP_MOODS.some((m) => m.id === mapped)
+        ? (mapped as MapMood)
+        : DEFAULT_MAP_MOOD
       return {
         ...item,
         positions,
@@ -1450,7 +1356,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         terrain: [...item.terrain],
         fogRevealed: [...item.fogRevealed],
         hiddenTokens: [...(item.hiddenTokens ?? [])],
-        mapMood: item.mapMood ?? 'winter',
+        mapMood: item.mapMood ?? DEFAULT_MAP_MOOD,
       })),
       editingScene,
       liveScene,
@@ -2089,12 +1995,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         return
       }
       if (mapEditMode === 'eyedrop') {
-        const id = terrainIdOf(terrain)
-        const cell = typeof terrain === 'object' ? terrain : null
-        setBrushFlipX(Boolean(cell?.flipX))
-        setBrushFlipY(Boolean(cell?.flipY))
-        setBrushRot(cell?.rot || 0)
-        pickMapTool(id)
+        pickMapTool(terrainIdOf(terrain))
         setMapEditMode('paint')
         return
       }
@@ -2225,15 +2126,17 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   const canPlayerMove = !isGM && movePermit.includes(playerKey)
 
+  const tokensByCell: Record<string, string> = {}
+  for (const [name, cell] of Object.entries(scene.positions)) {
+    tokensByCell[cell] = name
+  }
+
   const boardCells = []
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 12; x++) {
       const key = `${x},${y}`
       const terrain = cellTerrain(scene, x, y)
-      const tokens = Object.fromEntries(
-        Object.entries(scene.positions).map(([name, cell]) => [cell, name]),
-      )
-      const marker = tokens[key]
+      const marker = tokensByCell[key]
       const fogClear = scene.fogRevealed.has(key)
       const tokenIsHidden = Boolean(
         marker && (scene.hiddenTokens?.has(marker) ?? false),
@@ -2333,16 +2236,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           }
         : {}
       const tid = terrainIdOf(terrain)
-      const tileDef = getTile(tid, customTiles)
+      const tileDef = playerHidden ? null : getTile(tid, customTiles)
       let faceTerrain = terrain
-      if (typeof terrain === 'string' && tileDef.vary) {
+      if (
+        tileDef &&
+        typeof terrain === 'string' &&
+        tileDef.vary
+      ) {
         faceTerrain = makeTerrain(
           tid,
           cellVariation(x, y, tileDef.vary),
         )
       }
       const joinMask =
-        tileJoin && tileDef.joins
+        !playerHidden && tileJoin && tileDef?.joins
           ? joinMaskFor(tid, {
               n: y > 0 ? terrainIdOf(cellTerrain(scene, x, y - 1)) : null,
               e: x < 11 ? terrainIdOf(cellTerrain(scene, x + 1, y)) : null,
@@ -2360,6 +2267,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         (joinMask & 8 ? ' is-join-w' : '')
       const face = faceCss ? (
         <span className="tile-face" aria-hidden style={faceCss} />
+      ) : null
+      const fogVeil = showFogOverlay ? (
+        <span className="fog-veil" aria-hidden />
       ) : null
       const selectedCell = cellSelection.has(key) ? ' is-cell-selected' : ''
       const onGmPaint = () => editCell(key, marker, terrain)
@@ -2412,6 +2322,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             {...gmTokenHandlers}
           >
             {face}
+            {fogVeil}
             {inner}
           </button>
         ) : canPlayerMove && !playerHidden ? (
@@ -2858,35 +2769,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           {n}×{n}
                         </button>
                       ))}
-                          {cellSelection.size > 0 ? (
+                      {cellSelection.size > 0 ? (
                         <>
-                          <button
-                            type="button"
-                            className="ps-map-aux-btn"
-                            onClick={rotateSelectedCells}
-                          >
-                            Sel obróć
-                          </button>
-                          <button
-                            type="button"
-                            className="ps-map-aux-btn"
-                            onClick={() => flipSelectedCells('x')}
-                          >
-                            Sel H
-                          </button>
-                          <button
-                            type="button"
-                            className="ps-map-aux-btn"
-                            onClick={() => flipSelectedCells('y')}
-                          >
-                            Sel V
-                          </button>
                           <button
                             type="button"
                             className="ps-map-aux-btn"
                             onClick={eraseSelectedCells}
                           >
-                            Usuń
+                            Usuń zaznaczenie
                           </button>
                           <button
                             type="button"
@@ -3010,76 +2900,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         ))
                       )}
                     </div>
-                    <div className="ps-tile-tools" role="group" aria-label="Pędzel">
-                      <button
-                        type="button"
-                        className={
-                          'ps-map-aux-btn' + (brushFlipX ? ' is-permit-on' : '')
-                        }
-                        aria-pressed={brushFlipX}
-                        onClick={() => setBrushFlipX((v) => !v)}
-                      >
-                        Odbij H
-                      </button>
-                      <button
-                        type="button"
-                        className={
-                          'ps-map-aux-btn' + (brushFlipY ? ' is-permit-on' : '')
-                        }
-                        aria-pressed={brushFlipY}
-                        onClick={() => setBrushFlipY((v) => !v)}
-                      >
-                        Odbij V
-                      </button>
-                      <button
-                        type="button"
-                        className="ps-map-aux-btn"
-                        onClick={() =>
-                          setBrushRot((r) =>
-                            ((r + 90) % 360) as 0 | 90 | 180 | 270,
-                          )
+                    <label className="ps-map-field">
+                      Klimat
+                      <select
+                        value={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                        onChange={(e) =>
+                          updateScene(activeSceneIndex, (s) => ({
+                            ...s,
+                            mapMood: e.target.value as MapMood,
+                          }))
                         }
                       >
-                        Obróć{brushRot ? ` ${brushRot}°` : ''}
-                      </button>
-                      <button
-                        type="button"
-                        className={
-                          'ps-map-aux-btn' + (tileJoin ? ' is-permit-on' : '')
-                        }
-                        aria-pressed={tileJoin}
-                        onClick={() => setTileJoin((v) => !v)}
-                      >
-                        Łącz
-                      </button>
-                    </div>
-                    <div
-                      className="ps-map-mood"
-                      role="group"
-                      aria-label="Klimat mapy"
-                    >
-                      {MAP_MOODS.map((mood) => (
-                        <button
-                          key={mood.id}
-                          type="button"
-                          className={
-                            'ps-map-aux-btn' +
-                            ((scene.mapMood ?? 'winter') === mood.id
-                              ? ' is-permit-on'
-                              : '')
-                          }
-                          aria-pressed={(scene.mapMood ?? 'winter') === mood.id}
-                          onClick={() =>
-                            updateScene(activeSceneIndex, (s) => ({
-                              ...s,
-                              mapMood: mood.id,
-                            }))
-                          }
-                        >
-                          {mood.label}
-                        </button>
-                      ))}
-                    </div>
+                        {MAP_MOODS.map((mood) => (
+                          <option key={mood.id} value={mood.id}>
+                            {mood.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
 
                   <div
@@ -3113,7 +2951,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         onClick={() => pickMapTool('move')}
                         title="Kliknij postać, potem wolne pole"
                       >
-                        <span className="ps-asset-glyph">↔</span>
                         <span>Przenieś</span>
                       </button>
                       {(scene.cast ?? players).length === 0 ? (
@@ -3218,7 +3055,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? 'winter'}>{boardCells}</div>
+                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
                   </BoardViewport>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </div>
@@ -3427,7 +3264,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-label="Edytuj mapę tej sceny"
                     >
                       <div className="ps-board-host ps-board-host-preview">
-                        <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? 'winter'}>{boardCells}</div>
+                        <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
                       </div>
                       <span className="ps-scene-map-preview-label">
                         Kliknij podgląd → edytor mapy
@@ -4076,6 +3913,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     Całość off
                   </button>
                 </div>
+                <label className="ps-table-cmd-group ps-table-cmd-mood">
+                  <span className="ps-table-cmd-label">Klimat</span>
+                  <select
+                    value={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    onChange={(e) =>
+                      updateScene(liveScene, (s) => ({
+                        ...s,
+                        mapMood: e.target.value as MapMood,
+                      }))
+                    }
+                  >
+                    {MAP_MOODS.map((mood) => (
+                      <option key={mood.id} value={mood.id}>
+                        {mood.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <div className="ps-table-cmd-group" role="group" aria-label="Akcje">
                   <span className="ps-table-cmd-label">Akcje</span>
                   <button
@@ -4141,7 +3996,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? 'winter'}>{boardCells}</div>
+                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
                   </BoardViewport>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </FloatingPanel>
@@ -4526,7 +4381,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   scale={mapScale}
                   onScale={setMapScale}
                 >
-                  <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? 'winter'}>{boardCells}</div>
+                  <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
                 </BoardViewport>
                 <p className="ps-scene-where" aria-live="polite">
                   <strong>

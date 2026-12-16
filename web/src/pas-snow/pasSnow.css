@@ -1462,6 +1462,20 @@ body.ps-panel-dragging .ps-float-panel.is-movable .ps-float-title {
   font-weight: 700;
 }
 
+.pas-snow-root .ps-table-cmd-mood {
+  align-items: center;
+}
+
+.pas-snow-root .ps-table-cmd-mood select {
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  color: var(--ps-fg);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
 .pas-snow-root .ps-table-cmd-btn:hover {
   border-color: var(--ps-accent) !important;
 }
@@ -3562,48 +3576,35 @@ body.ps-panel-dragging * {
   overflow-wrap: anywhere;
 }
 
-/* Fog — czytelna mgła wojny (inspiracja: klasyczne VTT / RPG Maker) */
+/* Fog — pełne przyciemnienie pola (~70%), nie tylko krawędź. */
 .pas-snow-root .tile.fog-hidden {
-  background-image: url('/tiles/fog-veil.svg') !important;
-  background-size: 100% 100% !important;
-  background-color: #07090e !important;
+  background-image: none !important;
+  background-color: #030508 !important;
   color: transparent;
-  border-color: #11151c;
-  box-shadow: inset 0 0 12px #000;
+  border-color: #030508;
+}
+
+.pas-snow-root .pixel-board .tile.fog-hidden .tile-face,
+.pas-snow-root .pixel-board .tile.fog-hidden .fog-veil {
+  display: none;
 }
 
 .pas-snow-root .tile.fog-gm {
-  outline: 1px solid color-mix(in srgb, var(--ps-accent) 40%, transparent);
-  outline-offset: -1px;
+  outline: 0;
 }
 
-.pas-snow-root .pixel-board .tile.fog-gm .tile-face {
-  filter: brightness(0.28) saturate(0.35);
-}
-
-.pas-snow-root .pixel-board .tile.fog-gm::after {
-  content: '';
+.pas-snow-root .pixel-board .tile .fog-veil {
   position: absolute;
-  inset: 0;
+  inset: -1px;
   z-index: 2;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, #060a12 62%, transparent),
-      color-mix(in srgb, #030508 78%, transparent)
-    ),
-    repeating-linear-gradient(
-      -32deg,
-      transparent 0 3px,
-      color-mix(in srgb, var(--ps-accent) 28%, transparent) 3px 4px
-    );
-  opacity: 1;
   pointer-events: none;
+  background: #000;
+  opacity: 0.7;
 }
 
 .pas-snow-root .pixel-board .tile.fog-gm > .token {
   z-index: 3;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 
 .pas-snow-root .pixel-board .tile.tile-sprite {
@@ -3674,23 +3675,61 @@ body.ps-panel-dragging * {
   color: var(--ps-muted) !important;
 }
 
-/* Klimat mapy — lekki filtr na już spójnej palecie kafelków. */
-.pas-snow-root .pixel-board[data-ps-map-mood='winter'] {
-  filter: saturate(0.92) brightness(1.02) contrast(0.98);
-}
-.pas-snow-root .pixel-board[data-ps-map-mood='forest'] {
-  filter: saturate(0.95) hue-rotate(-8deg) brightness(0.98);
-}
-.pas-snow-root .pixel-board[data-ps-map-mood='ember'] {
-  filter: saturate(0.95) hue-rotate(-18deg) sepia(0.08);
-}
-.pas-snow-root .pixel-board[data-ps-map-mood='slate'] {
-  filter: saturate(0.7) brightness(0.97) contrast(1.04);
+/* Klimat: jeden overlay na całą planszę (tanio) zamiast filter na 96 kafelkach. */
+.pas-snow-root .pixel-board {
+  position: relative;
+  background-color: #1a241e;
 }
 
-/* Domyślne tło siatki = ta sama zima co kafelki. */
-.pas-snow-root .pixel-board {
-  background-color: #1a241e;
+.pas-snow-root .pixel-board[data-ps-map-mood]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.pas-snow-root .pixel-board[data-ps-map-mood='day']::before {
+  background: transparent;
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='morning']::before {
+  background: rgba(255, 186, 120, 0.14);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='dusk']::before {
+  background: rgba(90, 40, 70, 0.28);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='night']::before {
+  background: rgba(8, 16, 36, 0.48);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='cave']::before {
+  background: rgba(0, 0, 0, 0.42);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='winter']::before {
+  background: rgba(160, 190, 220, 0.16);
+}
+
+.pas-snow-root .ps-map-field {
+  display: grid;
+  gap: 4px;
+  margin-top: var(--ps-space-2);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-map-field select {
+  min-height: 2.25rem;
+  width: 100%;
+  padding: 0 0.55rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  color: var(--ps-fg);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  cursor: pointer;
 }
 
 .pas-snow-root .ps-board-viewport {

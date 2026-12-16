@@ -39,15 +39,19 @@ export type TerrainCell = {
 
 export type TerrainValue = TerrainId | TerrainCell
 
-/** Klimat planszy — wspólny filtr, żeby kolory się nie gryzły. */
+/** Klimat / pora — lekki overlay na całą planszę (nie ciężki filter per-kafelek). */
 export const MAP_MOODS = [
+  { id: 'day', label: 'Dzień' },
+  { id: 'morning', label: 'Poranek' },
+  { id: 'dusk', label: 'Zmierzch' },
+  { id: 'night', label: 'Noc' },
+  { id: 'cave', label: 'Jaskinia' },
   { id: 'winter', label: 'Zima' },
-  { id: 'forest', label: 'Las' },
-  { id: 'ember', label: 'Żar' },
-  { id: 'slate', label: 'Łupek' },
 ] as const
 
 export type MapMood = (typeof MAP_MOODS)[number]['id']
+
+export const DEFAULT_MAP_MOOD: MapMood = 'day'
 
 /** Oryginalne extracty z arkuszy RPG + flagi joins/vary. */
 export const TILE_CATEGORIES: TileCategory[] = [
