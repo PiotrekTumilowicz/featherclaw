@@ -2303,6 +2303,19 @@ body.ps-panel-dragging * {
   outline-offset: 3px;
 }
 
+.pas-snow-root .ps-scene-where {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.pas-snow-root .ps-inv-toast-list {
+  margin: 0.75rem 0 1rem;
+  padding-left: 1.2rem;
+  text-align: left;
+  font-size: 1.05rem;
+}
+
 .pas-snow-root .ps-roll-modal-kicker {
   display: block;
   font-size: 10px;

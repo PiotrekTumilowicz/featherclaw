@@ -64,6 +64,8 @@ export type Hero = {
   skillOverrides?: SkillMap
   /** MG odebrał umiejętność (z szablonu/klasy/override) — nie wchodzi na kartę. */
   skillRemovals?: string[]
+  /** Ekwipunek widoczny dla gracza (źródło prawdy = karta MG). */
+  inventory?: string[]
   /** player | npc | monster — karta w zeszycie postaci. */
   role?: 'player' | 'npc' | 'monster'
 }

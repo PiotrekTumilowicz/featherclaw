@@ -23,6 +23,13 @@ import {
 
 type Props = {
   hidden?: boolean
+  /** Po zmianie ekwipunku na karcie — rodzic loguje / syncuje sesję. */
+  onInventoryChange?: (info: {
+    hero: Hero
+    previous: string[]
+    next: string[]
+    added: string[]
+  }) => void
 }
 
 const ATTR_LABELS: { key: keyof Attributes; label: string }[] = [
@@ -187,7 +194,7 @@ function formatAttrMods(attrs: Partial<Attributes>) {
   }).filter(Boolean)
 }
 
-export function CharacterPanel({ hidden }: Props) {
+export function CharacterPanel({ hidden, onInventoryChange }: Props) {
   const [state, setState] = useState<CharactersState>(() =>
     typeof localStorage === 'undefined'
       ? { templates: [], classes: [], heroes: [] }
@@ -195,6 +202,7 @@ export function CharacterPanel({ hidden }: Props) {
   )
   const [selectedId, setSelectedId] = useState<string | null>('hero-gustaw')
   const [syncMsg, setSyncMsg] = useState('')
+  const [inventoryDraft, setInventoryDraft] = useState('')
   const [skillName, setSkillName] = useState('')
   const [skillRank, setSkillRank] = useState<SkillRank>(1)
   const [classSkillName, setClassSkillName] = useState('')
@@ -236,6 +244,10 @@ export function CharacterPanel({ hidden }: Props) {
     ? computeStats(selected, state.templates, state.classes)
     : null
   const playableClasses = state.classes.filter((c) => c.id !== NEWCOMER_CLASS_ID)
+
+  useEffect(() => {
+    setInventoryDraft((selected?.inventory ?? []).join('\n'))
+  }, [selected?.id, selected?.inventory])
 
   function patchSelected(patch: Partial<Hero>) {
     if (!selected) return
@@ -868,12 +880,46 @@ export function CharacterPanel({ hidden }: Props) {
           </section>
 
           <label className="ps-char-notes">
+            Ekwipunek (widzi gracz)
+            <textarea
+              rows={5}
+              value={inventoryDraft}
+              onChange={(e) => setInventoryDraft(e.target.value)}
+              onBlur={() => {
+                if (!selected) return
+                const next = inventoryDraft
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+                const previous = selected.inventory ?? []
+                const same =
+                  previous.length === next.length &&
+                  previous.every((item, i) => item === next[i])
+                if (same) return
+                const added = next.filter((item) => !previous.includes(item))
+                const heroNext = { ...selected, inventory: next }
+                patchSelectedAndPush(
+                  { inventory: next },
+                  'Ekwipunek zapisany — gracze widzą bez odświeżania.',
+                )
+                onInventoryChange?.({
+                  hero: heroNext,
+                  previous,
+                  next,
+                  added,
+                })
+              }}
+              placeholder={'Jeden przedmiot w wierszu\nnp. Latarnia × 1'}
+            />
+          </label>
+
+          <label className="ps-char-notes">
             Notatki na karcie
             <textarea
               rows={4}
               value={selected.notes ?? ''}
               onChange={(e) => patchSelected({ notes: e.target.value })}
-              placeholder="Tło postaci, ekwipunek, cele…"
+              placeholder="Tło postaci, cele sesji…"
             />
           </label>
 

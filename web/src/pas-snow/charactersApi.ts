@@ -100,6 +100,7 @@ export function charactersFingerprint(state: CharactersState): string {
         hpMax: h.hpMax,
         classIds: h.classIds,
         notes: h.notes ?? '',
+        inventory: h.inventory ?? [],
       })),
     })
   } catch {

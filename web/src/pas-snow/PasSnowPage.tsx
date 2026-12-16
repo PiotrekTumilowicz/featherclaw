@@ -87,11 +87,13 @@ import {
   computeStats,
   heroForAccount,
   loadCharactersState,
+  saveCharactersState,
 } from './characters'
 import {
   CHARACTERS_UPDATED_EVENT,
   charactersFingerprint,
   pullCharactersFromServer,
+  pushCharactersToServer,
 } from './charactersApi'
 import {
   defaultRecipe,
@@ -196,8 +198,8 @@ type RollRequest = {
 }
 
 const GM_NAME = 'Prowadzący'
-/** Auto-logi edycji (mapa/postacie) — nie pokazujemy w dzienniku gry. */
-const JOURNAL_HIDE = new Set(['Mapa', 'Postacie', 'Ekwipunek'])
+/** Auto-logi edycji mapy — nie pokazujemy w dzienniku gry. Ekwipunek TAK (gracze). */
+const JOURNAL_HIDE = new Set(['Mapa', 'Postacie'])
 const clock = new Intl.DateTimeFormat('pl', { timeStyle: 'medium' })
 
 function defaultScenes(): Scene[] {
@@ -312,6 +314,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [rolling, setRolling] = useState(false)
   const [recipe, setRecipe] = useState<DiceRecipe>(() => defaultRecipe())
   const [result, setResult] = useState('')
+  /** Popup: nowe przedmioty w ekwipunku (jak modal kości). */
+  const [invToast, setInvToast] = useState<string[] | null>(null)
+  const prevHeroInvRef = useRef<string[] | null>(null)
+  const sessionPushTimer = useRef<number | null>(null)
+  const lastSessionPushFp = useRef('')
   /** Klucze postaci graczy, którym MG pozwolił ruszyć pionkiem. */
   const [movePermit, setMovePermit] = useState<string[]>([])
   /** Token wybrany na stole MG (karta po prawej). */
@@ -982,12 +989,60 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     result,
   ])
 
+  // MG: auto-push sesji (~1.2s debounce), żeby gracze widzieli scenę/pionki na żywo.
+  useEffect(() => {
+    if (!account || !canUseGm || skipPersist.current) return
+    const payload = buildSessionPayload()
+    let fp = ''
+    try {
+      fp = JSON.stringify(payload)
+    } catch {
+      return
+    }
+    if (fp === lastSessionPushFp.current) return
+    if (sessionPushTimer.current) window.clearTimeout(sessionPushTimer.current)
+    sessionPushTimer.current = window.setTimeout(() => {
+      lastSessionPushFp.current = fp
+      void pushSessionJson(payload).catch(() => {
+        /* cichy retry przy następnym ticku */
+        lastSessionPushFp.current = ''
+      })
+    }, 1200)
+    return () => {
+      if (sessionPushTimer.current) window.clearTimeout(sessionPushTimer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mirror local persist deps
+  }, [
+    account,
+    canUseGm,
+    scenes,
+    editingScene,
+    liveScene,
+    names,
+    labels,
+    kinds,
+    inventories,
+    entries,
+    markerId,
+    movePermit,
+    order,
+    request,
+    recipe,
+    result,
+  ])
+
   async function pushSessionToServer(
     okMsg = 'Zapisano sesję na serwerze.',
     payload?: unknown,
   ) {
     try {
-      await pushSessionJson(payload ?? buildSessionPayload())
+      const body = payload ?? buildSessionPayload()
+      await pushSessionJson(body)
+      try {
+        lastSessionPushFp.current = JSON.stringify(body)
+      } catch {
+        /* ignore */
+      }
       setSavedMsg(okMsg)
       return true
     } catch (err) {
@@ -995,6 +1050,61 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         err instanceof Error ? err.message : 'błąd zapisu sesji na serwer',
       )
       return false
+    }
+  }
+
+  function syncHeroInventoryFromToken(
+    tokenKey: string,
+    nextInv: string[],
+    heroName: string,
+  ) {
+    const chars = loadCharactersState()
+    const hero =
+      chars.heroes.find(
+        (h) => (h.tokenKey || '').toUpperCase() === tokenKey.toUpperCase(),
+      ) ?? chars.heroes.find((h) => h.name === heroName)
+    if (!hero) return
+    const previous = hero.inventory ?? []
+    const same =
+      previous.length === nextInv.length &&
+      previous.every((item, i) => item === nextInv[i])
+    if (same) return
+    const added = nextInv.filter((item) => !previous.includes(item))
+    const nextState = {
+      ...chars,
+      heroes: chars.heroes.map((h) =>
+        h.id === hero.id ? { ...h, inventory: nextInv } : h,
+      ),
+    }
+    saveCharactersState(nextState)
+    void pushCharactersToServer(nextState)
+    if (added.length) {
+      addLog(
+        'Ekwipunek',
+        hero.name + ' otrzymuje: ' + added.join(', '),
+        GM_NAME,
+        false,
+      )
+    }
+  }
+
+  function onHeroInventoryChange(info: {
+    hero: { name: string; tokenKey?: string; inventory?: string[] }
+    previous: string[]
+    next: string[]
+    added: string[]
+  }) {
+    const token = info.hero.tokenKey
+    if (token) {
+      setInventories((inv) => ({ ...inv, [token]: info.next }))
+    }
+    if (info.added.length) {
+      addLog(
+        'Ekwipunek',
+        info.hero.name + ' otrzymuje: ' + info.added.join(', '),
+        GM_NAME,
+        false,
+      )
     }
   }
 
@@ -1306,8 +1416,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setNames((n) => ({ ...n, [characterKey]: nextName }))
     setLabels((l) => ({ ...l, [characterKey]: nextLabel }))
     setInventories((inv) => ({ ...inv, [characterKey]: nextInv }))
-    // Edycja sceny/postaci/ekwipunku NIE idzie do dziennika —
-    // dziennik = akcje w grze (kości, pokazanie sceny) + ręczne notatki MG.
+    // Ekwipunek na karcie postaci = źródło prawdy dla gracza.
+    syncHeroInventoryFromToken(characterKey, nextInv, nextName)
     const payload = {
       ...sessionWithSceneInfo(editingScene, nextInfo),
       names: { ...names, [characterKey]: nextName },
@@ -1705,9 +1815,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     .join(' · ')
 
   const myTurn = Boolean(active && active === playerKey)
-  const invItems = inventories[inventoryKey]?.length
-    ? inventories[inventoryKey]
-    : []
 
   const tableTokens = Object.keys(names).filter(
     (key) =>
@@ -1754,6 +1861,26 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         loadCharactersState().classes,
       )
     : null
+
+  // Gracz: ekwipunek z karty MG; fallback = pionek w sesji.
+  const heroInvItems = !isGM
+    ? playerHeroStats?.inventory ?? []
+    : inventories[inventoryKey] ?? []
+  const invItems = (
+    heroInvItems.length ? heroInvItems : inventories[inventoryKey] ?? []
+  ) as string[]
+
+  // Popup gdy MG dorzuci przedmiot na kartę (poll kart ~4s).
+  useEffect(() => {
+    if (isGM || !playerHeroStats) return
+    const next = playerHeroStats.inventory ?? []
+    const prev = prevHeroInvRef.current
+    prevHeroInvRef.current = next
+    if (!prev) return
+    const added = next.filter((item) => !prev.includes(item))
+    if (added.length) setInvToast(added)
+  }, [isGM, playerHeroStats, charsTick])
+
   const onPlayTable = isGM && gmPanel === null
 
   return (
@@ -2363,7 +2490,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 title={GM_WORKSPACE_TITLES.heroes}
                 onClose={() => setGmPanel(null)}
               >
-                <CharacterPanel />
+                <CharacterPanel onInventoryChange={onHeroInventoryChange} />
               </GmWorkspace>
             ) : isGM && gmPanel === 'edit' ? (
               <GmWorkspace
@@ -3195,6 +3322,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 <div className="ps-board-host">
                   <div className="board pixel-board">{boardCells}</div>
                 </div>
+                <p className="ps-scene-where" aria-live="polite">
+                  <strong>
+                    {scene.info.town} · {scene.info.sceneTitle}
+                  </strong>
+                </p>
                 {scene.info.description ? (
                   <p className="ps-scene-flavor">{scene.info.description}</p>
                 ) : null}
@@ -3387,6 +3519,33 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     {result}
                   </p>
                 ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {!isGM && invToast?.length ? (
+            <div className="ps-roll-modal-root" role="presentation">
+              <div
+                className="ps-roll-modal-scrim"
+                aria-hidden
+                onClick={() => setInvToast(null)}
+              />
+              <div
+                className="ps-roll-modal is-my-turn"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Nowy ekwipunek"
+              >
+                <span className="ps-roll-modal-kicker">Ekwipunek</span>
+                <h2>Zdobywasz przedmiot</h2>
+                <ul className="ps-inv-toast-list">
+                  {invToast.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <button type="button" onClick={() => setInvToast(null)}>
+                  OK
+                </button>
               </div>
             </div>
           ) : null}
