@@ -232,22 +232,15 @@ export function AccountMenu({
                 </select>
               </label>
             </div>
-          ) : (
-            <p className="ps-account-status">
-              Widok gracza
-              {account
-                ? ''
-                : ' · zaloguj się jako LuKo, żeby prowadzić'}
-            </p>
-          )}
+          ) : null}
 
-          <p className="ps-account-status">
-            {account
-              ? `Zalogowany: ${account.name}${
-                  canUseGm ? ' · MG' : ''
-                }${account.isAdmin ? ' · admin' : ''}`
-              : 'Gość'}
-          </p>
+          {account ? (
+            <p className="ps-account-status">
+              {`Zalogowany: ${account.name}${
+                canUseGm ? ' · MG' : ''
+              }${account.isAdmin ? ' · admin' : ''}`}
+            </p>
+          ) : null}
 
           {account ? (
             <>
@@ -264,10 +257,6 @@ export function AccountMenu({
               </button>
               {pwOpen ? (
                 <div className="ps-auth-form">
-                  <small className="ps-account-hint">
-                    Hasło konta BezaSpace — jedno na wszystkie gry. Rola MG jest
-                    per gra (Pas Snów).
-                  </small>
                   <label>
                     Obecne hasło
                     <input
@@ -346,9 +335,6 @@ export function AccountMenu({
               >
                 Załóż konto
               </button>
-              <small className="ps-account-hint">
-                To samo konto co BezaSpace. Nick LuKo lub Konrad = mistrz gry.
-              </small>
             </div>
           )}
 

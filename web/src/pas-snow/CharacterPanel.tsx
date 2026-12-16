@@ -647,7 +647,7 @@ export function CharacterPanel({ hidden }: Props) {
             />
           </label>
           <label>
-            Konto (nick BezaSpace)
+            Konto (nick)
             <input
               value={selected.accountNick ?? ''}
               maxLength={24}
