@@ -3211,12 +3211,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       src={resolveAvatarSrc(
                         avatars,
                         playerKey,
-                        labels[playerKey] || 'S',
+                        playerHeroStats?.name ||
+                          names[playerKey] ||
+                          labels[playerKey] ||
+                          'G',
                       )}
                       alt=""
                     />
                     <span className="ps-avatar-mark" aria-hidden>
-                      {labels[playerKey] || '?'}
+                      {(playerHeroStats?.name ||
+                        names[playerKey] ||
+                        labels[playerKey] ||
+                        '?')[0]?.toUpperCase() || '?'}
                     </span>
                   </div>
                   <div className="ps-avatar-actions">
@@ -3264,20 +3270,30 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
                 <div className="ps-hero-card">
                   <span className="ps-hero-kicker">Postać</span>
-                  <select
-                    className="ps-hero-select"
-                    value={playerKey}
-                    disabled={rolling}
-                    aria-label="Grasz jako"
-                    onChange={(e) => setPlayerKey(e.target.value)}
-                  >
-                    {players.map((key) => (
-                      <option key={key} value={key}>
-                        {names[key]}
-                      </option>
-                    ))}
-                  </select>
-                  <strong className="ps-hero-name">{names[playerKey]}</strong>
+                  {playerHeroStats ? (
+                    <strong className="ps-hero-name">
+                      {playerHeroStats.name}
+                    </strong>
+                  ) : (
+                    <>
+                      <select
+                        className="ps-hero-select"
+                        value={playerKey}
+                        disabled={rolling}
+                        aria-label="Grasz jako"
+                        onChange={(e) => setPlayerKey(e.target.value)}
+                      >
+                        {players.map((key) => (
+                          <option key={key} value={key}>
+                            {names[key]}
+                          </option>
+                        ))}
+                      </select>
+                      <strong className="ps-hero-name">
+                        {names[playerKey]}
+                      </strong>
+                    </>
+                  )}
                   {playerComputed ? (
                     <div className="ps-hero-inv">
                       <span className="ps-hero-kicker">Umiejętności</span>

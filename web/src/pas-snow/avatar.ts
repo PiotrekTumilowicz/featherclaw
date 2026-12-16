@@ -10,11 +10,12 @@ export const AVATAR_JPEG_QUALITY = 0.72
 /** Odrzuć surowy plik większy niż to (przed skalowaniem). */
 export const AVATAR_MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024
 
+/** Presety wyglądu (nie nazwy postaci — te biorą się z Bohaterowie). */
 export const AVATAR_PRESETS: { id: string; label: string; src: string }[] = [
-  { id: 'sowa', label: 'Sowa', src: '/avatars/sowa.svg' },
-  { id: 'kawa', label: 'Kawka', src: '/avatars/kawa.svg' },
-  { id: 'lis', label: 'Lis', src: '/avatars/lis.svg' },
-  { id: 'mech', label: 'Mech', src: '/avatars/mech.svg' },
+  { id: 'sowa', label: 'Portret 1', src: '/avatars/sowa.svg' },
+  { id: 'kawa', label: 'Portret 2', src: '/avatars/kawa.svg' },
+  { id: 'lis', label: 'Portret 3', src: '/avatars/lis.svg' },
+  { id: 'mech', label: 'Portret 4', src: '/avatars/mech.svg' },
 ]
 
 export type AvatarMap = Record<string, string>
@@ -42,14 +43,12 @@ export function saveAvatars(map: AvatarMap): void {
 export function resolveAvatarSrc(
   map: AvatarMap,
   playerKey: string,
-  fallbackLabel: string,
+  _fallbackLabel: string,
 ): string {
   const stored = map[playerKey]
   if (stored) return stored
-  const preset = AVATAR_PRESETS.find(
-    (p) => p.id[0]?.toUpperCase() === fallbackLabel[0]?.toUpperCase(),
-  )
-  return preset?.src ?? AVATAR_PRESETS[0].src
+  // Bez zgadywania po literze (S→sowa myliło z nazwą postaci).
+  return AVATAR_PRESETS[0]?.src ?? ''
 }
 
 /** Skaluje obraz do kwadratu ≤ maxSide, JPEG dataURL. */
