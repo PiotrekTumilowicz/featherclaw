@@ -51,19 +51,19 @@ export const TILE_CATEGORIES: TileCategory[] = [
     id: 'ground',
     label: 'Podłoże',
     tiles: [
-      { id: 'ground', label: 'Ziemia', src: '/tiles/ground.png', color: '#3f4a3c' },
-      { id: 'grass', label: 'Trawa', src: '/tiles/grass.png', color: '#3a5a40' },
-      { id: 'dirt', label: 'Glina', src: '/tiles/dirt.png', color: '#5c4a3a' },
-      { id: 'path', label: 'Ścieżka', src: '/tiles/path.png', color: '#7a6e58' },
-      { id: 'sand', label: 'Piasek', src: '/tiles/sand.png', color: '#a8946a' },
-      { id: 'snow', label: 'Śnieg', src: '/tiles/snow.png', color: '#c8d4de' },
-      { id: 'ice', label: 'Lód', src: '/tiles/ice.png', color: '#9eb8cc' },
-      { id: 'wood', label: 'Deski', src: '/tiles/wood.png', color: '#6a523c' },
-      { id: 'shipdeck', label: 'Pokład', src: '/tiles/shipdeck.png', color: '#5a4534' },
-      { id: 'stonefloor', label: 'Kamień', src: '/tiles/stonefloor.png', color: '#5c6268' },
-      { id: 'cobble', label: 'Bruk', src: '/tiles/cobble.png', color: '#4e545a' },
-      { id: 'carpet', label: 'Dywan', src: '/tiles/carpet.png', color: '#6a3a42' },
-      { id: 'farm', label: 'Pole', src: '/tiles/farm.png', color: '#6a6040' },
+      { id: 'ground', label: 'Ziemia', src: '/tiles/ground.png', color: '#24322a' },
+      { id: 'grass', label: 'Trawa', src: '/tiles/grass.png', color: '#364a3a' },
+      { id: 'dirt', label: 'Glina', src: '/tiles/dirt.png', color: '#5a4636' },
+      { id: 'path', label: 'Ścieżka', src: '/tiles/path.png', color: '#7e7056' },
+      { id: 'sand', label: 'Piasek', src: '/tiles/sand.png', color: '#a49470' },
+      { id: 'snow', label: 'Śnieg', src: '/tiles/snow.png', color: '#cedae0' },
+      { id: 'ice', label: 'Lód', src: '/tiles/ice.png', color: '#9ebaca' },
+      { id: 'wood', label: 'Deski', src: '/tiles/wood.png', color: '#62503e' },
+      { id: 'shipdeck', label: 'Pokład', src: '/tiles/shipdeck.png', color: '#4a3c2e' },
+      { id: 'stonefloor', label: 'Kamień', src: '/tiles/stonefloor.png', color: '#38444e' },
+      { id: 'cobble', label: 'Bruk', src: '/tiles/cobble.png', color: '#4a5862' },
+      { id: 'carpet', label: 'Dywan', src: '/tiles/carpet.png', color: '#663a42' },
+      { id: 'farm', label: 'Pole', src: '/tiles/farm.png', color: '#5a4636' },
     ],
   },
   {
@@ -358,7 +358,8 @@ export function tileFaceStyle(
   const flipY = typeof terrain === 'object' && Boolean(terrain.flipY)
   const rot = typeof terrain === 'object' && terrain.rot ? terrain.rot : 0
 
-  const crop = joinEnabled ? 12.5 : 0
+  /* ~3px z 16 — mocniej zgrywa wzory z ramką / groutem */
+  const crop = joinEnabled ? 18.75 : 0
   const ct = joinMask & 1 ? crop : 0
   const cr = joinMask & 2 ? crop : 0
   const cb = joinMask & 4 ? crop : 0
