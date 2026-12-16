@@ -3290,11 +3290,7 @@ body.ps-panel-dragging * {
   display: grid;
   place-items: center;
   overflow: hidden;
-  cursor: grab;
-}
-
-.pas-snow-root .ps-board-viewport-stage:active {
-  cursor: grabbing;
+  cursor: default;
 }
 
 .pas-snow-root .ps-board-viewport .ps-board-scale {
