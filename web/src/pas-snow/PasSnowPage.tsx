@@ -424,6 +424,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [movePermit, setMovePermit] = useState<string[]>([])
   /** Token wybrany na stole MG (karta po prawej). */
   const [focusToken, setFocusToken] = useState<string | null>(null)
+  /** Którą kartę otworzyć w Bohaterowie (z „Edytuj” na stole). */
+  const [heroesSelectToken, setHeroesSelectToken] = useState<string | null>(
+    null,
+  )
   const [tool, setTool] = useState('move')
   const [mapLayer, setMapLayer] = useState<MapLayer>('tokens')
   const [mapHint, setMapHint] = useState('')
@@ -1618,7 +1622,29 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     void pushSessionToServer()
   }
 
+  function openHeroEditor(tokenKey: string) {
+    setCharacterKey(tokenKey)
+    setFocusToken(tokenKey)
+    setSelected(tokenKey)
+    setHeroesSelectToken(tokenKey)
+    setTokenMenu(null)
+    setGmPanel('heroes')
+  }
+
   function editTokenFromBoard(tokenKey: string) {
+    const chars = loadCharactersState()
+    const hero =
+      chars.heroes.find(
+        (h) => (h.tokenKey || '').toUpperCase() === tokenKey.toUpperCase(),
+      ) ??
+      chars.heroes.find(
+        (h) =>
+          h.name.toLowerCase() === (names[tokenKey] || '').toLowerCase(),
+      )
+    if (hero) {
+      openHeroEditor(tokenKey)
+      return
+    }
     setCharacterKey(tokenKey)
     setFocusToken(tokenKey)
     setSelected(tokenKey)
@@ -2094,14 +2120,21 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const focusInv = focus ? inventories[focus] ?? [] : []
   const focusHeroStats = (() => {
     void charsTick
-    if (!focus || focusKind !== 'player') return null
+    if (!focus) return null
+    if (
+      focusKind !== 'player' &&
+      focusKind !== 'npc' &&
+      focusKind !== 'monster'
+    ) {
+      return null
+    }
     const chars = loadCharactersState()
     const hero =
       chars.heroes.find(
-        (h) => h.name.toLowerCase() === (names[focus] || '').toLowerCase(),
+        (h) => (h.tokenKey || '').toUpperCase() === focus.toUpperCase(),
       ) ??
       chars.heroes.find(
-        (h) => (h.tokenKey || '').toUpperCase() === focus.toUpperCase(),
+        (h) => h.name.toLowerCase() === (names[focus] || '').toLowerCase(),
       )
     if (!hero) return null
     return computeStats(hero, chars.templates, chars.classes)
@@ -2870,9 +2903,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             ) : isGM && gmPanel === 'heroes' ? (
               <GmWorkspace
                 title={GM_WORKSPACE_TITLES.heroes}
-                onClose={() => setGmPanel(null)}
+                onClose={() => {
+                  setGmPanel(null)
+                  setHeroesSelectToken(null)
+                }}
               >
-                <CharacterPanel onInventoryChange={onHeroInventoryChange} />
+                <CharacterPanel
+                  selectTokenKey={heroesSelectToken}
+                  onInventoryChange={onHeroInventoryChange}
+                />
               </GmWorkspace>
             ) : isGM && gmPanel === 'edit' ? (
               <GmWorkspace
@@ -3515,75 +3554,128 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   locked={panelsLocked}
                   onFocus={() => setPanelFocus('card')}
                   onChange={(rect) => setPanelRect('card', rect)}
+                  extraHeader={
+                    focus ? (
+                      <button
+                        type="button"
+                        className="ps-float-title-action"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => openHeroEditor(focus)}
+                      >
+                        Edytuj
+                      </button>
+                    ) : null
+                  }
                 >
                   <div className="ps-table-card">
                     {focus ? (
                       <>
-                        <strong className="ps-hero-name">{names[focus]}</strong>
-                        <small className="ps-muted-note">
-                          Znacznik {labels[focus] || '?'}
-                          {focusKind ? ' · ' + focusKind : ''}
-                        </small>
-                        {focusKind === 'player' ? (
+                        <header className="ps-table-card-head">
+                          <span
+                            className="ps-table-card-mark"
+                            aria-hidden
+                          >
+                            {labels[focus] || '?'}
+                          </span>
+                          <div className="ps-table-card-who">
+                            <strong className="ps-hero-name">
+                              {names[focus]}
+                            </strong>
+                            <small className="ps-muted-note">
+                              {focusKind === 'player'
+                                ? 'Gracz'
+                                : focusKind === 'monster'
+                                  ? 'Potwór'
+                                  : focusKind === 'npc'
+                                    ? 'NPC'
+                                    : focusKind === 'object'
+                                      ? 'Przedmiot'
+                                      : 'Pionek'}
+                            </small>
+                          </div>
+                          <button
+                            type="button"
+                            className="ps-table-card-edit"
+                            onClick={() => openHeroEditor(focus)}
+                          >
+                            Edytuj kartę
+                          </button>
+                        </header>
+
+                        {focusHeroStats ? (
                           <>
-                            {focusHeroStats ? (
-                              <>
-                                <ul className="ps-table-stats">
-                                  <li>Siła {focusHeroStats.attributes.sila}</li>
-                                  <li>
-                                    Zręczność{' '}
-                                    {focusHeroStats.attributes.zrecznosc}
-                                  </li>
-                                  <li>
-                                    Inteligencja{' '}
-                                    {focusHeroStats.attributes.inteligencja}
-                                  </li>
-                                  <li>
-                                    Charyzma {focusHeroStats.attributes.charyzma}
-                                  </li>
-                                </ul>
-                                <span className="ps-hero-kicker">
-                                  Umiejętności
-                                </span>
-                                <ul className="ps-table-inv">
-                                  {Object.keys(focusHeroStats.skills).length ? (
-                                    Object.entries(focusHeroStats.skills).map(
-                                      ([name, rank]) => (
-                                        <li key={name}>
-                                          {name}: {SKILL_LABELS[rank]} ({rank})
-                                        </li>
-                                      ),
-                                    )
-                                  ) : (
-                                    <li className="is-empty">Brak</li>
-                                  )}
-                                </ul>
-                              </>
-                            ) : (
-                              <p className="ps-muted-note">
-                                Brak sheetu w Bohaterowie (dopasowanie po imieniu).
-                              </p>
-                            )}
-                            <span className="ps-hero-kicker">Ekwipunek</span>
+                            <ul className="ps-table-stats ps-table-stats-grid">
+                              <li>
+                                <span>Siła</span>
+                                <strong>
+                                  {focusHeroStats.attributes.sila}
+                                </strong>
+                              </li>
+                              <li>
+                                <span>Zręczność</span>
+                                <strong>
+                                  {focusHeroStats.attributes.zrecznosc}
+                                </strong>
+                              </li>
+                              <li>
+                                <span>Inteligencja</span>
+                                <strong>
+                                  {focusHeroStats.attributes.inteligencja}
+                                </strong>
+                              </li>
+                              <li>
+                                <span>Charyzma</span>
+                                <strong>
+                                  {focusHeroStats.attributes.charyzma}
+                                </strong>
+                              </li>
+                            </ul>
+                            <span className="ps-hero-kicker">
+                              Umiejętności
+                            </span>
                             <ul className="ps-table-inv">
-                              {focusInv.length ? (
-                                focusInv.map((item) => (
-                                  <li key={item}>{item}</li>
-                                ))
+                              {Object.keys(focusHeroStats.skills).length ? (
+                                Object.entries(focusHeroStats.skills).map(
+                                  ([name, rank]) => (
+                                    <li key={name}>
+                                      {name}: {SKILL_LABELS[rank]} ({rank})
+                                    </li>
+                                  ),
+                                )
                               ) : (
-                                <li className="is-empty">Pusto</li>
+                                <li className="is-empty">Brak</li>
                               )}
                             </ul>
                           </>
+                        ) : focusKind === 'player' ||
+                          focusKind === 'npc' ||
+                          focusKind === 'monster' ? (
+                          <p className="ps-muted-note">
+                            Brak pełnej karty — kliknij Edytuj, żeby ją
+                            uzupełnić w Bohaterowie.
+                          </p>
                         ) : (
                           <p className="ps-muted-note">
-                            Tworzenie / edycja w Pionek lub Edycja. Na stole —
-                            podgląd i ruch.
+                            Podgląd na stole. Edycja znacznika w Edycja /
+                            Pionek.
                           </p>
                         )}
+
+                        <span className="ps-hero-kicker">Ekwipunek</span>
+                        <ul className="ps-table-inv">
+                          {focusInv.length ? (
+                            focusInv.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))
+                          ) : (
+                            <li className="is-empty">Pusto</li>
+                          )}
+                        </ul>
                       </>
                     ) : (
-                      <p className="ps-muted-note">Wybierz pionek na mapie.</p>
+                      <p className="ps-muted-note">
+                        Kliknij pionek na mapie albo na liście „Na planszy”.
+                      </p>
                     )}
                   </div>
                 </FloatingPanel>

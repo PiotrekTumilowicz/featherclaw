@@ -23,6 +23,8 @@ import {
 
 type Props = {
   hidden?: boolean
+  /** Otwórz od razu kartę pionka ze stołu (tokenKey G/I/…). */
+  selectTokenKey?: string | null
   /** Po zmianie ekwipunku na karcie — rodzic loguje / syncuje sesję. */
   onInventoryChange?: (info: {
     hero: Hero
@@ -194,7 +196,11 @@ function formatAttrMods(attrs: Partial<Attributes>) {
   }).filter(Boolean)
 }
 
-export function CharacterPanel({ hidden, onInventoryChange }: Props) {
+export function CharacterPanel({
+  hidden,
+  selectTokenKey,
+  onInventoryChange,
+}: Props) {
   const [state, setState] = useState<CharactersState>(() =>
     typeof localStorage === 'undefined'
       ? { templates: [], classes: [], heroes: [] }
@@ -238,6 +244,17 @@ export function CharacterPanel({ hidden, onInventoryChange }: Props) {
       cancelled = true
     }
   }, [])
+
+  // Ze stołu: „Edytuj” → ta sama karta co pionek.
+  useEffect(() => {
+    if (!selectTokenKey) return
+    const key = selectTokenKey.toUpperCase()
+    const match =
+      state.heroes.find(
+        (h) => (h.tokenKey || '').toUpperCase() === key,
+      ) ?? null
+    if (match) setSelectedId(match.id)
+  }, [selectTokenKey, state.heroes])
 
   const selected = state.heroes.find((h) => h.id === selectedId) ?? null
   const stats = selected

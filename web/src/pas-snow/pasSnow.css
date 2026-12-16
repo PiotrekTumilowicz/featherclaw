@@ -1359,9 +1359,94 @@ body.ps-panel-dragging * {
   margin-top: 6px;
 }
 
+.pas-snow-root .ps-float-title-action {
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 3px 8px !important;
+  min-width: 0 !important;
+  width: auto !important;
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 55%, var(--ps-line)) !important;
+  background: color-mix(in srgb, var(--ps-accent) 14%, transparent) !important;
+  color: var(--ps-accent) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-float-title-action:hover,
+.pas-snow-root .ps-float-title-action:focus-visible {
+  background: color-mix(in srgb, var(--ps-accent) 28%, transparent) !important;
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-fg) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  letter-spacing: 0.08em !important;
+}
+
+.pas-snow-root .ps-table-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-line) 80%, transparent);
+}
+
+.pas-snow-root .ps-table-card-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--ps-token-edge, var(--ps-accent));
+  background: var(--ps-token);
+  color: #161a15;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.pas-snow-root .ps-table-card-who {
+  min-width: 0;
+}
+
 .pas-snow-root .ps-table-card .ps-hero-name {
   display: block;
-  margin: 4px 0 2px;
+  margin: 0;
+  color: var(--ps-accent);
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.pas-snow-root .ps-table-card-who .ps-muted-note {
+  margin: 2px 0 0;
+}
+
+.pas-snow-root .ps-table-card-edit {
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  min-width: 0 !important;
+  width: auto !important;
+  border: 1px solid var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 18%, var(--ps-bg)) !important;
+  color: var(--ps-accent) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-table-card-edit:hover,
+.pas-snow-root .ps-table-card-edit:focus-visible {
+  background: var(--ps-accent) !important;
+  color: var(--ps-btn-ink) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  letter-spacing: 0.04em !important;
 }
 
 .pas-snow-root .ps-table-stats,
@@ -1372,6 +1457,33 @@ body.ps-panel-dragging * {
   display: grid;
   gap: 4px;
   font-size: 13px;
+}
+
+.pas-snow-root .ps-table-stats-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-table-stats-grid li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--ps-line) 75%, transparent);
+  background: color-mix(in srgb, var(--ps-bg) 55%, transparent);
+}
+
+.pas-snow-root .ps-table-stats-grid li span {
+  color: var(--ps-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pas-snow-root .ps-table-stats-grid li strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-fg);
 }
 
 .pas-snow-root .ps-table-inv li {
