@@ -2944,18 +2944,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       role="group"
                       aria-label="Postacie"
                     >
-                      <button
-                        type="button"
-                        className={
-                          'ps-map-aux-btn' +
-                          (tool === 'move' ? ' is-permit-on' : '')
-                        }
-                        aria-pressed={tool === 'move'}
-                        onClick={() => pickMapTool('move')}
-                        title="Kliknij postać, potem wolne pole"
-                      >
-                        Przenieś
-                      </button>
                       {(scene.cast ?? players).length === 0 ? (
                         <p className="ps-map-empty-cast">Brak obsady</p>
                       ) : (
@@ -2970,7 +2958,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                               }
                               aria-pressed={tool === key}
                               onClick={() => pickMapTool(key)}
-                              title={names[key]}
+                              title={`Ustaw ${names[key]} na mapie`}
                             >
                               {labels[key] || '?'} · {names[key]}
                             </button>
@@ -3944,17 +3932,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   <span className="ps-table-cmd-label">Akcje</span>
                   <button
                     type="button"
-                    className={
-                      'ps-table-cmd-btn' + (tool === 'move' ? ' is-on' : '')
-                    }
-                    aria-pressed={tool === 'move'}
-                    onClick={() => pickMapTool('move')}
-                    title="Kliknij postać, potem wolne pole"
-                  >
-                    Przenieś
-                  </button>
-                  <button
-                    type="button"
                     className="ps-table-cmd-btn"
                     onClick={() => {
                       setEditingScene(liveScene)
@@ -4091,16 +4068,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </div>
                     <div className="ps-live-group" role="group" aria-label="Akcje">
                       <span className="ps-hero-kicker">Akcje</span>
-                      <button
-                        type="button"
-                        className={
-                          'ps-permit-chip' + (tool === 'move' ? ' is-on' : '')
-                        }
-                        aria-pressed={tool === 'move'}
-                        onClick={() => pickMapTool('move')}
-                      >
-                        Przenieś
-                      </button>
                       <button
                         type="button"
                         className="ps-permit-chip"
