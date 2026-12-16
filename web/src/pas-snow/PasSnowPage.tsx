@@ -87,6 +87,7 @@ import {
   heroForAccount,
   loadCharactersState,
   saveCharactersState,
+  type Hero,
 } from './characters'
 import {
   CHARACTERS_UPDATED_EVENT,
@@ -173,10 +174,17 @@ type Scene = {
   fogRevealed: Set<string>
   /** Pionki ukryte przed graczami (MG nadal widzi). */
   hiddenTokens: Set<string>
+  /** Klucze pionków przypisane do tej sceny (gracze + NPC/potwory). */
+  cast: string[]
 }
 
 const BOARD_W = 12
 const BOARD_H = 8
+
+/** Stare testowe ptaki → Gustaw / Imogen. */
+const LEGACY_TOKEN_REMAP: Record<string, string> = { S: 'G', K: 'I' }
+const DROP_TOKEN_KEYS = new Set(['W'])
+const DROP_TOKEN_NAMES = new Set(['sowa', 'kawka', 'zwiadowca'])
 
 function allCellKeys(): string[] {
   const keys: string[] = []
@@ -188,6 +196,90 @@ function allCellKeys(): string[] {
 
 function fullFogRevealed(): Set<string> {
   return new Set(allCellKeys())
+}
+
+function heroTokenKey(hero: Hero): string {
+  const raw = (hero.tokenKey || hero.name.slice(0, 1) || '?').trim()
+  return raw.toUpperCase()
+}
+
+function heroKind(hero: Hero): TokenKind {
+  if (hero.role === 'monster') return 'monster'
+  if (hero.role === 'npc') return 'npc'
+  return 'player'
+}
+
+function remapTokenKey(key: string): string | null {
+  if (DROP_TOKEN_KEYS.has(key)) return null
+  return LEGACY_TOKEN_REMAP[key] ?? key
+}
+
+function remapPositions(
+  positions: Record<string, string>,
+): Record<string, string> {
+  const next: Record<string, string> = {}
+  for (const [key, cell] of Object.entries(positions)) {
+    const mapped = remapTokenKey(key)
+    if (!mapped) continue
+    if (!(mapped in next)) next[mapped] = cell
+  }
+  return next
+}
+
+function normalizeCast(
+  cast: string[] | undefined,
+  positions: Record<string, string>,
+  playerKeys: string[],
+): string[] {
+  const fromCast = (cast ?? []).map((k) => remapTokenKey(k)).filter(
+    (k): k is string => Boolean(k),
+  )
+  const fromPos = Object.keys(positions)
+  const base = fromCast.length
+    ? fromCast
+    : fromPos.length
+      ? fromPos
+      : playerKeys
+  return [...new Set(base)]
+}
+
+/** Roster mapy = karty postaci (+ ewentualne marker-* z sesji). */
+function rosterFromHeroes(
+  heroes: Hero[],
+  prev: {
+    names: Record<string, string>
+    labels: Record<string, string>
+    kinds: Record<string, TokenKind>
+    inventories: Record<string, string[]>
+  },
+) {
+  const names: Record<string, string> = {}
+  const labels: Record<string, string> = {}
+  const kinds: Record<string, TokenKind> = {}
+  const inventories: Record<string, string[]> = {}
+
+  for (const hero of heroes) {
+    const key = heroTokenKey(hero)
+    if (DROP_TOKEN_NAMES.has(hero.name.trim().toLowerCase())) continue
+    names[key] = hero.name
+    labels[key] = (hero.tokenKey || key).slice(0, 2).toUpperCase()
+    kinds[key] = heroKind(hero)
+    inventories[key] = hero.inventory ?? prev.inventories[key] ?? []
+  }
+
+  for (const [key, name] of Object.entries(prev.names)) {
+    if (key in names) continue
+    const mapped = remapTokenKey(key)
+    if (!mapped || mapped in names) continue
+    if (DROP_TOKEN_NAMES.has(name.trim().toLowerCase())) continue
+    if (!key.startsWith('marker-') && prev.kinds[key] !== 'object') continue
+    names[mapped] = name
+    labels[mapped] = prev.labels[key] ?? mapped
+    kinds[mapped] = prev.kinds[key] ?? 'npc'
+    inventories[mapped] = prev.inventories[key] ?? []
+  }
+
+  return { names, labels, kinds, inventories }
 }
 
 type JournalEntry = {
@@ -218,12 +310,13 @@ function defaultScenes(): Scene[] {
         description: 'Z drugiej strony mostu dochodzi szczęk metalu.',
         rollTitle: 'Spostrzegawczość',
       },
-      positions: { G: '4,4', I: '3,5', W: '9,3' },
+      positions: { G: '4,4', I: '3,5' },
       terrain: new Map(),
       river: true,
       revealed: false,
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
+      cast: ['G', 'I'],
     },
     {
       info: {
@@ -243,6 +336,7 @@ function defaultScenes(): Scene[] {
       revealed: false,
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
+      cast: ['G', 'I'],
     },
   ]
 }
@@ -300,22 +394,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [names, setNames] = useState<Record<string, string>>({
     G: 'Gustaw',
     I: 'Imogen',
-    W: 'Zwiadowca',
   })
   const [labels, setLabels] = useState<Record<string, string>>({
     G: 'G',
     I: 'I',
-    W: 'W',
   })
   const [kinds, setKinds] = useState<Record<string, TokenKind>>({
     G: 'player',
     I: 'player',
-    W: 'monster',
   })
   const [inventories, setInventories] = useState<Record<string, string[]>>({
     G: ['Latarnia × 1', 'Lina × 1'],
     I: ['Notes × 1'],
-    W: [],
   })
   const [entries, setEntries] = useState<JournalEntry[]>([])
   const [markerId, setMarkerId] = useState(0)
@@ -806,6 +896,74 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     [names, kinds],
   )
 
+  const sheetHeroes = useMemo(() => {
+    void charsTick
+    return loadCharactersState().heroes
+  }, [charsTick])
+
+  const castPlayerOptions = useMemo(
+    () =>
+      sheetHeroes.filter(
+        (h) => (h.role ?? 'player') === 'player' && heroTokenKey(h),
+      ),
+    [sheetHeroes],
+  )
+
+  const castNpcOptions = useMemo(
+    () =>
+      sheetHeroes.filter(
+        (h) => h.role === 'npc' || h.role === 'monster',
+      ),
+    [sheetHeroes],
+  )
+
+  // Roster pionków = karty z Bohaterowie (Gustaw/Imogen + NPC MG).
+  useEffect(() => {
+    if (!sheetHeroes.length) return
+    const next = rosterFromHeroes(sheetHeroes, {
+      names,
+      labels,
+      kinds,
+      inventories,
+    })
+    const same =
+      JSON.stringify(next.names) === JSON.stringify(names) &&
+      JSON.stringify(next.labels) === JSON.stringify(labels) &&
+      JSON.stringify(next.kinds) === JSON.stringify(kinds)
+    if (same) return
+    setNames(next.names)
+    setLabels(next.labels)
+    setKinds(next.kinds)
+    setInventories((prev) => {
+      const merged = { ...next.inventories }
+      for (const [k, v] of Object.entries(prev)) {
+        if (k in merged && (!merged[k] || merged[k].length === 0) && v.length) {
+          merged[k] = v
+        }
+      }
+      return merged
+    })
+    setScenes((prev) =>
+      prev.map((s) => ({
+        ...s,
+        positions: remapPositions(s.positions),
+        cast: normalizeCast(
+          s.cast,
+          remapPositions(s.positions),
+          Object.keys(next.names).filter((k) => next.kinds[k] === 'player'),
+        ),
+      })),
+    )
+    setMovePermit((prev) => {
+      const mapped = prev
+        .map((k) => remapTokenKey(k))
+        .filter((k): k is string => k != null)
+      return [...new Set(mapped.filter((k) => k in next.names))]
+    })
+    // names/labels w deps celowo pominięte — sync z kart, nie pętla
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetHeroes])
+
   // Przywróć zapis makiety / poprzedniej sesji raz po mount.
   useEffect(() => {
     if (restored.current) return
@@ -881,6 +1039,56 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
 
     const liveIdx = data.liveScene ?? 0
+    const rawNames = data.names ?? {}
+    const rawLabels = data.labels ?? {}
+    const rawKinds = data.kinds ?? {}
+    const rawInv = data.inventories ?? {}
+
+    // Sowa/Kawka/Zwiadowca → Gustaw/Imogen; wyrzuć stare testowe klucze.
+    const cleanNames: Record<string, string> = {}
+    const cleanLabels: Record<string, string> = {}
+    const cleanKinds: Record<string, TokenKind> = {}
+    const cleanInv: Record<string, string[]> = {}
+    for (const [key, name] of Object.entries(rawNames)) {
+      if (DROP_TOKEN_NAMES.has(String(name).trim().toLowerCase())) {
+        const mapped = remapTokenKey(key)
+        if (!mapped) continue
+        // Zostaw mapowanie pozycji; nazwę nadpiszą karty postaci.
+        continue
+      }
+      const mapped = remapTokenKey(key)
+      if (!mapped) continue
+      if (!(mapped in cleanNames)) {
+        cleanNames[mapped] =
+          mapped === 'G'
+            ? 'Gustaw'
+            : mapped === 'I'
+              ? 'Imogen'
+              : String(name)
+        cleanLabels[mapped] = rawLabels[key] ?? mapped
+        cleanKinds[mapped] = rawKinds[key] ?? 'npc'
+        cleanInv[mapped] = rawInv[key] ?? []
+      }
+    }
+    if (!cleanNames.G) {
+      cleanNames.G = 'Gustaw'
+      cleanLabels.G = 'G'
+      cleanKinds.G = 'player'
+      cleanInv.G = rawInv.G ?? rawInv.S ?? []
+    }
+    if (!cleanNames.I) {
+      cleanNames.I = 'Imogen'
+      cleanLabels.I = 'I'
+      cleanKinds.I = 'player'
+      cleanInv.I = rawInv.I ?? rawInv.K ?? []
+    }
+    cleanKinds.G = 'player'
+    cleanKinds.I = 'player'
+
+    const playerKeys = Object.keys(cleanNames).filter(
+      (k) => cleanKinds[k] === 'player',
+    )
+
     const loaded = data.scenes.map((item, index) => {
       const fogList = (item as { fogRevealed?: string[] }).fogRevealed
       // Brak pola (stary zapis) → pełne odsłonięcie. Jawne [] = pełna mgła.
@@ -890,20 +1098,29 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       // Jednorazowa naprawa przy wczytaniu / syncu z drugiej karty.
       if (index === liveIdx && fog.size === 0) fog = fullFogRevealed()
       const hiddenList = (item as { hiddenTokens?: string[] }).hiddenTokens
+      const positions = remapPositions(item.positions ?? {})
+      const castRaw = (item as { cast?: string[] }).cast
+      const hiddenTokens = new Set(
+        [...(hiddenList ?? [])]
+          .map((k) => remapTokenKey(k))
+          .filter((k): k is string => Boolean(k)),
+      )
       return {
         ...item,
+        positions,
         terrain: new Map(item.terrain),
         fogRevealed: fog,
-        hiddenTokens: new Set(hiddenList ?? []),
+        hiddenTokens,
+        cast: normalizeCast(castRaw, positions, playerKeys),
       }
     })
     setScenes(loaded)
     setEditingScene(data.editingScene ?? 0)
     setLiveScene(liveIdx)
-    if (data.names) setNames(data.names)
-    if (data.labels) setLabels(data.labels)
-    if (data.kinds) setKinds(data.kinds)
-    if (data.inventories) setInventories(data.inventories)
+    setNames(cleanNames)
+    setLabels(cleanLabels)
+    setKinds(cleanKinds)
+    setInventories(cleanInv)
     if (data.entries) {
       const oldGm = 'Kon' + 'rad'
       setEntries(
@@ -921,7 +1138,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       )
     }
     if (typeof data.markerId === 'number') setMarkerId(data.markerId)
-    if (Array.isArray(data.movePermit)) setMovePermit(data.movePermit)
+    if (Array.isArray(data.movePermit)) {
+      setMovePermit(
+        [...new Set(
+          data.movePermit
+            .map((k) => remapTokenKey(k))
+            .filter((k): k is string => Boolean(k)),
+        )],
+      )
+    }
     if (data.roll) {
       const storedRecipe =
         parseStoredRecipe(data.roll.recipe) ??
@@ -930,7 +1155,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         defaultRecipe()
       setRecipe(storedRecipe)
       setResult(data.roll.result ?? '')
-      setOrder(data.roll.order ?? [])
+      const remapQueue = (keys: string[]) =>
+        [...new Set(
+          keys
+            .map((k) => remapTokenKey(k))
+            .filter((k): k is string => Boolean(k)),
+        )]
+      setOrder(remapQueue(data.roll.order ?? []))
       const req = data.roll.request
       if (req) {
         const reqRecipe =
@@ -940,7 +1171,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         setRequest({
           title: req.title,
           recipe: reqRecipe,
-          queue: req.queue ?? [],
+          queue: remapQueue(req.queue ?? []),
         })
       } else {
         setRequest(null)
@@ -1280,9 +1511,31 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       revealed: false,
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
+      cast: [...players],
     }
     setScenes((prev) => [...prev, next])
     setEditingScene(scenes.length)
+  }
+
+  function toggleSceneCast(tokenKey: string) {
+    updateScene(editingScene, (s) => {
+      const cast = new Set(s.cast ?? [])
+      if (cast.has(tokenKey)) {
+        cast.delete(tokenKey)
+        const positions = { ...s.positions }
+        delete positions[tokenKey]
+        const hiddenTokens = new Set(s.hiddenTokens ?? [])
+        hiddenTokens.delete(tokenKey)
+        return {
+          ...s,
+          cast: [...cast],
+          positions,
+          hiddenTokens,
+        }
+      }
+      cast.add(tokenKey)
+      return { ...s, cast: [...cast] }
+    })
   }
 
   function removeScene(index: number) {
@@ -1482,6 +1735,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setLabels((l) => ({ ...l, [key]: label }))
     setKinds((k) => ({ ...k, [key]: markerDraft.kind }))
     setInventories((inv) => ({ ...inv, [key]: [] }))
+    updateScene(editingScene, (s) => ({
+      ...s,
+      cast: [...new Set([...(s.cast ?? []), key])],
+    }))
     setCharacterKey(key)
     pickMapTool(key)
     setGmPanel('map')
@@ -1569,11 +1826,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   useEffect(() => {
     setMapHint('')
   }, [tool, selected])
-
-  function toggleReveal() {
-    const next = !scene.revealed
-    updateScene(activeSceneIndex, (s) => ({ ...s, revealed: next }))
-  }
 
   function onRollClick() {
     if (rolling) return
@@ -2096,6 +2348,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       ✕
                     </button>
                   </header>
+                  <p className="ps-map-step">
+                    {mapLayer === 'terrain'
+                      ? '1. Wybierz kafelek, kliknij pole.'
+                      : mapLayer === 'tokens'
+                        ? '2. Wybierz pionek z obsady, kliknij pole. Przesuń: klik pionek → pole.'
+                        : '3. Odsłoń lub zasłoń pola mgłą.'}
+                  </p>
 
                   <div
                     className={
@@ -2198,53 +2457,54 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         <span className="ps-asset-glyph">↔</span>
                         <span>Przesuń</span>
                       </button>
-                      {Object.keys(names).map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          role="option"
-                          aria-selected={tool === key}
-                          className={
-                            'ps-asset-btn' +
-                            (tool === key ? ' is-selected' : '')
-                          }
-                          onClick={() => pickMapTool(key)}
-                          title={names[key]}
-                        >
-                          <span className="ps-asset-glyph">
-                            {labels[key] || '?'}
-                          </span>
-                          <span>{names[key]}</span>
-                        </button>
-                      ))}
+                      {(scene.cast ?? players).length === 0 ? (
+                        <p className="ps-map-empty-cast">
+                          Brak obsady — zaznacz graczy/NPC w Sceny.
+                        </p>
+                      ) : (
+                        (scene.cast ?? players).map((key) =>
+                          names[key] ? (
+                            <button
+                              key={key}
+                              type="button"
+                              role="option"
+                              aria-selected={tool === key}
+                              className={
+                                'ps-asset-btn' +
+                                (tool === key ? ' is-selected' : '')
+                              }
+                              onClick={() => pickMapTool(key)}
+                              title={names[key]}
+                            >
+                              <span className="ps-asset-glyph">
+                                {labels[key] || '?'}
+                              </span>
+                              <span>{names[key]}</span>
+                            </button>
+                          ) : null,
+                        )
+                      )}
                     </div>
-                    {scene.positions.W ? (
-                      <button
-                        type="button"
-                        className="ps-map-aux-btn"
-                        onClick={toggleReveal}
-                      >
-                        {(scene.revealed ? 'Ukryj: ' : 'Pokaż: ') + names.W}
-                      </button>
-                    ) : null}
                     <div className="ps-move-permit" role="group" aria-label="Pozwolenie na ruch">
                       <span className="ps-hero-kicker">Ruch graczy</span>
-                      {players.map((key) => {
-                        const on = movePermit.includes(key)
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={
-                              'ps-map-aux-btn' + (on ? ' is-permit-on' : '')
-                            }
-                            aria-pressed={on}
-                            onClick={() => toggleMovePermit(key)}
-                          >
-                            {(on ? 'Zablokuj: ' : 'Pozwól: ') + names[key]}
-                          </button>
-                        )
-                      })}
+                      {players
+                        .filter((key) => (scene.cast ?? players).includes(key))
+                        .map((key) => {
+                          const on = movePermit.includes(key)
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={
+                                'ps-map-aux-btn' + (on ? ' is-permit-on' : '')
+                              }
+                              aria-pressed={on}
+                              onClick={() => toggleMovePermit(key)}
+                            >
+                              {(on ? 'Zablokuj: ' : 'Pozwól: ') + names[key]}
+                            </button>
+                          )
+                        })}
                     </div>
                   </div>
 
@@ -2442,6 +2702,66 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           />
                         </label>
                       </div>
+                      <fieldset className="ps-scene-cast">
+                        <legend>Obsada sceny</legend>
+                        <p className="ps-scene-cast-hint">
+                          Zaznacz kto może pojawić się na mapie tej sceny.
+                          NPC i potwory tworzysz w Bohaterowie.
+                        </p>
+                        <div className="ps-scene-cast-group">
+                          <strong>Gracze</strong>
+                          {castPlayerOptions.length === 0 ? (
+                            <span className="ps-muted">Brak kart graczy.</span>
+                          ) : (
+                            castPlayerOptions.map((hero) => {
+                              const key = heroTokenKey(hero)
+                              const on = (scene.cast ?? []).includes(key)
+                              return (
+                                <label key={hero.id} className="ps-scene-cast-item">
+                                  <input
+                                    type="checkbox"
+                                    checked={on}
+                                    onChange={() => toggleSceneCast(key)}
+                                  />
+                                  <span>
+                                    {(labels[key] || key) + ' · ' + hero.name}
+                                  </span>
+                                </label>
+                              )
+                            })
+                          )}
+                        </div>
+                        <div className="ps-scene-cast-group">
+                          <strong>NPC / potwory</strong>
+                          {castNpcOptions.length === 0 ? (
+                            <span className="ps-muted">
+                              Brak — dodaj w Bohaterowie.
+                            </span>
+                          ) : (
+                            castNpcOptions.map((hero) => {
+                              const key = heroTokenKey(hero)
+                              const on = (scene.cast ?? []).includes(key)
+                              return (
+                                <label key={hero.id} className="ps-scene-cast-item">
+                                  <input
+                                    type="checkbox"
+                                    checked={on}
+                                    onChange={() => toggleSceneCast(key)}
+                                  />
+                                  <span>
+                                    {(labels[key] || key) +
+                                      ' · ' +
+                                      hero.name +
+                                      (hero.role === 'monster'
+                                        ? ' (potwór)'
+                                        : ' (NPC)')}
+                                  </span>
+                                </label>
+                              )
+                            })
+                          )}
+                        </div>
+                      </fieldset>
                       <button type="submit">Zapisz scenę</button>
                       <small className="saved" role="status">
                         {savedMsg}

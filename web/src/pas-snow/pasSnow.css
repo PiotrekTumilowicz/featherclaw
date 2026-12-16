@@ -915,13 +915,14 @@ html[data-ps-route='pas-snow'] .pas-snow-root .mobile-deck-tabs {
 }
 
 .pas-snow-root main.player-layout .ps-board-host .board {
-  /* Kwadratowe pola 12×8, bez drugiej ramki (ramka = stage). */
+  /* Kwadratowe pola: --ps-cell × 12 / 8, bez drugiej ramki. */
   border: 0;
-  aspect-ratio: 12 / 8;
-  width: min(100cqw, calc(100cqh * 12 / 8));
-  height: min(100cqh, calc(100cqw * 8 / 12));
-  max-width: 100%;
-  max-height: 100%;
+  --ps-cell: min(calc(100cqw / 12), calc(100cqh / 8));
+  width: calc(var(--ps-cell) * 12);
+  height: calc(var(--ps-cell) * 8);
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
 }
 
 .pas-snow-root main.player-layout .ps-player-profile {
@@ -1620,19 +1621,22 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-board-host .board {
-  /* Fallback bez cq: zawsze widać siatkę (nie 0×0 przy zepsutym kontenerze). */
-  aspect-ratio: 12 / 8;
-  width: min(100%, 56rem);
-  height: auto;
+  /* Kwadratowe komórki: jedna długość boku (--ps-cell). */
+  --ps-cell: min(2.6rem, 7vw);
+  width: calc(var(--ps-cell) * 12);
+  height: calc(var(--ps-cell) * 8);
+  max-width: 100%;
   max-height: 100%;
+  aspect-ratio: auto;
   background: var(--ps-board);
 }
 
-/* Gdy host ma realny rozmiar — dopasuj 12×8 do boxa. */
+/* Gdy host ma realny rozmiar — największe kwadraty, które mieszczą się w boxie. */
 @container (min-width: 8rem) and (min-height: 8rem) {
   .pas-snow-root .ps-board-host .board {
-    width: min(100cqw, calc(100cqh * 12 / 8));
-    height: min(100cqh, calc(100cqw * 8 / 12));
+    --ps-cell: min(calc(100cqw / 12), calc(100cqh / 8));
+    width: calc(var(--ps-cell) * 12);
+    height: calc(var(--ps-cell) * 8);
     max-width: none;
     max-height: none;
   }
@@ -1807,10 +1811,17 @@ body.ps-panel-dragging * {
   opacity: 0.72;
 }
 
+.pas-snow-root .ps-map-layer:not(.is-active) > :not(.ps-map-layer-tab) {
+  display: none;
+}
+
 .pas-snow-root .ps-map-layer.is-active {
   border-color: var(--ps-accent);
   background: color-mix(in srgb, var(--ps-accent) 8%, transparent);
   opacity: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .pas-snow-root .ps-map-layer-tab {
@@ -2494,9 +2505,13 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .board {
+  --ps-cell: 2.5rem;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(12, var(--ps-cell));
+  grid-template-rows: repeat(8, var(--ps-cell));
+  width: calc(var(--ps-cell) * 12);
+  height: calc(var(--ps-cell) * 8);
+  box-sizing: content-box;
   background: var(--ps-board);
   border: 1px solid var(--ps-line);
   /* Skala jak RPG Maker: ostre piksele przy powiększeniu 16×16 */
@@ -2534,7 +2549,7 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .tile {
-  aspect-ratio: auto;
+  aspect-ratio: 1;
   min-width: 0;
   min-height: 0;
   width: 100%;
@@ -2544,8 +2559,9 @@ body.ps-panel-dragging * {
   border: 1px solid color-mix(in srgb, var(--ps-fg) 8%, transparent);
   color: color-mix(in srgb, var(--ps-fg) 70%, transparent);
   background: transparent;
-  font-size: clamp(9px, 1.4cqw, 14px);
+  font-size: clamp(9px, calc(var(--ps-cell) * 0.38), 14px);
   padding: 0;
+  box-sizing: border-box;
 }
 
 .pas-snow-root .water {
@@ -3287,8 +3303,71 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-board-viewport .board {
-  width: min(92vw, 42rem);
-  max-width: 100%;
+  --ps-cell: min(calc(min(92vw, 42rem) / 12), calc(70vh / 8), 2.75rem);
+  width: calc(var(--ps-cell) * 12);
+  height: calc(var(--ps-cell) * 8);
+  max-width: none;
+}
+
+.pas-snow-root .ps-map-step {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ps-accent);
+}
+
+.pas-snow-root .ps-map-empty-cast {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11px;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-scene-cast {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ps-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pas-snow-root .ps-scene-cast legend {
+  padding: 0 4px;
+  color: var(--ps-accent);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pas-snow-root .ps-scene-cast-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-scene-cast-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pas-snow-root .ps-scene-cast-group strong {
+  font-size: 12px;
+}
+
+.pas-snow-root .ps-scene-cast-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-muted {
+  color: var(--ps-muted);
+  font-size: 12px;
 }
 
 .pas-snow-root .ps-status-hint {
