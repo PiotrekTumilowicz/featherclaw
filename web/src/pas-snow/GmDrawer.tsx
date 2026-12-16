@@ -67,7 +67,7 @@ export const GM_WORKSPACE_TITLES: Record<
   edit: 'Edycja sceny i postaci',
   marker: 'Nowy pionek',
   journal: 'Dziennik sesji',
-  feedback: 'Zeszyt MG — lore, bestiariusz, notatki, feedback',
+  feedback: 'Zeszyt',
 }
 
 type WorkspaceProps = {

@@ -2189,11 +2189,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }, [isGM, playerHeroStats, charsTick])
 
   const onPlayTable = isGM && gmPanel === null
+  const whereHere = !isGM
+    ? 'Stół'
+    : gmPanel === null || gmPanel === 'table'
+      ? 'Stół'
+      : GM_WORKSPACE_TITLES[gmPanel]
 
   return (
     <div
       className="pas-snow-page"
       data-ps-palette={palette}
+      data-ps-role={isGM ? 'gm' : 'player'}
+      data-ps-where={whereHere}
       style={{ ['--ps-font-scale' as string]: String(fontScale) }}
     >
       {tokenMenu && isGM ? (
@@ -2228,6 +2235,19 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             ← Wstecz
           </a>
           <span className="pas-snow-chrome-brand">Pas Snów</span>
+          <span className="pas-snow-chrome-context" aria-live="polite">
+            <span
+              className={
+                'pas-snow-chrome-role' + (isGM ? ' is-gm' : ' is-player')
+              }
+            >
+              {isGM ? 'MG' : 'Gracz'}
+            </span>
+            <span className="pas-snow-chrome-sep" aria-hidden>
+              /
+            </span>
+            <strong className="pas-snow-chrome-where">{whereHere}</strong>
+          </span>
         </div>
         <AccountMenu
           palette={palette}
@@ -2257,15 +2277,22 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           <div className="ps-status-bar" aria-live="polite">
             {isGM ? (
               <>
-                <span>
-                  Gracze widzą: {scenes[liveScene]?.info.sceneTitle ?? '—'}
+                <span className="ps-status-primary">
+                  Live:{' '}
+                  <strong>
+                    {scenes[liveScene]?.info.sceneTitle ?? '—'}
+                  </strong>
                 </span>
-                <span>
+                <span
+                  className={
+                    'ps-status-turn' + (active || request ? ' is-hot' : '')
+                  }
+                >
                   {active
                     ? 'Tura: ' + names[active]
                     : request
                       ? 'Rzut w toku'
-                      : 'Brak aktywnego rzutu'}
+                      : 'Bez rzutu'}
                 </span>
                 {movePermit.length ? (
                   <span className="ps-status-permit">
@@ -2275,18 +2302,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               </>
             ) : (
               <>
-                <span className="ps-status-scene">
-                  {scene.info.town} · {scene.info.sceneTitle}
+                <span className="ps-status-primary">
+                  <strong>{scene.info.sceneTitle}</strong>
                 </span>
-                <span>
+                <span>{scene.info.town}</span>
+                <span
+                  className={
+                    'ps-status-turn' +
+                    (myTurn || canPlayerMove ? ' is-hot' : '')
+                  }
+                >
                   {myTurn
                     ? 'Twoja tura'
                     : active
                       ? 'Tura: ' + names[active]
                       : request
-                        ? 'Oczekiwanie na rzut'
+                        ? 'Czekaj na rzut'
                         : canPlayerMove
-                          ? 'Możesz ruszyć pionkiem'
+                          ? 'Możesz ruszyć'
                           : 'Przy stole'}
                 </span>
               </>
@@ -2654,6 +2687,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </button>
                       <button
                         type="button"
+                        className="ps-btn ps-btn-primary"
                         disabled={editingScene === liveScene}
                         onClick={publishScene}
                       >
@@ -2668,17 +2702,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         Usuń scenę
                       </button>
                     </div>
-                    <small>
-                      Gracze widzą: {scenes[liveScene]?.info.sceneTitle}.
-                      Edytor mapy tylko stąd (brak osobnego przycisku Mapa w
-                      docku).
-                    </small>
 
                     <form
                       className="edit-form ps-form-wide ps-scene-edit-inline"
                       onSubmit={onSaveSceneOnly}
                     >
-                      <h3>Edytuj wybraną scenę</h3>
+                      <h3>Scena</h3>
                       <div className="ps-form-cols">
                         <label>
                           Miejscowość
@@ -2739,8 +2768,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       <fieldset className="ps-scene-cast">
                         <legend>Obsada sceny</legend>
                         <p className="ps-scene-cast-hint">
-                          Zaznacz kto może pojawić się na mapie tej sceny.
-                          NPC i potwory tworzysz w Bohaterowie.
+                          Kto może stanąć na mapie tej sceny.
                         </p>
                         <div className="ps-scene-cast-group">
                           <strong>Gracze</strong>
@@ -2796,7 +2824,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           )}
                         </div>
                       </fieldset>
-                      <button type="submit">Zapisz scenę</button>
+                      <button type="submit" className="ps-btn ps-btn-primary">
+                        Zapisz scenę
+                      </button>
                       <small className="saved" role="status">
                         {savedMsg}
                       </small>
@@ -2880,6 +2910,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </div>
                     <button
                       type="button"
+                      className="ps-btn ps-btn-primary"
                       disabled={
                         rolling ||
                         editingScene !== liveScene ||
@@ -3720,6 +3751,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </fieldset>
                     <button
                       type="button"
+                      className="ps-btn ps-btn-primary"
                       disabled={
                         rolling ||
                         editingScene !== liveScene ||

@@ -107,8 +107,20 @@
   --ps-fog: #d0d8cc;
 }
 
-/* ——— Shell ——— */
+/* ——— Shell + wspólny rytm (MG = gracz) ——— */
 .pas-snow-page {
+  /* Spacing scale — równe, przewidywalne odstępy. */
+  --ps-space-1: 4px;
+  --ps-space-2: 8px;
+  --ps-space-3: 12px;
+  --ps-space-4: 16px;
+  --ps-space-5: 24px;
+  --ps-ui-gap: var(--ps-space-2);
+  --ps-ui-pad: var(--ps-space-3);
+  --ps-ctrl-h: 2.25rem;
+  --ps-radius: 0;
+  --ps-font-scale: 1;
+
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -122,9 +134,7 @@
     ),
     var(--ps-bg);
   color: var(--ps-fg);
-  --ps-font-scale: 1;
   font: 15px 'IBM Plex Mono', ui-monospace, monospace;
-  /* Jedna skala na cały UI (px, rem, przyciski, panele) — nie tylko dziedziczony font. */
   zoom: var(--ps-font-scale, 1);
 }
 
@@ -144,23 +154,69 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-2) var(--ps-space-4);
   border-bottom: 1px solid var(--ps-line);
   background: color-mix(in srgb, var(--ps-panel) 92%, transparent);
   color: var(--ps-muted);
   font-size: 12px;
   letter-spacing: 0.04em;
   position: relative;
-  /* Ponad globalnym CRT (body::before/after ≈ 9998–9999). */
   z-index: 10020;
 }
 
 .pas-snow-chrome-start {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ps-space-3);
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pas-snow-chrome-context {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  min-width: 0;
+  margin-left: var(--ps-space-2);
+  padding-left: var(--ps-space-3);
+  border-left: 1px solid var(--ps-line);
+  color: var(--ps-muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pas-snow-chrome-role {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border: 1px solid var(--ps-line);
+  color: var(--ps-muted);
+}
+
+.pas-snow-chrome-role.is-gm {
+  border-color: color-mix(in srgb, var(--ps-accent) 55%, var(--ps-line));
+  color: var(--ps-accent);
+  background: color-mix(in srgb, var(--ps-accent) 12%, transparent);
+}
+
+.pas-snow-chrome-role.is-player {
+  border-color: color-mix(in srgb, var(--ps-fg) 28%, var(--ps-line));
+  color: var(--ps-fg);
+}
+
+.pas-snow-chrome-sep {
+  opacity: 0.45;
+}
+
+.pas-snow-chrome-where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ps-fg);
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .pas-snow-chrome-back {
@@ -854,20 +910,76 @@
 .pas-snow-root main {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 10px clamp(12px, 2.5vw, 28px) 12px;
+  padding: var(--ps-ui-pad) clamp(12px, 2.5vw, 28px);
   display: grid;
-  gap: 10px;
+  gap: var(--ps-ui-gap);
   overflow: hidden;
 }
 
-/* Gracz — panele jak w Photoshopie: wspólna siatka, wspólna ramka */
+/* ——— Wspólne przyciski (MG + gracz) ——— */
+.pas-snow-root .ps-btn,
+.pas-snow-root .edit-form > button[type='submit'],
+.pas-snow-root .scene-actions > button,
+.pas-snow-root .request > button:not(.ps-table-roll-more),
+.pas-snow-root .ps-table-roll > button:not(.ps-table-roll-more),
+.pas-snow-root .marker-form > button[type='submit'],
+.pas-snow-root .note-form > button[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ps-ctrl-h);
+  padding: 0 var(--ps-space-3) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-panel) !important;
+  color: var(--ps-fg) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+.pas-snow-root .ps-btn:hover,
+.pas-snow-root .ps-btn:focus-visible,
+.pas-snow-root .edit-form > button[type='submit']:hover,
+.pas-snow-root .scene-actions > button:hover,
+.pas-snow-root .request > button:not(.ps-table-roll-more):hover,
+.pas-snow-root .ps-table-roll > button:not(.ps-table-roll-more):hover {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 10%, var(--ps-panel)) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+  letter-spacing: 0.04em !important;
+}
+
+.pas-snow-root .ps-btn-primary,
+.pas-snow-root button.ps-btn-primary {
+  border-color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 26%, var(--ps-bg)) !important;
+  color: var(--ps-accent) !important;
+  font-weight: 700 !important;
+}
+
+.pas-snow-root .ps-btn-primary:hover,
+.pas-snow-root .ps-btn-primary:focus-visible,
+.pas-snow-root button.ps-btn-primary:hover:not(:disabled) {
+  background: var(--ps-accent) !important;
+  color: var(--ps-btn-ink) !important;
+}
+
+/* Gracz — ta sama siatka odstępów co MG */
 .pas-snow-root main.player-layout {
-  --ps-ui-gap: 8px;
-  --ps-ui-pad: 10px;
   --ps-ui-line: 1px solid var(--ps-line);
   grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
   grid-template-rows: auto minmax(0, 1fr) minmax(7.5rem, 22vh);
-  padding: 10px;
+  padding: var(--ps-ui-pad);
   gap: var(--ps-ui-gap);
 }
 
@@ -948,11 +1060,9 @@
 }
 
 .pas-snow-root main.gm-layout {
-  --ps-ui-gap: 8px;
-  --ps-ui-pad: 10px;
   grid-template-columns: 1fr;
   grid-template-rows: auto auto minmax(0, 1fr);
-  padding: 10px;
+  padding: var(--ps-ui-pad);
   gap: var(--ps-ui-gap);
 }
 
@@ -1574,15 +1684,30 @@ body.ps-panel-dragging * {
   flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  align-items: baseline;
-  padding: 6px 10px;
+  gap: var(--ps-space-2) var(--ps-space-4);
+  align-items: center;
+  padding: var(--ps-space-2) var(--ps-space-3);
   border: 1px solid var(--ps-line);
   background: var(--ps-panel);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-status-primary {
+  color: var(--ps-fg);
+  letter-spacing: 0.06em;
+}
+
+.pas-snow-root .ps-status-primary strong {
+  color: var(--ps-accent);
+  font-weight: 700;
+}
+
+.pas-snow-root .ps-status-turn.is-hot {
+  color: var(--ps-accent);
+  font-weight: 700;
 }
 
 .pas-snow-root .ps-status-result {
@@ -1789,8 +1914,8 @@ body.ps-panel-dragging * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-3) var(--ps-space-4);
   border-bottom: 1px solid var(--ps-line);
   background: var(--ps-panel);
 }
@@ -1800,6 +1925,7 @@ body.ps-panel-dragging * {
   font-size: 0.95rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--ps-accent);
 }
 
 .pas-snow-root .ps-workspace-close {
@@ -1816,7 +1942,7 @@ body.ps-panel-dragging * {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 16px 18px 22px;
+  padding: var(--ps-space-4);
 }
 
 .pas-snow-root .ps-workspace-grid {
@@ -2076,10 +2202,10 @@ body.ps-panel-dragging * {
   z-index: 10010;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--ps-space-2);
   align-items: stretch;
   justify-content: flex-start;
-  padding: 10px 0 4px;
+  padding: var(--ps-space-2) 0 0;
   border: 0;
   background: transparent;
   isolation: isolate;
@@ -2415,11 +2541,11 @@ body.ps-panel-dragging * {
 
 .pas-snow-root .ps-hero-kicker {
   display: block;
+  margin: var(--ps-space-3) 0 var(--ps-space-1);
   font-size: 10px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ps-muted);
-  margin-bottom: 4px;
 }
 
 .pas-snow-root .ps-hero-card {
@@ -3445,10 +3571,11 @@ body.ps-panel-dragging * {
 
 .pas-snow-root .ps-map-step {
   margin: 0;
-  padding: 4px 6px;
+  padding: var(--ps-space-2);
   font-size: 11px;
   line-height: 1.35;
   color: var(--ps-accent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-line) 70%, transparent);
 }
 
 .pas-snow-root .ps-map-empty-cast {
