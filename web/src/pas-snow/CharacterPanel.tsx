@@ -687,7 +687,7 @@ export function CharacterPanel({
             />
           </label>
           <label>
-            Pionek (1–3 znaki)
+            Podpis na mapie (1–3 znaki)
             <input
               value={selected.tokenKey ?? ''}
               maxLength={3}

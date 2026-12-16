@@ -66,7 +66,7 @@ export function TokenContextMenu({
       ref={ref}
       className="ps-token-menu"
       role="menu"
-      aria-label={`Pionek ${tokenLabel}`}
+      aria-label={`Postać ${tokenLabel}`}
       style={{ left, top }}
     >
       <header className="ps-token-menu-head">{tokenLabel}</header>

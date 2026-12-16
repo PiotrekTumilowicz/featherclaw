@@ -1917,7 +1917,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     pickMapTool(key)
     setGmPanel('map')
     setMarkerDraft({ kind: 'npc', name: '', label: '' })
-    setMapHint('Kliknij wolne pole, aby ustawić pionek „' + name + '”.')
+    setMapHint('Kliknij wolne pole, aby ustawić postać „' + name + '”.')
   }
 
   function placePiece(piece: string, key: string, terrain: Terrain, marker?: string) {
@@ -1949,16 +1949,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       setMapHint(
         selected === playerKey
           ? 'Anulowano wybór pionka.'
-          : 'Wybrano Twój pionek. Wskaż pole docelowe.',
+          : 'Wybrano Twoją postać. Wskaż pole docelowe.',
       )
       return
     }
     if (selected !== playerKey) {
-      setMapHint('Najpierw kliknij swój pionek.')
+      setMapHint('Najpierw kliknij swoją postać.')
       return
     }
     if (placePiece(playerKey, key, terrain, marker)) {
-      setMapHint('Przesunięto pionek.')
+      setMapHint('Przeniesiono postać.')
     }
   }
 
@@ -3478,7 +3478,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       />
                     </label>
                     <label>
-                      Podpis na pionku
+                      Podpis na mapie
                       <input
                         required
                         maxLength={3}
@@ -3545,9 +3545,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 onClose={() => setGmPanel(null)}
               >
                 <form
-                  className="marker-form ps-form-wide"
+                  className="marker-form ps-form-wide ps-marker-form"
                   onSubmit={onAddMarker}
                 >
+                  <p className="ps-form-lead">
+                    Dodaj NPC, potwora albo przedmiot do obsady sceny, potem
+                    ustaw go na mapie.
+                  </p>
                   <div className="ps-form-cols">
                     <label>
                       Rodzaj
@@ -3560,8 +3564,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           }))
                         }
                       >
-                        <option value="npc">Postać niezależna</option>
-                        <option value="player">Postać gracza</option>
+                        <option value="npc">NPC</option>
+                        <option value="player">Gracz</option>
                         <option value="monster">Potwór</option>
                         <option value="object">Przedmiot</option>
                       </select>
@@ -3571,6 +3575,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       <input
                         required
                         maxLength={50}
+                        placeholder="np. Młynarz"
                         value={markerDraft.name}
                         onChange={(e) =>
                           setMarkerDraft((d) => ({
@@ -3580,11 +3585,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                       />
                     </label>
-                    <label>
+                    <label className="ps-form-span">
                       Podpis na mapie
                       <input
                         required
                         maxLength={3}
+                        placeholder="1–3 znaki, np. M"
                         value={markerDraft.label}
                         onChange={(e) =>
                           setMarkerDraft((d) => ({
@@ -3595,7 +3601,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       />
                     </label>
                   </div>
-                  <button type="submit">Dodaj pionek</button>
+                  <div className="ps-form-actions">
+                    <button type="submit" className="ps-btn ps-btn-primary">
+                      Dodaj postać
+                    </button>
+                  </div>
                 </form>
               </GmWorkspace>
             ) : isGM && gmPanel === 'journal' ? (
@@ -4201,7 +4211,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                                     ? 'NPC'
                                     : focusKind === 'object'
                                       ? 'Przedmiot'
-                                      : 'Pionek'}
+                                      : 'Postać'}
                             </small>
                           </div>
                           <button
@@ -4267,8 +4277,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           </p>
                         ) : (
                           <p className="ps-muted-note">
-                            Podgląd na stole. Edycja znacznika w Edycja /
-                            Pionek.
+                            Podgląd na stole. Edycja w Edycja / Postać.
                           </p>
                         )}
 

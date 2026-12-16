@@ -2010,10 +2010,11 @@ body.ps-panel-dragging * {
 
 .pas-snow-root .ps-workspace-head h2 {
   margin: 0;
-  font-size: 0.95rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ps-accent);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 650;
+  color: var(--ps-fg);
 }
 
 .pas-snow-root .ps-workspace-close {
@@ -2056,6 +2057,40 @@ body.ps-panel-dragging * {
 
 .pas-snow-root .ps-form-wide {
   max-width: 52rem;
+}
+
+.pas-snow-root .ps-form-lead {
+  margin: 0 0 1rem;
+  max-width: 36rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-marker-form {
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-panel) 88%, var(--ps-bg));
+}
+
+.pas-snow-root .ps-marker-form .ps-form-cols {
+  margin-bottom: 0.35rem;
+}
+
+.pas-snow-root .ps-marker-form label {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-marker-form input,
+.pas-snow-root .ps-marker-form select {
+  margin-top: 0.35rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.95rem;
+  color: var(--ps-fg);
 }
 
 .pas-snow-root .ps-form-cols {

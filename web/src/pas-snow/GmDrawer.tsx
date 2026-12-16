@@ -34,7 +34,7 @@ export const GM_DOCK: { id: GmPanelId; label: string }[] = [
   { id: 'rolls', label: 'Rzuty' },
   { id: 'heroes', label: 'Bohaterowie' },
   { id: 'edit', label: 'Edycja' },
-  { id: 'marker', label: 'Pionek' },
+  { id: 'marker', label: 'Postać' },
   { id: 'journal', label: 'Dziennik' },
   { id: 'feedback', label: 'Zeszyt' },
 ]
@@ -65,7 +65,7 @@ export const GM_WORKSPACE_TITLES: Record<
   rolls: 'Rzuty',
   heroes: 'Bohaterowie',
   edit: 'Edycja sceny i postaci',
-  marker: 'Nowy pionek',
+  marker: 'Nowa postać',
   journal: 'Dziennik sesji',
   feedback: 'Zeszyt',
 }
