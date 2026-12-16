@@ -2939,19 +2939,22 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     >
                       Postacie
                     </button>
-                    <div className="ps-asset-grid" role="listbox" aria-label="Postacie">
+                    <div
+                      className="ps-map-edit-tools"
+                      role="group"
+                      aria-label="Postacie"
+                    >
                       <button
                         type="button"
-                        role="option"
-                        aria-selected={tool === 'move'}
                         className={
-                          'ps-asset-btn' +
-                          (tool === 'move' ? ' is-selected' : '')
+                          'ps-map-aux-btn' +
+                          (tool === 'move' ? ' is-permit-on' : '')
                         }
+                        aria-pressed={tool === 'move'}
                         onClick={() => pickMapTool('move')}
                         title="Kliknij postać, potem wolne pole"
                       >
-                        <span>Przenieś</span>
+                        Przenieś
                       </button>
                       {(scene.cast ?? players).length === 0 ? (
                         <p className="ps-map-empty-cast">Brak obsady</p>
@@ -2961,19 +2964,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                             <button
                               key={key}
                               type="button"
-                              role="option"
-                              aria-selected={tool === key}
                               className={
-                                'ps-asset-btn' +
-                                (tool === key ? ' is-selected' : '')
+                                'ps-map-aux-btn' +
+                                (tool === key ? ' is-permit-on' : '')
                               }
+                              aria-pressed={tool === key}
                               onClick={() => pickMapTool(key)}
                               title={names[key]}
                             >
-                              <span className="ps-asset-glyph">
-                                {labels[key] || '?'}
-                              </span>
-                              <span>{names[key]}</span>
+                              {labels[key] || '?'} · {names[key]}
                             </button>
                           ) : null,
                         )
