@@ -3500,11 +3500,69 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .pixel-board .tile.tile-sprite {
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-position: center;
+  position: relative;
+  background-image: none !important;
+  background-color: transparent;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  overflow: hidden;
+}
+
+.pas-snow-root .pixel-board .tile .tile-face {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background-repeat: no-repeat;
+}
+
+.pas-snow-root .pixel-board .tile > .token {
+  position: relative;
+  z-index: 1;
+}
+
+/* Ukryj wewnętrzną kreskę siatki między połączonymi kafelkami. */
+.pas-snow-root .pixel-board .tile.is-join-e {
+  border-right-color: transparent;
+}
+.pas-snow-root .pixel-board .tile.is-join-s {
+  border-bottom-color: transparent;
+}
+.pas-snow-root .pixel-board .tile.is-join-w {
+  border-left-color: transparent;
+}
+.pas-snow-root .pixel-board .tile.is-join-n {
+  border-top-color: transparent;
+}
+
+.pas-snow-root .ps-tile-tools,
+.pas-snow-root .ps-map-mood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  margin-top: var(--ps-space-2);
+}
+
+.pas-snow-root .ps-asset-upload {
+  border-style: dashed !important;
+  color: var(--ps-muted) !important;
+}
+
+/* Klimat mapy — wspólny filtr, żeby kolory się nie gryzły. */
+.pas-snow-root .pixel-board[data-ps-map-mood='winter'] {
+  filter: saturate(0.82) hue-rotate(6deg) brightness(1.03) contrast(0.96);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='forest'] {
+  filter: saturate(0.88) hue-rotate(-14deg) brightness(0.98) contrast(0.98);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='ember'] {
+  filter: saturate(0.9) hue-rotate(-28deg) brightness(1.02) contrast(1.02)
+    sepia(0.12);
+}
+.pas-snow-root .pixel-board[data-ps-map-mood='slate'] {
+  filter: saturate(0.55) brightness(0.96) contrast(1.05);
 }
 
 .pas-snow-root .ps-board-viewport {
