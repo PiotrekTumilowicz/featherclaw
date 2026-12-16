@@ -1,6 +1,6 @@
 /**
- * Viewport mapy: tylko zoom (kółko / pinch / przyciski).
- * Bez pan — nie koliduje z klikaniem pionków i pól.
+ * Viewport mapy: zoom przez rozmiar komórek (bez transform/pan).
+ * Przy powiększeniu — scroll w kontenerze, klik w pionki bez kolizji.
  */
 import {
   useRef,
@@ -16,8 +16,8 @@ type Props = {
   children: ReactNode
 }
 
-const MIN = 0.5
-const MAX = 2.5
+const MIN = 0.75
+const MAX = 2
 
 function clampScale(n: number) {
   return Math.min(MAX, Math.max(MIN, Math.round(n * 20) / 20))
@@ -32,6 +32,8 @@ export function BoardViewport({
   const pinch = useRef<{ dist: number; scale: number } | null>(null)
 
   function onWheel(e: ReactWheelEvent) {
+    // Zoom tylko z Ctrl/Cmd — zwykłe kółko scrolluje, gdy mapa jest powiększona.
+    if (!(e.ctrlKey || e.metaKey)) return
     e.preventDefault()
     const delta = e.deltaY > 0 ? -0.1 : 0.1
     onScale(clampScale(scale + delta))
@@ -74,6 +76,7 @@ export function BoardViewport({
   return (
     <div
       className={'ps-board-viewport' + (className ? ' ' + className : '')}
+      style={{ ['--ps-map-zoom' as string]: String(scale) }}
       onWheel={onWheel}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
@@ -107,22 +110,13 @@ export function BoardViewport({
           type="button"
           className="ps-float-scale-btn"
           onClick={resetView}
-          aria-label="Reset zoom"
+          aria-label="Dopasuj mapę"
+          title="Dopasuj do okna"
         >
           ⊙
         </button>
       </div>
-      <div className="ps-board-viewport-stage">
-        <div
-          className="ps-board-scale"
-          style={{
-            transform: `scale(${scale})`,
-            transformOrigin: 'center center',
-          }}
-        >
-          {children}
-        </div>
-      </div>
+      <div className="ps-board-viewport-stage">{children}</div>
     </div>
   )
 }

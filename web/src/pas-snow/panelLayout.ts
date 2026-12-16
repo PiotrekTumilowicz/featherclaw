@@ -53,7 +53,11 @@ export function savePanelLayout(layout: Record<TablePanelId, PanelRect>) {
 export function loadMapScale(): number {
   try {
     const n = Number(localStorage.getItem(MAP_SCALE_KEY))
-    if (Number.isFinite(n) && n >= 0.5 && n <= 2.5) return n
+    // Stare 170%+ ucinało mapę (transform+overflow) — wróć do dopasowania.
+    if (Number.isFinite(n) && n >= 0.75 && n <= 2) {
+      if (n > 1.05) return 1
+      return Math.round(n * 20) / 20
+    }
   } catch {
     /* ignore */
   }

@@ -639,10 +639,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         }
         if (
           typeof ps.mapScale === 'number' &&
-          ps.mapScale >= 0.5 &&
-          ps.mapScale <= 2.5
+          ps.mapScale >= 0.75 &&
+          ps.mapScale <= 2
         ) {
-          setMapScale(ps.mapScale)
+          // >105% z poprzedniego transform-zoom ucinało krawędzie.
+          setMapScale(ps.mapScale > 1.05 ? 1 : ps.mapScale)
         }
         if (Array.isArray(ps.dockOrder) && ps.dockOrder.length) {
           const known = new Set<string>(GM_DOCK.map((d) => d.id))
