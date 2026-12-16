@@ -450,6 +450,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     } catch {
       /* ignore */
     }
+    const root = document.documentElement
+    root.style.setProperty('--ps-font-scale', String(fontScale))
+    // rem w UI + zoom na chrome/panele — px w CSS też rosną.
+    root.dataset.psFont = String(fontScale)
+    return () => {
+      root.style.removeProperty('--ps-font-scale')
+      delete root.dataset.psFont
+    }
   }, [fontScale])
 
   function schedulePushUiPrefs() {
@@ -1559,26 +1567,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }
 
   useEffect(() => {
-    if (tool === 'move') {
-      setMapHint(
-        selected
-          ? 'Wybrano: ' + names[selected] + '. Wskaż pole docelowe.'
-          : 'Kliknij znacznik, a potem pole docelowe.',
-      )
-    } else if (
-      isTerrainTool(tool) ||
-      tool === 'fog-reveal' ||
-      tool === 'fog-hide'
-    ) {
-      setMapHint(
-        tool === 'fog-reveal'
-          ? 'Kliknij pole, aby odsłonić je graczom (warstwa mgły).'
-          : tool === 'fog-hide'
-            ? 'Kliknij pole, aby z powrotem zasłonić mgłą.'
-            : 'Kliknij pole, aby użyć wybranego narzędzia.',
-      )
-    }
-  }, [tool, selected, names])
+    setMapHint('')
+  }, [tool, selected])
 
   function toggleReveal() {
     const next = !scene.revealed
@@ -1695,7 +1685,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               : kinds[marker!] === 'object'
                 ? ' object'
                 : '') +
-            (tokenIsHidden && isGM ? ' is-gm-hidden' : '')
+            (tokenIsHidden && isGM ? ' is-gm-hidden' : '') +
+            (marker === selected ? ' is-picked' : '')
           }
           title={names[marker!]}
           style={{
@@ -1703,7 +1694,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               (marker === 'W' && !scene.revealed) || (tokenIsHidden && isGM)
                 ? 0.45
                 : undefined,
-            outline: marker === selected ? '2px solid #fff' : undefined,
           }}
         >
           {labels[marker!]}
@@ -2016,6 +2006,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               </>
             )}
             {result ? <span className="ps-status-result">{result}</span> : null}
+            {mapHint ? <span className="ps-status-hint">{mapHint}</span> : null}
           </div>
 
           {!isGM ? (
@@ -2312,9 +2303,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </div>
                   </div>
 
-                  <p className="ps-map-tool-hint" aria-live="polite">
-                    {mapHint || 'Wybierz asset, potem kliknij pole na mapie.'}
-                  </p>
                 </aside>
 
                 <div className="ps-map-canvas">
@@ -2326,7 +2314,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     className="ps-board-host"
                     scale={mapScale}
                     onScale={setMapScale}
-                    paintMode
                   >
                     <div className="board pixel-board">{boardCells}</div>
                   </BoardViewport>
@@ -3053,7 +3040,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     className="ps-board-host ps-board-host--float"
                     scale={mapScale}
                     onScale={setMapScale}
-                    paintMode={false}
                   >
                     <div className="board pixel-board">{boardCells}</div>
                   </BoardViewport>

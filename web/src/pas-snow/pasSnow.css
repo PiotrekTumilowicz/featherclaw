@@ -123,7 +123,21 @@
     var(--ps-bg);
   color: var(--ps-fg);
   --ps-font-scale: 1;
-  font: calc(15px * var(--ps-font-scale)) 'IBM Plex Mono', ui-monospace, monospace;
+  font: calc(15px * var(--ps-font-scale, 1)) 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* Skala UI — działa na px w chrome/panelach (nie tylko dziedziczenie fontu). */
+html[data-ps-route='pas-snow'] .pas-snow-chrome,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-status-bar,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-workspace,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-player-profile,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-player-journal,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-account-panel,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-float-panel,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-gm-dock,
+html[data-ps-route='pas-snow'] .pas-snow-root .ps-map-editor,
+html[data-ps-route='pas-snow'] .pas-snow-root .mobile-deck-tabs {
+  zoom: var(--ps-font-scale, 1);
 }
 
 .pas-snow-chrome {
@@ -2570,6 +2584,21 @@ body.ps-panel-dragging * {
   filter: grayscale(0.35);
 }
 
+.pas-snow-root .token.is-picked {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--ps-accent), 0 0 12px color-mix(in srgb, var(--ps-accent) 55%, transparent);
+  z-index: 3;
+}
+
+.pas-snow-root .tile:has(.token.is-picked) {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.pas-snow-root .ps-board-viewport-hint {
+  display: none;
+}
+
 /* Menu kontekstowe pionka (PPM / długi dotyk) */
 .ps-token-menu {
   position: fixed;
@@ -3262,13 +3291,8 @@ body.ps-panel-dragging * {
   max-width: 100%;
 }
 
-.pas-snow-root .ps-board-viewport-hint {
-  margin: 0;
-  padding: 0 8px 6px;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--ps-muted);
-  text-align: center;
+.pas-snow-root .ps-status-hint {
+  color: var(--ps-accent);
 }
 
 .pas-snow-root .ps-tile-cats {

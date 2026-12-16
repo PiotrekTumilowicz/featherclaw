@@ -1,5 +1,6 @@
 /**
- * Viewport mapy: zoom (kółko / pinch / przyciski) + pan (przeciąganie / dwa palce).
+ * Viewport mapy: zoom + pan bez kradzieży LPM (klik w pionek / pole działa).
+ * Pan: środkowy przycisk, Space+LPM, prawy przycisk, 2 palce.
  */
 import {
   useEffect,
@@ -16,8 +17,6 @@ type Props = {
   onScale: (next: number) => void
   className?: string
   children: ReactNode
-  /** Gdy true — LPM maluje teren; pan tylko środkowym / dwoma palcami / Space. */
-  paintMode?: boolean
 }
 
 const MIN = 0.5
@@ -32,9 +31,7 @@ export function BoardViewport({
   onScale,
   className,
   children,
-  paintMode = false,
 }: Props) {
-  const hostRef = useRef<HTMLDivElement | null>(null)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const drag = useRef<{
     active: boolean
@@ -49,7 +46,14 @@ export function BoardViewport({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.code === 'Space') spaceDown.current = e.type === 'keydown'
+      if (e.code !== 'Space') return
+      spaceDown.current = e.type === 'keydown'
+      // Nie scrolluj strony spacją nad mapą.
+      if (e.type === 'keydown') {
+        const t = e.target as HTMLElement | null
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return
+        e.preventDefault()
+      }
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('keyup', onKey)
@@ -65,17 +69,18 @@ export function BoardViewport({
     onScale(clampScale(scale + delta))
   }
 
+  /** LPM zostawiamy na klik w pola/pionki — pan tylko specjalnymi gestami. */
   function canPanWithPointer(e: ReactPointerEvent) {
-    if (e.button === 1) return true // middle
+    if (e.button === 1) return true
     if (e.button === 2) return true
-    if (spaceDown.current) return true
-    if (!paintMode && e.button === 0) return true
+    if (e.button === 0 && spaceDown.current) return true
     return false
   }
 
   function onPointerDown(e: ReactPointerEvent) {
     if (!canPanWithPointer(e)) return
     e.preventDefault()
+    e.stopPropagation()
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     drag.current = {
       active: true,
@@ -105,71 +110,82 @@ export function BoardViewport({
       const [a, b] = [e.touches[0], e.touches[1]]
       const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
       pinch.current = { dist, scale }
-      drag.current = null
+      drag.current = {
+        active: true,
+        pointerId: -2,
+        startX: (a.clientX + b.clientX) / 2,
+        startY: (a.clientY + b.clientY) / 2,
+        originX: pan.x,
+        originY: pan.y,
+      }
     }
   }
 
   function onTouchMove(e: ReactTouchEvent) {
-    if (e.touches.length === 2 && pinch.current) {
+    if (e.touches.length === 2 && pinch.current && drag.current) {
       e.preventDefault()
       const [a, b] = [e.touches[0], e.touches[1]]
       const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
       const ratio = dist / Math.max(1, pinch.current.dist)
       onScale(clampScale(pinch.current.scale * ratio))
-    } else if (e.touches.length === 1 && !paintMode) {
-      const t = e.touches[0]
-      if (!drag.current) {
-        drag.current = {
-          active: true,
-          pointerId: -1,
-          startX: t.clientX,
-          startY: t.clientY,
-          originX: pan.x,
-          originY: pan.y,
-        }
-      } else if (drag.current.active) {
-        setPan({
-          x: drag.current.originX + (t.clientX - drag.current.startX),
-          y: drag.current.originY + (t.clientY - drag.current.startY),
-        })
-      }
+      const midX = (a.clientX + b.clientX) / 2
+      const midY = (a.clientY + b.clientY) / 2
+      setPan({
+        x: drag.current.originX + (midX - drag.current.startX),
+        y: drag.current.originY + (midY - drag.current.startY),
+      })
     }
   }
 
   function onTouchEnd(e: ReactTouchEvent) {
-    if (e.touches.length < 2) pinch.current = null
-    if (e.touches.length === 0) drag.current = null
+    if (e.touches.length < 2) {
+      pinch.current = null
+      if (drag.current?.pointerId === -2) drag.current = null
+    }
   }
 
-  function resetView() {
+  function resetView(e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
     setPan({ x: 0, y: 0 })
     onScale(1)
   }
 
+  function bumpScale(delta: number, e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    onScale(clampScale(scale + delta))
+  }
+
   return (
     <div
-      ref={hostRef}
-      className={'ps-board-viewport' + (className ? ' ' + className : '')}
+      className={
+        'ps-board-viewport' +
+        (className ? ' ' + className : '') +
+        (spaceDown.current ? ' is-pan-ready' : '')
+      }
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onContextMenu={(e) => {
-        if (paintMode) return
-        e.preventDefault()
-      }}
+      onContextMenu={(e) => e.preventDefault()}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchEnd}
     >
-      <div className="ps-board-viewport-controls" role="group" aria-label="Mapa">
+      <div
+        className="ps-board-viewport-controls"
+        role="group"
+        aria-label="Zoom mapy"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <button
           type="button"
           className="ps-float-scale-btn"
           disabled={scale <= MIN}
-          onClick={() => onScale(clampScale(scale - 0.1))}
+          onClick={(e) => bumpScale(-0.1, e)}
         >
           −
         </button>
@@ -178,7 +194,7 @@ export function BoardViewport({
           type="button"
           className="ps-float-scale-btn"
           disabled={scale >= MAX}
-          onClick={() => onScale(clampScale(scale + 0.1))}
+          onClick={(e) => bumpScale(0.1, e)}
         >
           +
         </button>
@@ -186,7 +202,7 @@ export function BoardViewport({
           type="button"
           className="ps-float-scale-btn"
           onClick={resetView}
-          title="Wyśrodkuj"
+          aria-label="Wyśrodkuj mapę"
         >
           ⊙
         </button>
@@ -202,11 +218,6 @@ export function BoardViewport({
           {children}
         </div>
       </div>
-      <p className="ps-board-viewport-hint">
-        {paintMode
-          ? 'Zoom: kółko · Pan: środkowy przycisk / Space+LPM / 2 palce'
-          : 'Zoom: kółko · Przesuwanie: przeciągnij lub 2 palce'}
-      </p>
     </div>
   )
 }

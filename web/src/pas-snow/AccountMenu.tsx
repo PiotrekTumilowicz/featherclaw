@@ -363,17 +363,17 @@ export function AccountMenu({
               </label>
             ) : null}
             <label className="ps-font-scale">
-              <span>Rozmiar tekstu</span>
+              <span>Skala UI</span>
               <select
                 value={String(fontScale)}
                 onChange={(e) => onFontScale(Number(e.target.value))}
-                aria-label="Rozmiar tekstu"
+                aria-label="Skala interfejsu"
               >
-                <option value="0.9">Mały</option>
-                <option value="1">Normalny</option>
-                <option value="1.1">Duży</option>
-                <option value="1.25">Większy</option>
-                <option value="1.4">Największy</option>
+                <option value="0.9">90%</option>
+                <option value="1">100%</option>
+                <option value="1.1">110%</option>
+                <option value="1.25">125%</option>
+                <option value="1.4">140%</option>
               </select>
             </label>
             <button
