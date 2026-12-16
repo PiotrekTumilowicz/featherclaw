@@ -121,6 +121,8 @@ import {
   parseTerrain,
   joinMaskFor,
   tileFaceStyle,
+  cellVariation,
+  getTile,
   rasterizeTileUpload,
   type TerrainId,
   type TerrainValue,
@@ -465,12 +467,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     if (isTerrainTool(next, customTiles)) setMapEditMode('paint')
   }
 
-  function brushTerrain(id: TerrainId): Terrain {
-    return makeTerrain(id, {
-      flipX: brushFlipX,
-      flipY: brushFlipY,
-      rot: brushRot,
-    })
+  function brushTerrain(id: TerrainId, x?: number, y?: number): Terrain {
+    const manual = brushFlipX || brushFlipY || brushRot
+    if (manual) {
+      return makeTerrain(id, {
+        flipX: brushFlipX,
+        flipY: brushFlipY,
+        rot: brushRot,
+      })
+    }
+    const tile = getTile(id, customTiles)
+    if (tile.vary && x != null && y != null) {
+      return makeTerrain(id, cellVariation(x, y, tile.vary))
+    }
+    return id
   }
 
   function parseCellKey(key: string): { x: number; y: number } | null {
@@ -2096,8 +2106,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       if (mapEditMode === 'fill') {
         if (!isTerrainTool(action, customTiles)) return
         const keys = floodFillKeys(key, terrainIdOf(terrain))
-        const next = brushTerrain(action)
-        applyTerrainKeys(keys, (map, k) => map.set(k, next))
+        applyTerrainKeys(keys, (map, k) => {
+          const p = parseCellKey(k)
+          map.set(k, brushTerrain(action, p?.x, p?.y))
+        })
         return
       }
       // paint
@@ -2105,9 +2117,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       if (marker && terrainBlocksMove(action, customTiles) && brushSize === 1) {
         return
       }
-      const next = brushTerrain(action)
       const keys = cellsInBrush(parsed.x, parsed.y, brushSize)
-      applyTerrainKeys(keys, (map, k) => map.set(k, next))
+      applyTerrainKeys(keys, (map, k) => {
+        const p = parseCellKey(k)
+        map.set(k, brushTerrain(action, p?.x, p?.y))
+      })
       return
     }
 
@@ -2319,17 +2333,26 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           }
         : {}
       const tid = terrainIdOf(terrain)
-      const joinMask = tileJoin
-        ? joinMaskFor(tid, {
-            n: y > 0 ? terrainIdOf(cellTerrain(scene, x, y - 1)) : null,
-            e: x < 11 ? terrainIdOf(cellTerrain(scene, x + 1, y)) : null,
-            s: y < 7 ? terrainIdOf(cellTerrain(scene, x, y + 1)) : null,
-            w: x > 0 ? terrainIdOf(cellTerrain(scene, x - 1, y)) : null,
-          })
-        : 0
+      const tileDef = getTile(tid, customTiles)
+      let faceTerrain = terrain
+      if (typeof terrain === 'string' && tileDef.vary) {
+        faceTerrain = makeTerrain(
+          tid,
+          cellVariation(x, y, tileDef.vary),
+        )
+      }
+      const joinMask =
+        tileJoin && tileDef.joins
+          ? joinMaskFor(tid, {
+              n: y > 0 ? terrainIdOf(cellTerrain(scene, x, y - 1)) : null,
+              e: x < 11 ? terrainIdOf(cellTerrain(scene, x + 1, y)) : null,
+              s: y < 7 ? terrainIdOf(cellTerrain(scene, x, y + 1)) : null,
+              w: x > 0 ? terrainIdOf(cellTerrain(scene, x - 1, y)) : null,
+            })
+          : 0
       const faceCss = playerHidden
         ? undefined
-        : tileFaceStyle(terrain, joinMask, customTiles, tileJoin)
+        : tileFaceStyle(faceTerrain, joinMask, customTiles, tileJoin)
       const joinClass =
         (joinMask & 1 ? ' is-join-n' : '') +
         (joinMask & 2 ? ' is-join-e' : '') +

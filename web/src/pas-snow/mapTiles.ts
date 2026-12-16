@@ -17,6 +17,10 @@ export type TileDef = {
   color: string
   /** Blokuje ruch pionków */
   blocksMove?: boolean
+  /** Przycinaj wspólne krawędzie (tylko tile z ramką — dywan/ściana/lawa). */
+  joins?: boolean
+  /** Losowe odbicie/obrót wg pozycji komórki (podłoże bez „kratki”). */
+  vary?: 'flip' | 'rot'
 }
 
 export type TileCategory = {
@@ -45,107 +49,47 @@ export const MAP_MOODS = [
 
 export type MapMood = (typeof MAP_MOODS)[number]['id']
 
-/** Spójna paleta Pas Snów: chłodne zielenie, śnieg, przygaszone akcenty. */
+/** Oryginalne extracty z arkuszy RPG + flagi joins/vary. */
 export const TILE_CATEGORIES: TileCategory[] = [
   {
     id: 'ground',
     label: 'Podłoże',
     tiles: [
-      { id: 'ground', label: 'Ziemia', src: '/tiles/ground.png', color: '#24322a' },
-      { id: 'grass', label: 'Trawa', src: '/tiles/grass.png', color: '#364a3a' },
-      { id: 'dirt', label: 'Glina', src: '/tiles/dirt.png', color: '#5a4636' },
-      { id: 'path', label: 'Ścieżka', src: '/tiles/path.png', color: '#7e7056' },
-      { id: 'sand', label: 'Piasek', src: '/tiles/sand.png', color: '#a49470' },
-      { id: 'snow', label: 'Śnieg', src: '/tiles/snow.png', color: '#cedae0' },
-      { id: 'ice', label: 'Lód', src: '/tiles/ice.png', color: '#9ebaca' },
-      { id: 'wood', label: 'Deski', src: '/tiles/wood.png', color: '#62503e' },
-      { id: 'shipdeck', label: 'Pokład', src: '/tiles/shipdeck.png', color: '#4a3c2e' },
-      { id: 'stonefloor', label: 'Kamień', src: '/tiles/stonefloor.png', color: '#38444e' },
-      { id: 'cobble', label: 'Bruk', src: '/tiles/cobble.png', color: '#4a5862' },
-      { id: 'carpet', label: 'Dywan', src: '/tiles/carpet.png', color: '#663a42' },
-      { id: 'farm', label: 'Pole', src: '/tiles/farm.png', color: '#5a4636' },
+      { id: 'ground', label: 'Ziemia', src: '/tiles/ground.png', color: '#4a5540', vary: 'flip' },
+      { id: 'grass', label: 'Trawa', src: '/tiles/grass.png', color: '#3d6b3a', vary: 'flip' },
+      { id: 'dirt', label: 'Glina', src: '/tiles/dirt.png', color: '#6b5340', vary: 'flip' },
+      { id: 'path', label: 'Ścieżka', src: '/tiles/path.png', color: '#8a7a5c', vary: 'flip' },
+      { id: 'sand', label: 'Piasek', src: '/tiles/sand.png', color: '#c2a86a', vary: 'flip' },
+      { id: 'snow', label: 'Śnieg', src: '/tiles/snow.png', color: '#d8e2ea', vary: 'flip' },
+      { id: 'ice', label: 'Lód', src: '/tiles/ice.png', color: '#b8d4e8', vary: 'flip' },
+      { id: 'wood', label: 'Deski', src: '/tiles/wood.png', color: '#7a5a38', vary: 'flip' },
+      { id: 'shipdeck', label: 'Pokład', src: '/tiles/shipdeck.png', color: '#6a4a30', vary: 'flip' },
+      { id: 'stonefloor', label: 'Kamień', src: '/tiles/stonefloor.png', color: '#6a6e72', vary: 'rot' },
+      { id: 'cobble', label: 'Bruk', src: '/tiles/cobble.png', color: '#5a5e62', vary: 'rot' },
+      { id: 'carpet', label: 'Dywan', src: '/tiles/carpet.png', color: '#8a3030', joins: true },
+      { id: 'farm', label: 'Pole', src: '/tiles/farm.png', color: '#7a6a40', vary: 'flip' },
     ],
   },
   {
     id: 'water',
     label: 'Woda',
     tiles: [
-      {
-        id: 'water',
-        label: 'Woda',
-        src: '/tiles/water.png',
-        color: '#2a4458',
-        blocksMove: true,
-      },
-      {
-        id: 'deepwater',
-        label: 'Głębia',
-        src: '/tiles/deepwater.png',
-        color: '#1a3044',
-        blocksMove: true,
-      },
-      {
-        id: 'swamp',
-        label: 'Bagagnisko',
-        src: '/tiles/swamp.png',
-        color: '#354438',
-        blocksMove: true,
-      },
-      {
-        id: 'lava',
-        label: 'Lawa',
-        src: '/tiles/lava.png',
-        color: '#8a4a30',
-        blocksMove: true,
-      },
+      { id: 'water', label: 'Woda', src: '/tiles/water.png', color: '#2a4a6a', blocksMove: true, vary: 'flip' },
+      { id: 'deepwater', label: 'Głębia', src: '/tiles/deepwater.png', color: '#1a3050', blocksMove: true, vary: 'flip' },
+      { id: 'swamp', label: 'Bagagnisko', src: '/tiles/swamp.png', color: '#3a4a32', blocksMove: true, vary: 'flip' },
+      { id: 'lava', label: 'Lawa', src: '/tiles/lava.png', color: '#c45a20', blocksMove: true, joins: true, vary: 'flip' },
     ],
   },
   {
     id: 'obstacles',
     label: 'Przeszkody',
     tiles: [
-      {
-        id: 'wall',
-        label: 'Ściana',
-        src: '/tiles/wall.png',
-        color: '#3a4048',
-        blocksMove: true,
-      },
-      {
-        id: 'rock',
-        label: 'Skała',
-        src: '/tiles/rock.png',
-        color: '#4e4c48',
-        blocksMove: true,
-      },
-      {
-        id: 'cliff',
-        label: 'Urwisko',
-        src: '/tiles/cliff.png',
-        color: '#45423e',
-        blocksMove: true,
-      },
-      {
-        id: 'rubble',
-        label: 'Gruz',
-        src: '/tiles/rubble.png',
-        color: '#524c44',
-        blocksMove: true,
-      },
-      {
-        id: 'fence',
-        label: 'Płot',
-        src: '/tiles/fence.png',
-        color: '#4e4034',
-        blocksMove: true,
-      },
-      {
-        id: 'crystal',
-        label: 'Kryształ',
-        src: '/tiles/crystal.png',
-        color: '#4a6e8a',
-        blocksMove: true,
-      },
+      { id: 'wall', label: 'Ściana', src: '/tiles/wall.png', color: '#3a3a3a', blocksMove: true, joins: true },
+      { id: 'rock', label: 'Skała', src: '/tiles/rock.png', color: '#5a5854', blocksMove: true, vary: 'rot' },
+      { id: 'cliff', label: 'Urwisko', src: '/tiles/cliff.png', color: '#4a4540', blocksMove: true },
+      { id: 'rubble', label: 'Gruz', src: '/tiles/rubble.png', color: '#5c5348', blocksMove: true, vary: 'rot' },
+      { id: 'fence', label: 'Płot', src: '/tiles/fence.png', color: '#5a4030', blocksMove: true },
+      { id: 'crystal', label: 'Kryształ', src: '/tiles/crystal.png', color: '#4a80c0', blocksMove: true, vary: 'rot' },
     ],
   },
   {
@@ -155,34 +99,10 @@ export const TILE_CATEGORIES: TileCategory[] = [
       { id: 'bridge', label: 'Most', src: '/tiles/bridge.png', color: '#5a4a38' },
       { id: 'door', label: 'Drzwi', src: '/tiles/door.png', color: '#5a4030' },
       { id: 'stairs', label: 'Schody', src: '/tiles/stairs.png', color: '#5a5854' },
-      {
-        id: 'roof',
-        label: 'Dach',
-        src: '/tiles/roof.png',
-        color: '#5a3840',
-        blocksMove: true,
-      },
-      {
-        id: 'house',
-        label: 'Dom',
-        src: '/tiles/house.png',
-        color: '#5a5048',
-        blocksMove: true,
-      },
-      {
-        id: 'castle',
-        label: 'Zamek',
-        src: '/tiles/castle.png',
-        color: '#4a5058',
-        blocksMove: true,
-      },
-      {
-        id: 'well',
-        label: 'Studnia',
-        src: '/tiles/well.png',
-        color: '#4a5050',
-        blocksMove: true,
-      },
+      { id: 'roof', label: 'Dach', src: '/tiles/roof.png', color: '#6a3840', blocksMove: true, joins: true },
+      { id: 'house', label: 'Dom', src: '/tiles/house.png', color: '#5a5048', blocksMove: true },
+      { id: 'castle', label: 'Zamek', src: '/tiles/castle.png', color: '#4a5058', blocksMove: true },
+      { id: 'well', label: 'Studnia', src: '/tiles/well.png', color: '#4a5050', blocksMove: true },
       { id: 'tent', label: 'Namiot', src: '/tiles/tent.png', color: '#5a4a38' },
     ],
   },
@@ -190,65 +110,23 @@ export const TILE_CATEGORIES: TileCategory[] = [
     id: 'nature',
     label: 'Natura',
     tiles: [
-      { id: 'bush', label: 'Krzak', src: '/tiles/bush.png', color: '#3a5040' },
-      {
-        id: 'tree',
-        label: 'Drzewo',
-        src: '/tiles/tree.png',
-        color: '#2e4034',
-        blocksMove: true,
-      },
-      { id: 'flower', label: 'Kwiat', src: '/tiles/flower.png', color: '#6a5a48' },
+      { id: 'bush', label: 'Krzak', src: '/tiles/bush.png', color: '#3a5040', vary: 'flip' },
+      { id: 'tree', label: 'Drzewo', src: '/tiles/tree.png', color: '#2e4034', blocksMove: true, vary: 'flip' },
+      { id: 'flower', label: 'Kwiat', src: '/tiles/flower.png', color: '#6a5a48', vary: 'rot' },
     ],
   },
   {
     id: 'props',
     label: 'Rekwizyty',
     tiles: [
-      {
-        id: 'chest',
-        label: 'Skrzynia',
-        src: '/tiles/chest.png',
-        color: '#6a5030',
-        blocksMove: true,
-      },
-      {
-        id: 'barrel',
-        label: 'Beczka',
-        src: '/tiles/barrel.png',
-        color: '#5a4838',
-        blocksMove: true,
-      },
-      {
-        id: 'crate',
-        label: 'Skrzynka',
-        src: '/tiles/crate.png',
-        color: '#6a523c',
-        blocksMove: true,
-      },
-      {
-        id: 'bookshelf',
-        label: 'Półka',
-        src: '/tiles/bookshelf.png',
-        color: '#4e4034',
-        blocksMove: true,
-      },
-      { id: 'torch', label: 'Pochodnia', src: '/tiles/torch.png', color: '#8a6030' },
-      { id: 'sign', label: 'Znak', src: '/tiles/sign.png', color: '#5a4838' },
-      {
-        id: 'gravestone',
-        label: 'Nagrobek',
-        src: '/tiles/gravestone.png',
-        color: '#54585c',
-        blocksMove: true,
-      },
-      {
-        id: 'anchor',
-        label: 'Kotwica',
-        src: '/tiles/anchor.png',
-        color: '#485058',
-        blocksMove: true,
-      },
+      { id: 'chest', label: 'Skrzynia', src: '/tiles/chest.png', color: '#6a5030', blocksMove: true },
+      { id: 'barrel', label: 'Beczka', src: '/tiles/barrel.png', color: '#6a5030', blocksMove: true, vary: 'rot' },
+      { id: 'crate', label: 'Skrzynka', src: '/tiles/crate.png', color: '#7a5a38', blocksMove: true, vary: 'rot' },
+      { id: 'bookshelf', label: 'Półka', src: '/tiles/bookshelf.png', color: '#5a4030', blocksMove: true },
+      { id: 'torch', label: 'Pochodnia', src: '/tiles/torch.png', color: '#c08030' },
+      { id: 'sign', label: 'Znak', src: '/tiles/sign.png', color: '#6a5030' },
+      { id: 'gravestone', label: 'Nagrobek', src: '/tiles/gravestone.png', color: '#606468', blocksMove: true },
+      { id: 'anchor', label: 'Kotwica', src: '/tiles/anchor.png', color: '#505860', blocksMove: true, vary: 'flip' },
     ],
   },
 ]
@@ -339,6 +217,26 @@ export function joinMaskFor(
   return m
 }
 
+/** Deterministyczna wariacja wg pozycji — żeby bruk/ziemia nie były „kratą”. */
+export function cellVariation(
+  x: number,
+  y: number,
+  mode: 'flip' | 'rot' = 'flip',
+): { flipX?: boolean; flipY?: boolean; rot?: 0 | 90 | 180 | 270 } {
+  const h = (x * 73856093) ^ (y * 19349663) ^ ((x + 3) * (y + 7) * 83492791)
+  if (mode === 'flip') {
+    return {
+      flipX: Boolean(h & 1),
+      flipY: Boolean(h & 2),
+    }
+  }
+  const rots = [0, 90, 180, 270] as const
+  return {
+    flipX: Boolean(h & 1),
+    rot: rots[(h >> 2) & 3],
+  }
+}
+
 export function tileFaceStyle(
   terrain: TerrainValue,
   joinMask = 0,
@@ -358,8 +256,9 @@ export function tileFaceStyle(
   const flipY = typeof terrain === 'object' && Boolean(terrain.flipY)
   const rot = typeof terrain === 'object' && terrain.rot ? terrain.rot : 0
 
-  /* ~3px z 16 — mocniej zgrywa wzory z ramką / groutem */
-  const crop = joinEnabled ? 18.75 : 0
+  /* Join tylko dla tile z joins — inaczej ziemia wygląda jak zoom na szum. */
+  const doJoin = joinEnabled && Boolean(tile.joins)
+  const crop = doJoin ? 12.5 : 0
   const ct = joinMask & 1 ? crop : 0
   const cr = joinMask & 2 ? crop : 0
   const cb = joinMask & 4 ? crop : 0
@@ -378,8 +277,10 @@ export function tileFaceStyle(
     backgroundImage: `url(${tile.src})`,
     backgroundColor: tile.color,
     backgroundRepeat: 'no-repeat',
-    backgroundSize: `${(100 / vw) * 100}% ${(100 / vh) * 100}%`,
-    backgroundPosition: `${bx}% ${by}%`,
+    backgroundSize: doJoin
+      ? `${(100 / vw) * 100}% ${(100 / vh) * 100}%`
+      : '100% 100%',
+    backgroundPosition: doJoin ? `${bx}% ${by}%` : 'center',
     ...(transforms.length ? { transform: transforms.join(' ') } : {}),
   }
 }
