@@ -3538,11 +3538,22 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-tile-tools,
-.pas-snow-root .ps-map-mood {
+.pas-snow-root .ps-map-mood,
+.pas-snow-root .ps-map-edit-tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ps-space-2);
   margin-top: var(--ps-space-2);
+}
+
+.pas-snow-root .ps-map-step {
+  display: none;
+}
+
+.pas-snow-root .pixel-board .tile.is-cell-selected {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: -2px;
+  z-index: 2;
 }
 
 .pas-snow-root .ps-asset-upload {

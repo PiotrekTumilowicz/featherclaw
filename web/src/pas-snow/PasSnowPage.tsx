@@ -117,7 +117,6 @@ import {
   isTerrainTool,
   terrainBlocksMove,
   terrainIdOf,
-  terrainEquals,
   makeTerrain,
   parseTerrain,
   joinMaskFor,
@@ -448,6 +447,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [brushFlipY, setBrushFlipY] = useState(false)
   const [brushRot, setBrushRot] = useState<0 | 90 | 180 | 270>(0)
   const [tileJoin, setTileJoin] = useState(true)
+  const [mapEditMode, setMapEditMode] = useState<
+    'paint' | 'erase' | 'select' | 'fill' | 'eyedrop'
+  >('paint')
+  const [brushSize, setBrushSize] = useState<1 | 2 | 3>(1)
+  const [cellSelection, setCellSelection] = useState<Set<string>>(
+    () => new Set(),
+  )
+  const paintDragRef = useRef(false)
   const [tokenMenu, setTokenMenu] = useState<TokenMenuState | null>(null)
   const customTileInputRef = useRef<HTMLInputElement | null>(null)
   const longPressRef = useRef<{
@@ -461,6 +468,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     setTool(next)
     setMapLayer(layerForTool(next, customTiles))
     setSelected(null)
+    if (isTerrainTool(next, customTiles)) setMapEditMode('paint')
   }
 
   function brushTerrain(id: TerrainId): Terrain {
@@ -471,12 +479,175 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     })
   }
 
+  function parseCellKey(key: string): { x: number; y: number } | null {
+    const [xs, ys] = key.split(',')
+    const x = Number(xs)
+    const y = Number(ys)
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return null
+    if (x < 0 || x > 11 || y < 0 || y > 7) return null
+    return { x, y }
+  }
+
+  function cellsInBrush(cx: number, cy: number, size: number): string[] {
+    const keys: string[] = []
+    for (let dy = 0; dy < size; dy++) {
+      for (let dx = 0; dx < size; dx++) {
+        const x = cx + dx
+        const y = cy + dy
+        if (x >= 0 && x < 12 && y >= 0 && y < 8) keys.push(`${x},${y}`)
+      }
+    }
+    return keys
+  }
+
+  function applyTerrainKeys(
+    keys: string[],
+    writer: (terrainMap: Map<string, Terrain>, key: string) => void,
+    alsoClearTokens = false,
+  ) {
+    updateScene(activeSceneIndex, (s) => {
+      const terrainMap = new Map(s.terrain)
+      for (const key of keys) writer(terrainMap, key)
+      if (!alsoClearTokens) return { ...s, terrain: terrainMap }
+      const positions = { ...s.positions }
+      for (const [token, cell] of Object.entries(positions)) {
+        if (keys.includes(cell)) delete positions[token]
+      }
+      return { ...s, terrain: terrainMap, positions }
+    })
+  }
+
+  function floodFillKeys(
+    startKey: string,
+    matchId: TerrainId,
+  ): string[] {
+    const start = parseCellKey(startKey)
+    if (!start) return []
+    const seen = new Set<string>()
+    const out: string[] = []
+    const q: { x: number; y: number }[] = [start]
+    while (q.length) {
+      const cur = q.pop()!
+      const key = `${cur.x},${cur.y}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (terrainIdOf(cellTerrain(scene, cur.x, cur.y)) !== matchId) continue
+      out.push(key)
+      for (const [dx, dy] of [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ] as const) {
+        const nx = cur.x + dx
+        const ny = cur.y + dy
+        if (nx < 0 || nx > 11 || ny < 0 || ny > 7) continue
+        const nk = `${nx},${ny}`
+        if (!seen.has(nk)) q.push({ x: nx, y: ny })
+      }
+    }
+    return out
+  }
+
+  function rotateSelectedCells() {
+    const cells = [...cellSelection]
+      .map(parseCellKey)
+      .filter((c): c is { x: number; y: number } => Boolean(c))
+    if (cells.length < 2) return
+    const minX = Math.min(...cells.map((c) => c.x))
+    const minY = Math.min(...cells.map((c) => c.y))
+    const maxY = Math.max(...cells.map((c) => c.y))
+    const h = maxY - minY + 1
+    const nextSel = new Set<string>()
+    updateScene(activeSceneIndex, (s) => {
+      const terrainMap = new Map(s.terrain)
+      const snap = new Map<string, Terrain | undefined>()
+      for (const { x, y } of cells) {
+        const key = `${x},${y}`
+        snap.set(key, terrainMap.get(key))
+        terrainMap.delete(key)
+      }
+      for (const { x, y } of cells) {
+        const lx = x - minX
+        const ly = y - minY
+        const nx = minX + (h - 1 - ly)
+        const ny = minY + lx
+        if (nx < 0 || nx > 11 || ny < 0 || ny > 7) continue
+        const from = snap.get(`${x},${y}`)
+        const nkey = `${nx},${ny}`
+        nextSel.add(nkey)
+        if (from === undefined) continue
+        const id = terrainIdOf(from)
+        const prevRot =
+          typeof from === 'object' && from.rot ? from.rot : 0
+        const nextRot = ((prevRot + 90) % 360) as 0 | 90 | 180 | 270
+        terrainMap.set(
+          nkey,
+          makeTerrain(id, {
+            flipX: typeof from === 'object' ? from.flipX : false,
+            flipY: typeof from === 'object' ? from.flipY : false,
+            rot: nextRot || undefined,
+          }),
+        )
+      }
+      return { ...s, terrain: terrainMap }
+    })
+    setCellSelection(nextSel)
+  }
+
+  function flipSelectedCells(axis: 'x' | 'y') {
+    const cells = [...cellSelection]
+      .map(parseCellKey)
+      .filter((c): c is { x: number; y: number } => Boolean(c))
+    if (!cells.length) return
+    const minX = Math.min(...cells.map((c) => c.x))
+    const maxX = Math.max(...cells.map((c) => c.x))
+    const minY = Math.min(...cells.map((c) => c.y))
+    const maxY = Math.max(...cells.map((c) => c.y))
+    const nextSel = new Set<string>()
+    updateScene(activeSceneIndex, (s) => {
+      const terrainMap = new Map(s.terrain)
+      const snap = new Map<string, Terrain | undefined>()
+      for (const { x, y } of cells) {
+        const key = `${x},${y}`
+        snap.set(key, terrainMap.get(key))
+        terrainMap.delete(key)
+      }
+      for (const { x, y } of cells) {
+        const nx = axis === 'x' ? maxX - (x - minX) : x
+        const ny = axis === 'y' ? maxY - (y - minY) : y
+        const nkey = `${nx},${ny}`
+        nextSel.add(nkey)
+        const from = snap.get(`${x},${y}`)
+        if (from === undefined) continue
+        const id = terrainIdOf(from)
+        const flipX =
+          Boolean(typeof from === 'object' && from.flipX) !== (axis === 'x')
+        const flipY =
+          Boolean(typeof from === 'object' && from.flipY) !== (axis === 'y')
+        terrainMap.set(
+          nkey,
+          makeTerrain(id, {
+            flipX,
+            flipY,
+            rot: typeof from === 'object' ? from.rot : 0,
+          }),
+        )
+      }
+      return { ...s, terrain: terrainMap }
+    })
+    setCellSelection(nextSel)
+  }
+
+  function eraseSelectedCells() {
+    if (!cellSelection.size) return
+    applyTerrainKeys([...cellSelection], (map, key) => map.delete(key), true)
+    setCellSelection(new Set())
+  }
+
   async function onCustomTileFile(file: File | null) {
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setMapHint('Wgraj obraz PNG/WebP.')
-      return
-    }
+    if (!file.type.startsWith('image/')) return
     try {
       const { src, color } = await rasterizeTileUpload(file)
       const id = `custom-${Date.now().toString(36)}`
@@ -485,9 +656,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       setCustomTiles((prev) => [...prev, tile])
       setTileCategory('custom')
       pickMapTool(id)
-      setMapHint('Dodano własny kafelek.')
     } catch {
-      setMapHint('Nie udało się wczytać obrazu.')
+      /* ignore */
     }
   }
   const [characterKey, setCharacterKey] = useState('G')
@@ -935,7 +1105,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
     setGmPanel((prev) => {
       const next = prev === id ? null : id
-      if (next === 'map') setMapLayer(layerForTool(tool))
+      if (next === 'map') setMapLayer(layerForTool(tool, customTiles))
       return next
     })
   }
@@ -1884,29 +2054,66 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   function editCell(key: string, marker: string | undefined, terrain: Terrain) {
     const action = tool
+    const parsed = parseCellKey(key)
+    if (!parsed) return
+
     // Warstwa 3: fog of war — GM odsłania / zasłania pola.
     if (action === 'fog-reveal' || action === 'fog-hide') {
+      const keys =
+        brushSize > 1
+          ? cellsInBrush(parsed.x, parsed.y, brushSize)
+          : [key]
       updateScene(activeSceneIndex, (s) => {
         const fog = new Set(s.fogRevealed)
-        if (action === 'fog-reveal') fog.add(key)
-        else fog.delete(key)
+        for (const k of keys) {
+          if (action === 'fog-reveal') fog.add(k)
+          else fog.delete(k)
+        }
         return { ...s, fogRevealed: fog }
       })
       return
     }
-    if (isTerrainTool(action, customTiles)) {
-      if (marker && terrainBlocksMove(action, customTiles)) {
-        setMapHint('Najpierw przesuń znacznik z tego pola.')
+
+    if (mapLayer === 'terrain' || isTerrainTool(action, customTiles)) {
+      if (mapEditMode === 'select') {
+        setCellSelection((prev) => {
+          const next = new Set(prev)
+          if (next.has(key)) next.delete(key)
+          else next.add(key)
+          return next
+        })
+        return
+      }
+      if (mapEditMode === 'eyedrop') {
+        const id = terrainIdOf(terrain)
+        const cell = typeof terrain === 'object' ? terrain : null
+        setBrushFlipX(Boolean(cell?.flipX))
+        setBrushFlipY(Boolean(cell?.flipY))
+        setBrushRot(cell?.rot || 0)
+        pickMapTool(id)
+        setMapEditMode('paint')
+        return
+      }
+      if (mapEditMode === 'erase') {
+        const keys = cellsInBrush(parsed.x, parsed.y, brushSize)
+        applyTerrainKeys(keys, (map, k) => map.delete(k), true)
+        return
+      }
+      if (mapEditMode === 'fill') {
+        if (!isTerrainTool(action, customTiles)) return
+        const keys = floodFillKeys(key, terrainIdOf(terrain))
+        const next = brushTerrain(action)
+        applyTerrainKeys(keys, (map, k) => map.set(k, next))
+        return
+      }
+      // paint
+      if (!isTerrainTool(action, customTiles)) return
+      if (marker && terrainBlocksMove(action, customTiles) && brushSize === 1) {
         return
       }
       const next = brushTerrain(action)
-      if (!terrainEquals(terrain, next)) {
-        updateScene(activeSceneIndex, (s) => {
-          const terrainMap = new Map(s.terrain)
-          terrainMap.set(key, next)
-          return { ...s, terrain: terrainMap }
-        })
-      }
+      const keys = cellsInBrush(parsed.x, parsed.y, brushSize)
+      applyTerrainKeys(keys, (map, k) => map.set(k, next))
       return
     }
 
@@ -1924,6 +2131,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   useEffect(() => {
     setMapHint('')
   }, [tool, selected])
+
+  useEffect(() => {
+    function endPaintDrag() {
+      paintDragRef.current = false
+    }
+    window.addEventListener('pointerup', endPaintDrag)
+    window.addEventListener('blur', endPaintDrag)
+    return () => {
+      window.removeEventListener('pointerup', endPaintDrag)
+      window.removeEventListener('blur', endPaintDrag)
+    }
+  }, [])
 
   function onRollClick() {
     if (rolling) return
@@ -2125,20 +2344,54 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       const face = faceCss ? (
         <span className="tile-face" aria-hidden style={faceCss} />
       ) : null
+      const selectedCell = cellSelection.has(key) ? ' is-cell-selected' : ''
+      const onGmPaint = () => editCell(key, marker, terrain)
       boardCells.push(
         isGM ? (
           <button
             key={key}
             type="button"
             className={
-              'tile tile-sprite ' + tid + fogClass + joinClass
+              'tile tile-sprite ' + tid + fogClass + joinClass + selectedCell
             }
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             data-action=""
             data-join={joinMask || undefined}
             aria-label={label}
-            onClick={() => editCell(key, marker, terrain)}
+            onClick={(e) => {
+              if (
+                gmPanel === 'map' &&
+                (mapLayer === 'terrain' || mapLayer === 'fog')
+              ) {
+                // paint/select obsługuje pointerdown (żeby nie dublować z drag)
+                e.preventDefault()
+                return
+              }
+              onGmPaint()
+            }}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              if (gmPanel === 'map') {
+                if (mapLayer === 'terrain' || mapLayer === 'fog') {
+                  if (
+                    mapEditMode === 'paint' ||
+                    mapEditMode === 'erase' ||
+                    mapEditMode === 'select'
+                  ) {
+                    paintDragRef.current = true
+                  }
+                  onGmPaint()
+                  return
+                }
+              }
+            }}
+            onPointerEnter={() => {
+              if (!paintDragRef.current) return
+              if (gmPanel !== 'map') return
+              if (mapLayer !== 'terrain' && mapLayer !== 'fog') return
+              onGmPaint()
+            }}
             {...gmTokenHandlers}
           >
             {face}
@@ -2510,14 +2763,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       ✕
                     </button>
                   </header>
-                  <p className="ps-map-step">
-                    {mapLayer === 'terrain'
-                      ? 'Kafelek → pole. ↔↕⟳ odbija, Łącz scala sąsiadów.'
-                      : mapLayer === 'tokens'
-                        ? 'Pionek z obsady → pole. Przesuń: pionek → pole.'
-                        : 'Odsłoń lub zasłoń pola mgłą.'}
-                  </p>
-
                   <div
                     className={
                       'ps-map-layer' +
@@ -2530,13 +2775,116 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-pressed={mapLayer === 'terrain'}
                       onClick={() => {
                         setMapLayer('terrain')
-                        if (layerForTool(tool) !== 'terrain') {
+                        if (layerForTool(tool, customTiles) !== 'terrain') {
                           pickMapTool('ground')
                         }
                       }}
                     >
-                      1 · Teren
+                      Teren
                     </button>
+                    <div
+                      className="ps-map-edit-tools"
+                      role="toolbar"
+                      aria-label="Narzędzia terenu"
+                    >
+                      {(
+                        [
+                          ['paint', 'Pędzel'],
+                          ['erase', 'Gumka'],
+                          ['select', 'Zaznacz'],
+                          ['fill', 'Wypełnij'],
+                          ['eyedrop', 'Pipeta'],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className={
+                            'ps-map-aux-btn' +
+                            (mapEditMode === id ? ' is-permit-on' : '')
+                          }
+                          aria-pressed={mapEditMode === id}
+                          onClick={() => {
+                            setMapEditMode(id)
+                            setMapLayer('terrain')
+                            if (
+                              id === 'paint' ||
+                              id === 'fill' ||
+                              id === 'eyedrop'
+                            ) {
+                              if (!isTerrainTool(tool, customTiles)) {
+                                pickMapTool('ground')
+                              }
+                            }
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div
+                      className="ps-map-edit-tools"
+                      role="group"
+                      aria-label="Rozmiar pędzla"
+                    >
+                      {([1, 2, 3] as const).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={
+                            'ps-map-aux-btn' +
+                            (brushSize === n ? ' is-permit-on' : '')
+                          }
+                          aria-pressed={brushSize === n}
+                          onClick={() => setBrushSize(n)}
+                        >
+                          {n}×{n}
+                        </button>
+                      ))}
+                      {cellSelection.size > 0 ? (
+                        <>
+                          <button
+                            type="button"
+                            className="ps-map-aux-btn"
+                            onClick={rotateSelectedCells}
+                            title="Obróć zaznaczenie"
+                          >
+                            ⟳ Sel
+                          </button>
+                          <button
+                            type="button"
+                            className="ps-map-aux-btn"
+                            onClick={() => flipSelectedCells('x')}
+                            title="Odbij zaznaczenie poziomo"
+                          >
+                            ↔ Sel
+                          </button>
+                          <button
+                            type="button"
+                            className="ps-map-aux-btn"
+                            onClick={() => flipSelectedCells('y')}
+                            title="Odbij zaznaczenie pionowo"
+                          >
+                            ↕ Sel
+                          </button>
+                          <button
+                            type="button"
+                            className="ps-map-aux-btn"
+                            onClick={eraseSelectedCells}
+                            title="Usuń zaznaczenie"
+                          >
+                            Usuń
+                          </button>
+                          <button
+                            type="button"
+                            className="ps-map-aux-btn"
+                            onClick={() => setCellSelection(new Set())}
+                          >
+                            Odznacz
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                     <div
                       className="ps-tile-cats"
                       role="tablist"
@@ -2737,12 +3085,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-pressed={mapLayer === 'tokens'}
                       onClick={() => {
                         setMapLayer('tokens')
-                        if (layerForTool(tool) !== 'tokens') {
+                        if (layerForTool(tool, customTiles) !== 'tokens') {
                           pickMapTool('move')
                         }
                       }}
                     >
-                      2 · Pionki
+                      Pionki
                     </button>
                     <div className="ps-asset-grid" role="listbox" aria-label="Pionki">
                       <button
@@ -2759,9 +3107,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         <span>Przesuń</span>
                       </button>
                       {(scene.cast ?? players).length === 0 ? (
-                        <p className="ps-map-empty-cast">
-                          Brak obsady — zaznacz graczy/NPC w Sceny.
-                        </p>
+                        <p className="ps-map-empty-cast">Brak obsady</p>
                       ) : (
                         (scene.cast ?? players).map((key) =>
                           names[key] ? (
@@ -2820,12 +3166,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-pressed={mapLayer === 'fog'}
                       onClick={() => {
                         setMapLayer('fog')
-                        if (layerForTool(tool) !== 'fog') {
+                        if (layerForTool(tool, customTiles) !== 'fog') {
                           pickMapTool('fog-reveal')
                         }
                       }}
                     >
-                      3 · Mgła wojny
+                      Mgła
                     </button>
                     <div className="ps-asset-grid" role="listbox" aria-label="Mgła">
                       {FOG_ASSETS.map((asset) => (
@@ -2913,7 +3259,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         type="button"
                         className="ps-scene-edit-map"
                         onClick={() => {
-                          setMapLayer(layerForTool(tool))
+                          setMapLayer(layerForTool(tool, customTiles))
                           setGmPanel('map')
                         }}
                       >
