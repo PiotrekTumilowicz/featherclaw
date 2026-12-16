@@ -122,7 +122,8 @@
     ),
     var(--ps-bg);
   color: var(--ps-fg);
-  font: 15px 'IBM Plex Mono', ui-monospace, monospace;
+  --ps-font-scale: 1;
+  font: calc(15px * var(--ps-font-scale)) 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 .pas-snow-chrome {
@@ -130,8 +131,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: 10px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--ps-line);
   background: color-mix(in srgb, var(--ps-panel) 92%, transparent);
   color: var(--ps-muted);
@@ -1686,7 +1687,7 @@ body.ps-panel-dragging * {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 14px 16px 18px;
+  padding: 16px 18px 22px;
 }
 
 .pas-snow-root .ps-workspace-grid {
@@ -3158,20 +3159,19 @@ body.ps-panel-dragging * {
   overflow-wrap: anywhere;
 }
 
-/* Fog */
+/* Fog — czytelna mgła wojny (inspiracja: klasyczne VTT / RPG Maker) */
 .pas-snow-root .tile.fog-hidden {
-  background-image: url('/tiles/fog.png') !important;
+  background-image: url('/tiles/fog-veil.svg') !important;
   background-size: 100% 100% !important;
-  background-color: var(--ps-fog) !important;
+  background-color: #07090e !important;
   color: transparent;
-  border-color: color-mix(in srgb, var(--ps-bg) 80%, #000);
+  border-color: #11151c;
+  box-shadow: inset 0 0 12px #000;
 }
 
 .pas-snow-root .tile.fog-gm {
-  /* Lekki welon — teren ma zostać czytelny dla MG. */
-  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ps-bg) 22%, transparent);
-  outline: 1px dashed color-mix(in srgb, var(--ps-muted) 55%, transparent);
-  outline-offset: -2px;
+  outline: 1px solid color-mix(in srgb, #8ab4ff 45%, transparent);
+  outline-offset: -1px;
 }
 
 .pas-snow-root .pixel-board .tile.fog-gm::after {
@@ -3179,13 +3179,166 @@ body.ps-panel-dragging * {
   position: absolute;
   inset: 0;
   background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #0a1020 55%, transparent),
+      color-mix(in srgb, #05070c 70%, transparent)
+    ),
     repeating-linear-gradient(
-      -45deg,
-      transparent 0 3px,
-      color-mix(in srgb, var(--ps-fg) 14%, transparent) 3px 4px
+      -35deg,
+      transparent 0 4px,
+      color-mix(in srgb, #9ec0ff 22%, transparent) 4px 5px
     );
-  opacity: 0.85;
+  opacity: 1;
   pointer-events: none;
+  mix-blend-mode: normal;
+}
+
+.pas-snow-root .pixel-board .tile.tile-sprite {
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pas-snow-root .ps-board-viewport {
+  position: relative;
+  min-height: 12rem;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      color-mix(in srgb, var(--ps-board) 88%, #000),
+      color-mix(in srgb, var(--ps-bg) 65%, #000)
+    );
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 16%, var(--ps-line));
+  box-shadow: inset 0 0 28px color-mix(in srgb, #000 40%, transparent);
+}
+
+.pas-snow-root .ps-board-viewport-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-panel) 92%, transparent);
+  font-size: 11px;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-board-viewport-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.pas-snow-root .ps-board-viewport-stage:active {
+  cursor: grabbing;
+}
+
+.pas-snow-root .ps-board-viewport .ps-board-scale {
+  display: inline-block;
+  will-change: transform;
+}
+
+.pas-snow-root .ps-board-viewport .board {
+  width: min(92vw, 42rem);
+  max-width: 100%;
+}
+
+.pas-snow-root .ps-board-viewport-hint {
+  margin: 0;
+  padding: 0 8px 6px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ps-muted);
+  text-align: center;
+}
+
+.pas-snow-root .ps-tile-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.pas-snow-root .ps-tile-cat {
+  padding: 4px 8px !important;
+  min-width: 0 !important;
+  width: auto !important;
+  border: 1px solid var(--ps-line) !important;
+  background: transparent !important;
+  color: var(--ps-muted) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pas-snow-root .ps-tile-cat.is-active {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 12%, transparent) !important;
+}
+
+.pas-snow-root .ps-font-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-font-scale select {
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  color: var(--ps-fg);
+  font: inherit;
+}
+
+.pas-snow-root .ps-sheet-head {
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.pas-snow-root .ps-hero-sheet {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.pas-snow-root .ps-hero-inv {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ps-line) 80%, transparent);
+}
+
+.pas-snow-root .ps-hero-inv ul {
+  margin: 4px 0 0;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+
+.pas-snow-root .ps-status-bar {
+  padding: 8px 14px;
+  gap: 10px 16px;
 }
 
 .pas-snow-root .pixel-board .tile {

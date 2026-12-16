@@ -109,37 +109,45 @@ import {
   TokenContextMenu,
   type TokenMenuState,
 } from './TokenContextMenu'
+import { BoardViewport } from './BoardViewport'
+import {
+  TILE_CATEGORIES,
+  isTerrainTool,
+  terrainBlocksMove,
+  tileStyle,
+  type TerrainId,
+} from './mapTiles'
 import './pasSnow.css'
 
-type Terrain = 'ground' | 'wall' | 'water' | 'bridge'
+type Terrain = TerrainId
 type TokenKind = 'player' | 'npc' | 'monster' | 'object'
 /** Warstwy edytora mapy: 1 teren, 2 pionki, 3 mgła. */
 type MapLayer = 'terrain' | 'tokens' | 'fog'
 
-const TERRAIN_ASSETS: { id: Terrain; label: string; tile: string }[] = [
-  { id: 'ground', label: 'Ziemia', tile: '/tiles/ground.png' },
-  { id: 'wall', label: 'Ściana', tile: '/tiles/wall.png' },
-  { id: 'water', label: 'Woda', tile: '/tiles/water.png' },
-  { id: 'bridge', label: 'Most', tile: '/tiles/bridge.png' },
-]
-
 const FOG_ASSETS: { id: 'fog-reveal' | 'fog-hide'; label: string; tile: string }[] =
   [
     { id: 'fog-reveal', label: 'Odsłoń', tile: '/tiles/ground.png' },
-    { id: 'fog-hide', label: 'Zasłoń', tile: '/tiles/fog.png' },
+    { id: 'fog-hide', label: 'Zasłoń', tile: '/tiles/fog-veil.svg' },
   ]
 
 function layerForTool(toolId: string): MapLayer {
   if (toolId === 'fog-reveal' || toolId === 'fog-hide') return 'fog'
-  if (
-    toolId === 'wall' ||
-    toolId === 'water' ||
-    toolId === 'bridge' ||
-    toolId === 'ground'
-  ) {
-    return 'terrain'
-  }
+  if (isTerrainTool(toolId)) return 'terrain'
   return 'tokens'
+}
+
+const FONT_SCALE_KEY = 'pas-snow-font-scale'
+const FONT_SCALES = [0.9, 1, 1.1, 1.25, 1.4] as const
+type FontScale = (typeof FONT_SCALES)[number]
+
+function loadFontScale(): FontScale {
+  try {
+    const n = Number(localStorage.getItem(FONT_SCALE_KEY))
+    if (FONT_SCALES.includes(n as FontScale)) return n as FontScale
+  } catch {
+    /* ignore */
+  }
+  return 1
 }
 
 type SceneInfo = {
@@ -276,6 +284,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const dockDragId = useRef<string | null>(null)
   const [panelLayout, setPanelLayout] = useState(() => loadPanelLayout())
   const [mapScale, setMapScale] = useState(() => loadMapScale())
+  const [fontScale, setFontScale] = useState<FontScale>(() => loadFontScale())
+  const [tileCategory, setTileCategory] = useState(
+    () => TILE_CATEGORIES[0]?.id ?? 'ground',
+  )
   const [panelFocus, setPanelFocus] = useState<TablePanelId>('map')
   const uiPrefsRef = useRef<UserUiPrefs>({})
   const uiPrefsHydrated = useRef(false)
@@ -431,6 +443,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   useEffect(() => {
     saveMapScale(mapScale)
   }, [mapScale])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FONT_SCALE_KEY, String(fontScale))
+    } catch {
+      /* ignore */
+    }
+  }, [fontScale])
 
   function schedulePushUiPrefs() {
     if (!account || !uiPrefsHydrated.current) return
@@ -1462,8 +1482,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }
 
   function placePiece(piece: string, key: string, terrain: Terrain, marker?: string) {
-    if ((marker && marker !== piece) || terrain === 'water' || terrain === 'wall') {
-      setMapHint('Wybierz wolne pole na ziemi lub moście.')
+    if ((marker && marker !== piece) || terrainBlocksMove(terrain)) {
+      setMapHint('Wybierz wolne pole (nie woda / ściana / przeszkoda).')
       return false
     }
     updateScene(activeSceneIndex, (s) => ({
@@ -1512,8 +1532,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       })
       return
     }
-    if (action === 'wall' || action === 'water' || action === 'bridge' || action === 'ground') {
-      if (marker && (action === 'wall' || action === 'water')) {
+    if (isTerrainTool(action)) {
+      if (marker && terrainBlocksMove(action)) {
         setMapHint('Najpierw przesuń znacznik z tego pola.')
         return
       }
@@ -1546,10 +1566,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           : 'Kliknij znacznik, a potem pole docelowe.',
       )
     } else if (
-      tool === 'wall' ||
-      tool === 'water' ||
-      tool === 'bridge' ||
-      tool === 'ground' ||
+      isTerrainTool(tool) ||
       tool === 'fog-reveal' ||
       tool === 'fog-hide'
     ) {
@@ -1748,12 +1765,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             },
           }
         : {}
+      const terrainCss = playerHidden
+        ? undefined
+        : tileStyle(terrain)
       boardCells.push(
         isGM ? (
           <button
             key={key}
             type="button"
-            className={'tile ' + terrain + fogClass}
+            className={'tile tile-sprite ' + terrain + fogClass}
+            style={terrainCss}
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             data-action=""
@@ -1768,7 +1789,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             key={key}
             type="button"
             className={
-              'tile ' +
+              'tile tile-sprite ' +
               terrain +
               fogClass +
               (marker === playerKey ? ' is-mine' : '') +
@@ -1776,6 +1797,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 ? ' is-selected'
                 : '')
             }
+            style={terrainCss}
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             aria-label={label}
@@ -1787,8 +1809,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           <div
             key={key}
             className={
-              'tile ' + (playerHidden ? 'fog-hidden' : terrain) + fogClass
+              'tile tile-sprite ' +
+              (playerHidden ? 'fog-hidden' : terrain) +
+              fogClass
             }
+            style={playerHidden ? undefined : terrainCss}
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
           >
@@ -1890,7 +1915,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const onPlayTable = isGM && gmPanel === null
 
   return (
-    <div className="pas-snow-page" data-ps-palette={palette}>
+    <div
+      className="pas-snow-page"
+      data-ps-palette={palette}
+      style={{ ['--ps-font-scale' as string]: String(fontScale) }}
+    >
       {tokenMenu && isGM ? (
         <TokenContextMenu
           menu={tokenMenu}
@@ -1938,6 +1967,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           panelsLocked={panelsLocked}
           onPanelsLocked={setPanelsLocked}
           onResetLayout={resetUiLayout}
+          fontScale={fontScale}
+          onFontScale={(n) =>
+            setFontScale(
+              ([0.9, 1, 1.1, 1.25, 1.4].includes(n) ? n : 1) as FontScale,
+            )
+          }
         />
       </div>
 
@@ -2090,8 +2125,36 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     >
                       1 · Teren
                     </button>
+                    <div
+                      className="ps-tile-cats"
+                      role="tablist"
+                      aria-label="Kategorie terenu"
+                    >
+                      {TILE_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={tileCategory === cat.id}
+                          className={
+                            'ps-tile-cat' +
+                            (tileCategory === cat.id ? ' is-active' : '')
+                          }
+                          onClick={() => {
+                            setTileCategory(cat.id)
+                            const first = cat.tiles[0]
+                            if (first) pickMapTool(first.id)
+                          }}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
                     <div className="ps-asset-grid" role="listbox" aria-label="Teren">
-                      {TERRAIN_ASSETS.map((asset) => (
+                      {(
+                        TILE_CATEGORIES.find((c) => c.id === tileCategory)
+                          ?.tiles ?? TILE_CATEGORIES[0]?.tiles ?? []
+                      ).map((asset) => (
                         <button
                           key={asset.id}
                           type="button"
@@ -2104,7 +2167,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           onClick={() => pickMapTool(asset.id)}
                           title={asset.label}
                         >
-                          <img src={asset.tile} alt="" width={32} height={32} />
+                          <img src={asset.src} alt="" width={32} height={32} />
                           <span>{asset.label}</span>
                         </button>
                       ))}
@@ -2259,9 +2322,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     <span className="town">{scene.info.town}</span>
                     <strong>{scene.info.sceneTitle}</strong>
                   </div>
-                  <div className="ps-board-host">
+                  <BoardViewport
+                    className="ps-board-host"
+                    scale={mapScale}
+                    onScale={setMapScale}
+                    paintMode
+                  >
                     <div className="board pixel-board">{boardCells}</div>
-                  </div>
+                  </BoardViewport>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </div>
               </div>
@@ -2977,48 +3045,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   locked={panelsLocked}
                   onFocus={() => setPanelFocus('map')}
                   onChange={(rect) => setPanelRect('map', rect)}
-                  extraHeader={
-                    <div className="ps-float-scale" role="group" aria-label="Skala mapy">
-                      <button
-                        type="button"
-                        className="ps-float-scale-btn"
-                        disabled={mapScale <= 0.5}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setMapScale((s) => Math.max(0.5, Math.round((s - 0.1) * 10) / 10))
-                        }}
-                      >
-                        −
-                      </button>
-                      <span>{Math.round(mapScale * 100)}%</span>
-                      <button
-                        type="button"
-                        className="ps-float-scale-btn"
-                        disabled={mapScale >= 2.5}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setMapScale((s) => Math.min(2.5, Math.round((s + 0.1) * 10) / 10))
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-                  }
                 >
                   {scene.info.description ? (
                     <p className="ps-gm-table-desc">{scene.info.description}</p>
                   ) : null}
-                  <div className="ps-board-host ps-board-host--float">
-                    <div
-                      className="ps-board-scale"
-                      style={{
-                        transform: `scale(${mapScale})`,
-                        transformOrigin: 'top left',
-                      }}
-                    >
-                      <div className="board pixel-board">{boardCells}</div>
-                    </div>
-                  </div>
+                  <BoardViewport
+                    className="ps-board-host ps-board-host--float"
+                    scale={mapScale}
+                    onScale={setMapScale}
+                    paintMode={false}
+                  >
+                    <div className="board pixel-board">{boardCells}</div>
+                  </BoardViewport>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </FloatingPanel>
                 </div>
@@ -3325,9 +3363,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 className="ps-stage ps-stage-player ps-deck-page"
                 aria-label="Plansza"
               >
-                <div className="ps-board-host">
+                <BoardViewport
+                  className="ps-board-host"
+                  scale={mapScale}
+                  onScale={setMapScale}
+                >
                   <div className="board pixel-board">{boardCells}</div>
-                </div>
+                </BoardViewport>
                 <p className="ps-scene-where" aria-live="polite">
                   <strong>
                     {scene.info.town} · {scene.info.sceneTitle}

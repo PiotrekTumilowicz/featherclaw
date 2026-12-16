@@ -29,6 +29,8 @@ type Props = {
   panelsLocked: boolean
   onPanelsLocked: (on: boolean) => void
   onResetLayout: () => void
+  fontScale: number
+  onFontScale: (scale: number) => void
 }
 
 export function AccountMenu({
@@ -45,6 +47,8 @@ export function AccountMenu({
   panelsLocked,
   onPanelsLocked,
   onResetLayout,
+  fontScale,
+  onFontScale,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [authName, setAuthName] = useState('')
@@ -358,6 +362,20 @@ export function AccountMenu({
                 Zablokuj panele
               </label>
             ) : null}
+            <label className="ps-font-scale">
+              <span>Rozmiar tekstu</span>
+              <select
+                value={String(fontScale)}
+                onChange={(e) => onFontScale(Number(e.target.value))}
+                aria-label="Rozmiar tekstu"
+              >
+                <option value="0.9">Mały</option>
+                <option value="1">Normalny</option>
+                <option value="1.1">Duży</option>
+                <option value="1.25">Większy</option>
+                <option value="1.4">Największy</option>
+              </select>
+            </label>
             <button
               type="button"
               role="menuitem"
