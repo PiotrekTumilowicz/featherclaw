@@ -1723,6 +1723,9 @@ body.ps-panel-dragging * {
 .pas-snow-root .ps-workspace-side .ps-board-host-preview {
   min-height: 14rem;
   height: min(42vh, 22rem);
+  background: var(--ps-board);
+  display: grid;
+  place-items: center;
 }
 
 .pas-snow-root .ps-form-wide {
@@ -2998,17 +3001,36 @@ body.ps-panel-dragging * {
   margin: 0;
   padding: 0;
   border: 1px solid var(--ps-line);
-  background: transparent;
+  background: var(--ps-board);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  /* Odcinamy globalny button:hover z BezaSpace (białe tło / glitch). */
+  box-shadow: none;
+  transform: none;
+  letter-spacing: inherit;
+  animation: none;
 }
 
 .pas-snow-root .ps-scene-map-preview:hover,
 .pas-snow-root .ps-scene-map-preview:focus-visible {
-  outline: 2px solid var(--ps-accent);
-  outline-offset: 2px;
+  background: var(--ps-board);
+  color: inherit;
+  letter-spacing: inherit;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  border-color: var(--ps-accent);
+  outline: 1px solid var(--ps-accent);
+  outline-offset: 0;
+}
+
+.pas-snow-root .ps-scene-map-preview:hover::after,
+.pas-snow-root .ps-scene-map-preview:focus-visible::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
 }
 
 .pas-snow-root .ps-scene-map-preview-label {
