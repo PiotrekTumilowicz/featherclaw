@@ -123,21 +123,20 @@
     var(--ps-bg);
   color: var(--ps-fg);
   --ps-font-scale: 1;
-  font: calc(15px * var(--ps-font-scale, 1)) 'IBM Plex Mono', ui-monospace, monospace;
+  font: 15px 'IBM Plex Mono', ui-monospace, monospace;
+  /* Jedna skala na cały UI (px, rem, przyciski, panele) — nie tylko dziedziczony font. */
+  zoom: var(--ps-font-scale, 1);
 }
 
-/* Skala UI — działa na px w chrome/panelach (nie tylko dziedziczenie fontu). */
-html[data-ps-route='pas-snow'] .pas-snow-chrome,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-status-bar,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-workspace,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-player-profile,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-player-journal,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-account-panel,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-float-panel,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-gm-dock,
-html[data-ps-route='pas-snow'] .pas-snow-root .ps-map-editor,
-html[data-ps-route='pas-snow'] .pas-snow-root .mobile-deck-tabs {
-  zoom: var(--ps-font-scale, 1);
+/* Gdy zoom niedostępny: skala przez font na rootcie trasy (rem w CSS też urośnie). */
+@supports not (zoom: 1) {
+  html[data-ps-route='pas-snow'] {
+    font-size: calc(16px * var(--ps-font-scale, 1));
+  }
+  .pas-snow-page {
+    zoom: unset;
+    font-size: calc(15px * var(--ps-font-scale, 1));
+  }
 }
 
 .pas-snow-chrome {

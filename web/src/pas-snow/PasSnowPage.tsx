@@ -542,7 +542,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
     const root = document.documentElement
     root.style.setProperty('--ps-font-scale', String(fontScale))
-    // rem w UI + zoom na chrome/panele — px w CSS też rosną.
+    // Skala UI: zoom na .pas-snow-page (cały ekran).
     root.dataset.psFont = String(fontScale)
     return () => {
       root.style.removeProperty('--ps-font-scale')
