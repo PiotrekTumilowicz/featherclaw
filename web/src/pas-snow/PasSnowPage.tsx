@@ -3420,7 +3420,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       type="button"
                       className="ps-scene-map-preview"
                       onClick={() => {
-                        setMapLayer(layerForTool(tool))
+                        setMapLayer(layerForTool(tool, customTiles))
                         setGmPanel('map')
                       }}
                       aria-label="Edytuj mapę tej sceny"
