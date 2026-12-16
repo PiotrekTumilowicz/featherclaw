@@ -134,12 +134,6 @@ type TokenKind = 'player' | 'npc' | 'monster' | 'object'
 /** Warstwy edytora mapy: 1 teren, 2 pionki, 3 mgła. */
 type MapLayer = 'terrain' | 'tokens' | 'fog'
 
-const FOG_ASSETS: { id: 'fog-reveal' | 'fog-hide'; label: string; tile: string }[] =
-  [
-    { id: 'fog-reveal', label: 'Odsłoń', tile: '/tiles/ground.png' },
-    { id: 'fog-hide', label: 'Zasłoń', tile: '/tiles/fog-veil.svg' },
-  ]
-
 function layerForTool(toolId: string, custom: TileDef[] = []): MapLayer {
   if (toolId === 'fog-reveal' || toolId === 'fog-hide') return 'fog'
   if (isTerrainTool(toolId, custom)) return 'terrain'
@@ -2841,37 +2835,33 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           {n}×{n}
                         </button>
                       ))}
-                      {cellSelection.size > 0 ? (
+                          {cellSelection.size > 0 ? (
                         <>
                           <button
                             type="button"
                             className="ps-map-aux-btn"
                             onClick={rotateSelectedCells}
-                            title="Obróć zaznaczenie"
                           >
-                            ⟳ Sel
+                            Sel obróć
                           </button>
                           <button
                             type="button"
                             className="ps-map-aux-btn"
                             onClick={() => flipSelectedCells('x')}
-                            title="Odbij zaznaczenie poziomo"
                           >
-                            ↔ Sel
+                            Sel H
                           </button>
                           <button
                             type="button"
                             className="ps-map-aux-btn"
                             onClick={() => flipSelectedCells('y')}
-                            title="Odbij zaznaczenie pionowo"
                           >
-                            ↕ Sel
+                            Sel V
                           </button>
                           <button
                             type="button"
                             className="ps-map-aux-btn"
                             onClick={eraseSelectedCells}
-                            title="Usuń zaznaczenie"
                           >
                             Usuń
                           </button>
@@ -3005,9 +2995,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                         aria-pressed={brushFlipX}
                         onClick={() => setBrushFlipX((v) => !v)}
-                        title="Odbij poziomo"
                       >
-                        ↔
+                        Odbij H
                       </button>
                       <button
                         type="button"
@@ -3016,9 +3005,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                         aria-pressed={brushFlipY}
                         onClick={() => setBrushFlipY((v) => !v)}
-                        title="Odbij pionowo"
                       >
-                        ↕
+                        Odbij V
                       </button>
                       <button
                         type="button"
@@ -3028,9 +3016,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                             ((r + 90) % 360) as 0 | 90 | 180 | 270,
                           )
                         }
-                        title="Obróć 90°"
                       >
-                        ⟳ {brushRot || ''}
+                        Obróć{brushRot ? ` ${brushRot}°` : ''}
                       </button>
                       <button
                         type="button"
@@ -3039,7 +3026,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                         aria-pressed={tileJoin}
                         onClick={() => setTileJoin((v) => !v)}
-                        title="Łącz sąsiednie kafelki"
                       >
                         Łącz
                       </button>
@@ -3173,39 +3159,46 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     >
                       Mgła
                     </button>
-                    <div className="ps-asset-grid" role="listbox" aria-label="Mgła">
-                      {FOG_ASSETS.map((asset) => (
-                        <button
-                          key={asset.id}
-                          type="button"
-                          role="option"
-                          aria-selected={tool === asset.id}
-                          className={
-                            'ps-asset-btn' +
-                            (tool === asset.id ? ' is-selected' : '')
-                          }
-                          onClick={() => pickMapTool(asset.id)}
-                          title={asset.label}
-                        >
-                          <img src={asset.tile} alt="" width={32} height={32} />
-                          <span>{asset.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="ps-map-fog-bulk">
+                    <div
+                      className="ps-map-fog-tools"
+                      role="group"
+                      aria-label="Mgła"
+                    >
+                      <button
+                        type="button"
+                        className={
+                          'ps-map-aux-btn' +
+                          (tool === 'fog-reveal' ? ' is-permit-on' : '')
+                        }
+                        aria-pressed={tool === 'fog-reveal'}
+                        onClick={() => pickMapTool('fog-reveal')}
+                      >
+                        Odsłoń
+                      </button>
+                      <button
+                        type="button"
+                        className={
+                          'ps-map-aux-btn' +
+                          (tool === 'fog-hide' ? ' is-permit-on' : '')
+                        }
+                        aria-pressed={tool === 'fog-hide'}
+                        onClick={() => pickMapTool('fog-hide')}
+                      >
+                        Zasłoń
+                      </button>
                       <button
                         type="button"
                         className="ps-map-aux-btn"
                         onClick={() => fogSetAll(true)}
                       >
-                        Odsłoń wszystko
+                        Całość on
                       </button>
                       <button
                         type="button"
                         className="ps-map-aux-btn"
                         onClick={() => fogSetAll(false)}
                       >
-                        Zasłoń wszystko
+                        Całość off
                       </button>
                     </div>
                   </div>
@@ -3347,60 +3340,65 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </div>
                       <fieldset className="ps-scene-cast">
                         <legend>Obsada sceny</legend>
-                        <p className="ps-scene-cast-hint">
-                          Kto może stanąć na mapie tej sceny.
-                        </p>
                         <div className="ps-scene-cast-group">
                           <strong>Gracze</strong>
                           {castPlayerOptions.length === 0 ? (
-                            <span className="ps-muted">Brak kart graczy.</span>
+                            <span className="ps-muted">Brak kart graczy</span>
                           ) : (
-                            castPlayerOptions.map((hero) => {
-                              const key = heroTokenKey(hero)
-                              const on = (scene.cast ?? []).includes(key)
-                              return (
-                                <label key={hero.id} className="ps-scene-cast-item">
-                                  <input
-                                    type="checkbox"
-                                    checked={on}
-                                    onChange={() => toggleSceneCast(key)}
-                                  />
-                                  <span>
-                                    {(labels[key] || key) + ' · ' + hero.name}
-                                  </span>
-                                </label>
-                              )
-                            })
+                            <div className="ps-scene-cast-list">
+                              {castPlayerOptions.map((hero) => {
+                                const key = heroTokenKey(hero)
+                                const on = (scene.cast ?? []).includes(key)
+                                return (
+                                  <button
+                                    key={hero.id}
+                                    type="button"
+                                    className={
+                                      'ps-cast-chip' + (on ? ' is-on' : '')
+                                    }
+                                    aria-pressed={on}
+                                    onClick={() => toggleSceneCast(key)}
+                                  >
+                                    <span className="ps-cast-key">
+                                      {labels[key] || key}
+                                    </span>
+                                    <span>{hero.name}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
                           )}
                         </div>
                         <div className="ps-scene-cast-group">
                           <strong>NPC / potwory</strong>
                           {castNpcOptions.length === 0 ? (
-                            <span className="ps-muted">
-                              Brak — dodaj w Bohaterowie.
-                            </span>
+                            <span className="ps-muted">Brak</span>
                           ) : (
-                            castNpcOptions.map((hero) => {
-                              const key = heroTokenKey(hero)
-                              const on = (scene.cast ?? []).includes(key)
-                              return (
-                                <label key={hero.id} className="ps-scene-cast-item">
-                                  <input
-                                    type="checkbox"
-                                    checked={on}
-                                    onChange={() => toggleSceneCast(key)}
-                                  />
-                                  <span>
-                                    {(labels[key] || key) +
-                                      ' · ' +
-                                      hero.name +
-                                      (hero.role === 'monster'
-                                        ? ' (potwór)'
-                                        : ' (NPC)')}
-                                  </span>
-                                </label>
-                              )
-                            })
+                            <div className="ps-scene-cast-list">
+                              {castNpcOptions.map((hero) => {
+                                const key = heroTokenKey(hero)
+                                const on = (scene.cast ?? []).includes(key)
+                                return (
+                                  <button
+                                    key={hero.id}
+                                    type="button"
+                                    className={
+                                      'ps-cast-chip' + (on ? ' is-on' : '')
+                                    }
+                                    aria-pressed={on}
+                                    onClick={() => toggleSceneCast(key)}
+                                  >
+                                    <span className="ps-cast-key">
+                                      {labels[key] || key}
+                                    </span>
+                                    <span>
+                                      {hero.name}
+                                      {hero.role === 'monster' ? ' · P' : ' · N'}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
                           )}
                         </div>
                       </fieldset>

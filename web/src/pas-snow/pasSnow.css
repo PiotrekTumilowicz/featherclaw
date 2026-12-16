@@ -2130,19 +2130,43 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-map-aux-btn {
-  width: 100% !important;
-  padding: 6px 8px !important;
+  box-sizing: border-box;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 2.25rem !important;
+  height: 2.25rem !important;
+  padding: 0 0.55rem !important;
   border: 1px solid var(--ps-line) !important;
   background: var(--ps-bg) !important;
   color: var(--ps-fg) !important;
   font-size: 11px !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
 }
 
-.pas-snow-root .ps-map-fog-bulk {
+.pas-snow-root .ps-map-aux-btn.is-permit-on,
+.pas-snow-root .ps-map-aux-btn[aria-pressed='true'] {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 14%, var(--ps-bg)) !important;
+}
+
+.pas-snow-root .ps-map-fog-bulk,
+.pas-snow-root .ps-map-fog-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+}
+
+.pas-snow-root .ps-map-fog-tools .ps-map-aux-btn {
+  width: 100% !important;
 }
 
 .pas-snow-root .ps-map-tool-hint {
@@ -3138,19 +3162,19 @@ body.ps-panel-dragging * {
   align-content: start;
 }
 
-.pas-snow-root .edit-form input,
+.pas-snow-root .edit-form input:not([type='checkbox']):not([type='radio']),
 .pas-snow-root .edit-form textarea,
 .pas-snow-root .edit-form select,
 .pas-snow-root .note-form textarea,
-.pas-snow-root .note-form input,
+.pas-snow-root .note-form input:not([type='checkbox']):not([type='radio']),
 .pas-snow-root .note-form select,
-.pas-snow-root .marker-form input,
+.pas-snow-root .marker-form input:not([type='checkbox']):not([type='radio']),
 .pas-snow-root .marker-form select,
-.pas-snow-root .dice-systems input,
-.pas-snow-root .character-panel input,
+.pas-snow-root .dice-systems input:not([type='checkbox']):not([type='radio']),
+.pas-snow-root .character-panel input:not([type='checkbox']):not([type='radio']),
 .pas-snow-root .character-panel select,
 .pas-snow-root .character-panel textarea,
-.ps-character-panel input,
+.ps-character-panel input:not([type='checkbox']):not([type='radio']),
 .ps-character-panel select,
 .ps-character-panel textarea {
   display: block;
@@ -3475,28 +3499,37 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .tile.fog-gm {
-  outline: 1px solid color-mix(in srgb, #8ab4ff 45%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--ps-accent) 40%, transparent);
   outline-offset: -1px;
+}
+
+.pas-snow-root .pixel-board .tile.fog-gm .tile-face {
+  filter: brightness(0.28) saturate(0.35);
 }
 
 .pas-snow-root .pixel-board .tile.fog-gm::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 2;
   background:
     linear-gradient(
       180deg,
-      color-mix(in srgb, #0a1020 55%, transparent),
-      color-mix(in srgb, #05070c 70%, transparent)
+      color-mix(in srgb, #060a12 62%, transparent),
+      color-mix(in srgb, #030508 78%, transparent)
     ),
     repeating-linear-gradient(
-      -35deg,
-      transparent 0 4px,
-      color-mix(in srgb, #9ec0ff 22%, transparent) 4px 5px
+      -32deg,
+      transparent 0 3px,
+      color-mix(in srgb, var(--ps-accent) 28%, transparent) 3px 4px
     );
   opacity: 1;
   pointer-events: none;
-  mix-blend-mode: normal;
+}
+
+.pas-snow-root .pixel-board .tile.fog-gm > .token {
+  z-index: 3;
+  opacity: 0.55;
 }
 
 .pas-snow-root .pixel-board .tile.tile-sprite {
@@ -3540,10 +3573,16 @@ body.ps-panel-dragging * {
 .pas-snow-root .ps-tile-tools,
 .pas-snow-root .ps-map-mood,
 .pas-snow-root .ps-map-edit-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ps-space-2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
   margin-top: var(--ps-space-2);
+}
+
+.pas-snow-root .ps-tile-tools .ps-map-aux-btn,
+.pas-snow-root .ps-map-mood .ps-map-aux-btn,
+.pas-snow-root .ps-map-edit-tools .ps-map-aux-btn {
+  width: 100% !important;
 }
 
 .pas-snow-root .ps-map-step {
@@ -3676,27 +3715,76 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-scene-cast-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--ps-muted);
+  display: none;
 }
 
 .pas-snow-root .ps-scene-cast-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .pas-snow-root .ps-scene-cast-group strong {
-  font-size: 12px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  font-weight: 600;
+}
+
+.pas-snow-root .ps-scene-cast-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-cast-chip {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.25rem !important;
+  height: 2.25rem !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 0.7rem 0 0.45rem !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+.pas-snow-root .ps-cast-chip .ps-cast-key {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.pas-snow-root .ps-cast-chip.is-on,
+.pas-snow-root .ps-cast-chip[aria-pressed='true'] {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 12%, var(--ps-bg)) !important;
+}
+
+.pas-snow-root .ps-cast-chip.is-on .ps-cast-key {
+  border-color: var(--ps-accent);
+  background: color-mix(in srgb, var(--ps-accent) 22%, var(--ps-panel));
 }
 
 .pas-snow-root .ps-scene-cast-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  cursor: pointer;
+  display: none;
 }
 
 .pas-snow-root .ps-muted {
