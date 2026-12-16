@@ -2106,6 +2106,21 @@ body.ps-panel-dragging * {
   margin: 0;
 }
 
+.pas-snow-root .ps-sheet-head {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+}
+
+.pas-snow-root .ps-sheet-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .pas-snow-root .ps-avatar-block {
   display: flex;
   flex-direction: column;
@@ -2123,6 +2138,65 @@ body.ps-panel-dragging * {
   background: var(--ps-bg);
   overflow: hidden;
   flex: 0 0 auto;
+}
+
+.pas-snow-root .ps-avatar-frame-compact {
+  width: 72px;
+  aspect-ratio: 1;
+}
+
+.pas-snow-root .ps-avatar-change {
+  align-self: start;
+  margin-top: 2px;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--ps-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  width: auto !important;
+}
+
+.pas-snow-root .ps-avatar-change:hover {
+  color: var(--ps-accent) !important;
+}
+
+.pas-snow-root .ps-hero-sheet {
+  gap: 10px;
+}
+
+.pas-snow-root .ps-sheet-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+
+.pas-snow-root .ps-sheet-meta-span {
+  grid-column: 1 / -1;
+}
+
+.pas-snow-root .ps-sheet-meta strong {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--ps-fg);
+  font-weight: 600;
+}
+
+.pas-snow-root .ps-sheet-attrs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+}
+
+.pas-snow-root .ps-sheet-notes {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--ps-fg);
+  font-size: 0.92rem;
+  line-height: 1.35;
 }
 
 .pas-snow-root .ps-avatar-img {

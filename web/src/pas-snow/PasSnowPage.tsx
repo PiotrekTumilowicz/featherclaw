@@ -68,7 +68,6 @@ import {
   type AuthUser,
 } from '../site/authSession'
 import {
-  AVATAR_PRESETS,
   loadAvatars,
   resolveAvatarSrc,
   resizeImageToAvatar,
@@ -374,15 +373,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     try {
       const dataUrl = await resizeImageToAvatar(file)
       setAvatars((prev) => ({ ...prev, [playerKey]: dataUrl }))
-      setAvatarMsg('Avatar zapisany (przeskalowany).')
+      setAvatarMsg('Portret zapisany.')
     } catch (err) {
-      setAvatarMsg(err instanceof Error ? err.message : 'Błąd avatara.')
+      setAvatarMsg(err instanceof Error ? err.message : 'Błąd portretu.')
     }
-  }
-
-  function pickAvatarPreset(src: string) {
-    setAvatars((prev) => ({ ...prev, [playerKey]: src }))
-    setAvatarMsg('')
   }
 
   // Paleta + flaga trasy na <html> (BezaSpace: nie psujemy / i /play).
@@ -1854,13 +1848,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       null
     )
   })()
-  const playerComputed = playerHeroStats
-    ? computeStats(
-        playerHeroStats,
-        loadCharactersState().templates,
-        loadCharactersState().classes,
-      )
-    : null
+  const playerCharsBundle = (() => {
+    void charsTick
+    if (isGM || !playerHeroStats) return null
+    const chars = loadCharactersState()
+    const computed = computeStats(
+      playerHeroStats,
+      chars.templates,
+      chars.classes,
+    )
+    const race =
+      chars.templates.find((t) => t.id === playerHeroStats.templateId)?.name ??
+      '—'
+    const classNames = computed.appliedClassIds
+      .map((id) => chars.classes.find((c) => c.id === id)?.name)
+      .filter(Boolean) as string[]
+    return { computed, race, classNames }
+  })()
+  const playerComputed = playerCharsBundle?.computed ?? null
 
   // Gracz: ekwipunek z karty MG; fallback = pionek w sesji.
   const heroInvItems = !isGM
@@ -1869,6 +1874,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const invItems = (
     heroInvItems.length ? heroInvItems : inventories[inventoryKey] ?? []
   ) as string[]
+  const hasCustomAvatar = Boolean(avatars[playerKey])
 
   // Popup gdy MG dorzuci przedmiot na kartę (poll kart ~4s).
   useEffect(() => {
@@ -3334,10 +3340,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               <aside
                 data-deck-page="hero"
                 className="ps-player-profile ps-deck-page"
-                aria-label="Profil gracza"
+                aria-label="Karta postaci"
               >
-                <div className="ps-avatar-block">
-                  <div className="ps-avatar-frame">
+                <div className="ps-sheet-head">
+                  <div className="ps-avatar-frame ps-avatar-frame-compact">
                     <img
                       className="ps-avatar-img"
                       src={resolveAvatarSrc(
@@ -3351,19 +3357,43 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       alt=""
                     />
                     <span className="ps-avatar-mark" aria-hidden>
-                      {(playerHeroStats?.name ||
-                        names[playerKey] ||
+                      {(playerHeroStats?.tokenKey ||
                         labels[playerKey] ||
                         '?')[0]?.toUpperCase() || '?'}
                     </span>
                   </div>
-                  <div className="ps-avatar-actions">
+                  <div className="ps-sheet-head-text">
+                    <span className="ps-hero-kicker">Karta postaci</span>
+                    {playerHeroStats ? (
+                      <strong className="ps-hero-name">
+                        {playerHeroStats.name}
+                      </strong>
+                    ) : (
+                      <>
+                        <select
+                          className="ps-hero-select"
+                          value={playerKey}
+                          disabled={rolling}
+                          aria-label="Grasz jako"
+                          onChange={(e) => setPlayerKey(e.target.value)}
+                        >
+                          {players.map((key) => (
+                            <option key={key} value={key}>
+                              {names[key]}
+                            </option>
+                          ))}
+                        </select>
+                        <strong className="ps-hero-name">
+                          {names[playerKey]}
+                        </strong>
+                      </>
+                    )}
                     <button
                       type="button"
-                      className="ps-avatar-btn"
+                      className="ps-avatar-change"
                       onClick={() => avatarFileRef.current?.click()}
                     >
-                      Wgraj
+                      {hasCustomAvatar ? 'Zmień portret' : 'Wgraj portret'}
                     </button>
                     <input
                       ref={avatarFileRef}
@@ -3375,85 +3405,108 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         e.target.value = ''
                       }}
                     />
-                    <div
-                      className="ps-avatar-presets"
-                      role="listbox"
-                      aria-label="Gotowe avatary"
-                    >
-                      {AVATAR_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          role="option"
-                          className="ps-avatar-preset"
-                          title={preset.label}
-                          aria-label={preset.label}
-                          onClick={() => pickAvatarPreset(preset.src)}
-                        >
-                          <img src={preset.src} alt="" width={28} height={28} />
-                        </button>
-                      ))}
-                    </div>
+                    {avatarMsg ? (
+                      <small className="ps-avatar-msg">{avatarMsg}</small>
+                    ) : null}
                   </div>
-                  {avatarMsg ? (
-                    <small className="ps-avatar-msg">{avatarMsg}</small>
-                  ) : null}
                 </div>
 
-                <div className="ps-hero-card">
-                  <span className="ps-hero-kicker">Postać</span>
-                  {playerHeroStats ? (
-                    <strong className="ps-hero-name">
-                      {playerHeroStats.name}
-                    </strong>
-                  ) : (
+                <div className="ps-hero-card ps-hero-sheet">
+                  {playerHeroStats && playerComputed && playerCharsBundle ? (
                     <>
-                      <select
-                        className="ps-hero-select"
-                        value={playerKey}
-                        disabled={rolling}
-                        aria-label="Grasz jako"
-                        onChange={(e) => setPlayerKey(e.target.value)}
-                      >
-                        {players.map((key) => (
-                          <option key={key} value={key}>
-                            {names[key]}
-                          </option>
-                        ))}
-                      </select>
-                      <strong className="ps-hero-name">
-                        {names[playerKey]}
-                      </strong>
+                      <div className="ps-sheet-meta">
+                        <div>
+                          <span className="ps-hero-kicker">HP</span>
+                          <strong>
+                            {playerHeroStats.hp ?? '—'} /{' '}
+                            {playerHeroStats.hpMax ?? '—'}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="ps-hero-kicker">Rasa</span>
+                          <strong>{playerCharsBundle.race}</strong>
+                        </div>
+                        <div className="ps-sheet-meta-span">
+                          <span className="ps-hero-kicker">Klasy</span>
+                          <strong>
+                            {playerCharsBundle.classNames.length
+                              ? playerCharsBundle.classNames.join(', ')
+                              : '—'}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="ps-hero-inv">
+                        <span className="ps-hero-kicker">Atrybuty</span>
+                        <ul className="ps-sheet-attrs">
+                          <li>
+                            Siła:{' '}
+                            <strong>{playerComputed.attributes.sila}</strong>
+                          </li>
+                          <li>
+                            Zręczność:{' '}
+                            <strong>
+                              {playerComputed.attributes.zrecznosc}
+                            </strong>
+                          </li>
+                          <li>
+                            Inteligencja:{' '}
+                            <strong>
+                              {playerComputed.attributes.inteligencja}
+                            </strong>
+                          </li>
+                          <li>
+                            Charyzma:{' '}
+                            <strong>
+                              {playerComputed.attributes.charyzma}
+                            </strong>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="ps-hero-inv">
+                        <span className="ps-hero-kicker">Umiejętności</span>
+                        <ul>
+                          {Object.keys(playerComputed.skills).length ? (
+                            Object.entries(playerComputed.skills).map(
+                              ([name, rank]) => (
+                                <li key={name}>
+                                  {name}: {SKILL_LABELS[rank]} ({rank})
+                                </li>
+                              ),
+                            )
+                          ) : (
+                            <li className="is-empty">Brak</li>
+                          )}
+                        </ul>
+                      </div>
+
+                      <div className="ps-hero-inv">
+                        <span className="ps-hero-kicker">Ekwipunek</span>
+                        <ul>
+                          {invItems.length ? (
+                            invItems.map((item) => <li key={item}>{item}</li>)
+                          ) : (
+                            <li className="is-empty">Pusto</li>
+                          )}
+                        </ul>
+                      </div>
+
+                      {playerHeroStats.notes?.trim() ? (
+                        <div className="ps-hero-inv">
+                          <span className="ps-hero-kicker">Notatki</span>
+                          <p className="ps-sheet-notes">
+                            {playerHeroStats.notes}
+                          </p>
+                        </div>
+                      ) : null}
                     </>
+                  ) : (
+                    <p className="is-empty">
+                      Brak karty postaci przypisanej do konta. MG wiąże nick z
+                      bohaterem w Bohaterowie.
+                    </p>
                   )}
-                  {playerComputed ? (
-                    <div className="ps-hero-inv">
-                      <span className="ps-hero-kicker">Umiejętności</span>
-                      <ul>
-                        {Object.keys(playerComputed.skills).length ? (
-                          Object.entries(playerComputed.skills).map(
-                            ([name, rank]) => (
-                              <li key={name}>
-                                {name}: {SKILL_LABELS[rank]} ({rank})
-                              </li>
-                            ),
-                          )
-                        ) : (
-                          <li className="is-empty">Brak</li>
-                        )}
-                      </ul>
-                    </div>
-                  ) : null}
-                  <div className="ps-hero-inv">
-                    <span className="ps-hero-kicker">Ekwipunek</span>
-                    <ul>
-                      {invItems.length ? (
-                        invItems.map((item) => <li key={item}>{item}</li>)
-                      ) : (
-                        <li className="is-empty">Pusto</li>
-                      )}
-                    </ul>
-                  </div>
                 </div>
               </aside>
 
