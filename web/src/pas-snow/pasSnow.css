@@ -1392,6 +1392,72 @@ body.ps-panel-dragging .ps-float-panel.is-movable .ps-float-title {
   overflow: hidden;
 }
 
+/* Pasek dowodzenia — zawsze pod ręką na Stole */
+.pas-snow-root .ps-table-cmd {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  border: 1px solid color-mix(in srgb, var(--ps-accent) 35%, var(--ps-line));
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ps-accent) 12%, var(--ps-panel)),
+      var(--ps-panel) 55%
+    );
+}
+
+.pas-snow-root .ps-table-cmd-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-table-cmd-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  margin-right: 2px;
+}
+
+.pas-snow-root .ps-table-cmd-btn {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.1rem !important;
+  height: 2.1rem !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 0.65rem !important;
+  border: 1px solid var(--ps-line) !important;
+  background: var(--ps-bg) !important;
+  color: var(--ps-fg) !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+.pas-snow-root .ps-table-cmd-btn.is-on,
+.pas-snow-root .ps-table-cmd-btn[aria-pressed='true'] {
+  border-color: var(--ps-accent) !important;
+  color: var(--ps-accent) !important;
+  background: color-mix(in srgb, var(--ps-accent) 16%, var(--ps-bg)) !important;
+  font-weight: 700;
+}
+
+.pas-snow-root .ps-table-cmd-btn:hover {
+  border-color: var(--ps-accent) !important;
+}
+
 .pas-snow-root .ps-gm-live-tools {
   display: flex;
   flex-wrap: wrap;

@@ -152,7 +152,7 @@ export const PLAYER_DECK_PAGES: DeckPage[] = [
 /** Widok stołu — plansza gry, nie edytor mapy (edytor = Sceny → Edytuj mapę). */
 export const GM_TABLE_DECK_PAGES: DeckPage[] = [
   { id: 'map', label: 'Plansza' },
-  { id: 'tools', label: 'Live' },
+  { id: 'tools', label: 'Dowodzenie' },
   { id: 'card', label: 'Karta' },
   { id: 'roll', label: 'Kości' },
 ]

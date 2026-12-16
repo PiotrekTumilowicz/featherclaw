@@ -3119,27 +3119,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         )
                       )}
                     </div>
-                    <div className="ps-move-permit" role="group" aria-label="Pozwolenie na ruch">
-                      <span className="ps-hero-kicker">Ruch graczy</span>
-                      {players
-                        .filter((key) => (scene.cast ?? players).includes(key))
-                        .map((key) => {
-                          const on = movePermit.includes(key)
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              className={
-                                'ps-map-aux-btn' + (on ? ' is-permit-on' : '')
-                              }
-                              aria-pressed={on}
-                              onClick={() => toggleMovePermit(key)}
-                            >
-                              {(on ? 'Zablokuj: ' : 'Pozwól: ') + names[key]}
-                            </button>
-                          )
-                        })}
-                    </div>
                   </div>
 
                   <div
@@ -3987,6 +3966,134 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </div>
               </GmWorkspace>
             ) : onPlayTable ? (
+              <>
+              <div className="ps-table-cmd" aria-label="Dowodzenie przy stole">
+                <div className="ps-table-cmd-group" role="group" aria-label="Ruch graczy">
+                  <span className="ps-table-cmd-label">Ruch</span>
+                  {players
+                    .filter((key) =>
+                      (scenes[liveScene]?.cast ?? players).includes(key),
+                    )
+                    .map((key) => {
+                      const on = movePermit.includes(key)
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          className={
+                            'ps-table-cmd-btn' + (on ? ' is-on' : '')
+                          }
+                          aria-pressed={on}
+                          onClick={() => toggleMovePermit(key)}
+                        >
+                          {on ? 'Zablokuj ' : 'Pozwól '}
+                          {names[key]}
+                        </button>
+                      )
+                    })}
+                  {movePermit.length ? (
+                    <button
+                      type="button"
+                      className="ps-table-cmd-btn"
+                      onClick={() => setMovePermit([])}
+                    >
+                      Zablokuj wszystkich
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ps-table-cmd-btn"
+                      onClick={() =>
+                        setMovePermit(
+                          players.filter((key) =>
+                            (scenes[liveScene]?.cast ?? players).includes(key),
+                          ),
+                        )
+                      }
+                    >
+                      Pozwól wszystkim
+                    </button>
+                  )}
+                </div>
+                <div className="ps-table-cmd-group" role="group" aria-label="Mgła">
+                  <span className="ps-table-cmd-label">Mgła</span>
+                  <button
+                    type="button"
+                    className={
+                      'ps-table-cmd-btn' +
+                      (tool === 'fog-reveal' ? ' is-on' : '')
+                    }
+                    aria-pressed={tool === 'fog-reveal'}
+                    onClick={() => pickMapTool('fog-reveal')}
+                  >
+                    Odsłoń
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      'ps-table-cmd-btn' + (tool === 'fog-hide' ? ' is-on' : '')
+                    }
+                    aria-pressed={tool === 'fog-hide'}
+                    onClick={() => pickMapTool('fog-hide')}
+                  >
+                    Zasłoń
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-table-cmd-btn"
+                    onClick={() => fogSetAll(true)}
+                  >
+                    Całość on
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-table-cmd-btn"
+                    onClick={() => fogSetAll(false)}
+                  >
+                    Całość off
+                  </button>
+                </div>
+                <div className="ps-table-cmd-group" role="group" aria-label="Akcje">
+                  <span className="ps-table-cmd-label">Akcje</span>
+                  <button
+                    type="button"
+                    className={
+                      'ps-table-cmd-btn' + (tool === 'move' ? ' is-on' : '')
+                    }
+                    aria-pressed={tool === 'move'}
+                    onClick={() => pickMapTool('move')}
+                    title="Kliknij postać, potem wolne pole"
+                  >
+                    Przenieś
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-table-cmd-btn"
+                    onClick={() => {
+                      setEditingScene(liveScene)
+                      setGmPanel('map')
+                      setMapLayer('terrain')
+                      pickMapTool('ground')
+                    }}
+                  >
+                    Edytuj mapę
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-table-cmd-btn"
+                    onClick={() => setGmPanel('scenes')}
+                  >
+                    Sceny
+                  </button>
+                  <button
+                    type="button"
+                    className="ps-table-cmd-btn"
+                    onClick={() => setGmPanel('rolls')}
+                  >
+                    Rzuty
+                  </button>
+                </div>
+              </div>
               <MobileDeck
                 className="ps-float-stage"
                 pages={GM_TABLE_DECK_PAGES}
@@ -4020,14 +4127,42 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 <div data-deck-page="tools" className="ps-deck-page ps-deck-stack">
                 <FloatingPanel
                   id="tools"
-                  title="Narzędzia live"
+                  title="Dowodzenie"
                   rect={panelLayout.tools}
                   zIndex={panelZ('tools')}
                   locked={panelsLocked}
                   onFocus={() => setPanelFocus('tools')}
                   onChange={(rect) => setPanelRect('tools', rect)}
                 >
-                  <div className="ps-gm-live-tools" aria-label="Narzędzia live">
+                  <div className="ps-gm-live-tools" aria-label="Dowodzenie">
+                    <div
+                      className="ps-live-group"
+                      role="group"
+                      aria-label="Ruch graczy"
+                    >
+                      <span className="ps-hero-kicker">Ruch</span>
+                      {players
+                        .filter((key) =>
+                          (scenes[liveScene]?.cast ?? players).includes(key),
+                        )
+                        .map((key) => {
+                          const on = movePermit.includes(key)
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={
+                                'ps-permit-chip' + (on ? ' is-on' : '')
+                              }
+                              aria-pressed={on}
+                              onClick={() => toggleMovePermit(key)}
+                            >
+                              {on ? 'Zablokuj ' : 'Pozwól '}
+                              {names[key]}
+                            </button>
+                          )
+                        })}
+                    </div>
                     <div className="ps-live-group" role="group" aria-label="Mgła">
                       <span className="ps-hero-kicker">Mgła</span>
                       <button
@@ -4057,41 +4192,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         className="ps-permit-chip"
                         onClick={() => fogSetAll(true)}
                       >
-                        Wszystko
+                        Całość on
                       </button>
                       <button
                         type="button"
                         className="ps-permit-chip"
                         onClick={() => fogSetAll(false)}
                       >
-                        Ukryj
+                        Całość off
                       </button>
                     </div>
-                    <div
-                      className="ps-live-group"
-                      role="group"
-                      aria-label="Ruch graczy"
-                    >
-                      <span className="ps-hero-kicker">Ruch</span>
-                      {players.map((key) => {
-                        const on = movePermit.includes(key)
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={
-                              'ps-permit-chip' + (on ? ' is-on' : '')
-                            }
-                            aria-pressed={on}
-                            onClick={() => toggleMovePermit(key)}
-                          >
-                            {names[key]}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <div className="ps-live-group" role="group" aria-label="Postacie">
-                      <span className="ps-hero-kicker">Postać</span>
+                    <div className="ps-live-group" role="group" aria-label="Akcje">
+                      <span className="ps-hero-kicker">Akcje</span>
                       <button
                         type="button"
                         className={
@@ -4099,9 +4211,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                         aria-pressed={tool === 'move'}
                         onClick={() => pickMapTool('move')}
-                        title="Kliknij postać, potem wolne pole"
                       >
                         Przenieś
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-permit-chip"
+                        onClick={() => {
+                          setEditingScene(liveScene)
+                          setGmPanel('map')
+                          setMapLayer('terrain')
+                          pickMapTool('ground')
+                        }}
+                      >
+                        Edytuj mapę
                       </button>
                     </div>
                   </div>
@@ -4360,6 +4483,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </FloatingPanel>
                 </div>
               </MobileDeck>
+              </>
             ) : null}
           </section>
           ) : (
