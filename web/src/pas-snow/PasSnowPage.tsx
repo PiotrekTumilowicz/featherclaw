@@ -3076,9 +3076,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                       }}
                     >
-                      Pionki
+                      Postacie
                     </button>
-                    <div className="ps-asset-grid" role="listbox" aria-label="Pionki">
+                    <div className="ps-asset-grid" role="listbox" aria-label="Postacie">
                       <button
                         type="button"
                         role="option"
@@ -3088,9 +3088,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           (tool === 'move' ? ' is-selected' : '')
                         }
                         onClick={() => pickMapTool('move')}
+                        title="Kliknij postać, potem wolne pole"
                       >
                         <span className="ps-asset-glyph">↔</span>
-                        <span>Przesuń</span>
+                        <span>Przenieś</span>
                       </button>
                       {(scene.cast ?? players).length === 0 ? (
                         <p className="ps-map-empty-cast">Brak obsady</p>
@@ -4089,8 +4090,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         )
                       })}
                     </div>
-                    <div className="ps-live-group" role="group" aria-label="Pionki">
-                      <span className="ps-hero-kicker">Pionek</span>
+                    <div className="ps-live-group" role="group" aria-label="Postacie">
+                      <span className="ps-hero-kicker">Postać</span>
                       <button
                         type="button"
                         className={
@@ -4098,8 +4099,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         }
                         aria-pressed={tool === 'move'}
                         onClick={() => pickMapTool('move')}
+                        title="Kliknij postać, potem wolne pole"
                       >
-                        Przesuń
+                        Przenieś
                       </button>
                     </div>
                   </div>
@@ -4137,7 +4139,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           </button>
                         ))
                       ) : (
-                        <span className="ps-muted-note">Brak pionków</span>
+                        <span className="ps-muted-note">Brak postaci</span>
                       )}
                     </div>
                   </div>
@@ -4283,7 +4285,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </>
                     ) : (
                       <p className="ps-muted-note">
-                        Kliknij pionek na mapie albo na liście „Na planszy”.
+                        Kliknij postać na mapie albo na liście „Na planszy”.
                       </p>
                     )}
                   </div>
