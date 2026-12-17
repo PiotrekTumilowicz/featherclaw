@@ -54,7 +54,7 @@ export type MapMood = (typeof MAP_MOODS)[number]['id']
 export const DEFAULT_MAP_MOOD: MapMood = 'day'
 
 /** Płaskie top-down 16×16 — organiczne (nie paski H/V); joins = ramka jak dywan. */
-const T = (file: string) => `/tiles/${file}.png?v=td3`
+const T = (file: string) => `/tiles/${file}.png?v=td4`
 
 export const TILE_CATEGORIES: TileCategory[] = [
   {
@@ -68,13 +68,13 @@ export const TILE_CATEGORIES: TileCategory[] = [
       { id: 'sand', label: 'Piasek', src: T('sand'), color: '#c2a86a', vary: 'flip' },
       { id: 'snow', label: 'Śnieg', src: T('snow'), color: '#d8e2ea', vary: 'flip' },
       { id: 'ice', label: 'Lód', src: T('ice'), color: '#a0c4d6', vary: 'flip' },
-      /* parquet z L w środku + joins przycinają ramkę między sąsiadami */
-      { id: 'wood', label: 'Deski', src: T('wood'), color: '#805c36', joins: true },
-      { id: 'shipdeck', label: 'Pokład', src: T('shipdeck'), color: '#684c2e', joins: true },
+      { id: 'wood', label: 'Deski', src: T('wood'), color: '#865e32', joins: true },
+      { id: 'shipdeck', label: 'Pokład', src: T('shipdeck'), color: '#5c442a', joins: true },
       { id: 'stonefloor', label: 'Kamień', src: T('stonefloor'), color: '#6a6e74', joins: true, vary: 'rot' },
       { id: 'cobble', label: 'Bruk', src: T('cobble'), color: '#5a5e62', vary: 'rot' },
       { id: 'carpet', label: 'Dywan', src: T('carpet'), color: '#8a3030', joins: true },
       { id: 'farm', label: 'Pole', src: T('farm'), color: '#7a6a40', vary: 'flip' },
+      { id: 'cave', label: 'Jaskinia', src: T('cave'), color: '#2c3038', joins: true, blocksMove: false },
     ],
   },
   {
@@ -107,10 +107,9 @@ export const TILE_CATEGORIES: TileCategory[] = [
       { id: 'door', label: 'Drzwi', src: T('door'), color: '#5a4030' },
       { id: 'stairs', label: 'Schody', src: T('stairs'), color: '#6a6e74' },
       { id: 'roof', label: 'Dach', src: T('roof'), color: '#8c3838', blocksMove: true, joins: true },
-      { id: 'house', label: 'Dom', src: T('house'), color: '#94443a', blocksMove: true },
+      { id: 'house', label: 'Dom', src: T('house'), color: '#a85848', blocksMove: true },
       { id: 'castle', label: 'Zamek', src: T('castle'), color: '#70747c', blocksMove: true },
       { id: 'well', label: 'Studnia', src: T('well'), color: '#4a5050', blocksMove: true },
-      { id: 'tent', label: 'Namiot', src: T('tent'), color: '#a0824a' },
     ],
   },
   {

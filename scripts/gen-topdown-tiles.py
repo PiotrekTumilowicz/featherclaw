@@ -135,42 +135,90 @@ def fill_diagonal_weave(
     return im
 
 
-def fill_wood_parquet(
+def fill_wood_floor(
     board: tuple[int, int, int],
     grain: tuple[int, int, int],
     gap: tuple[int, int, int],
     seed: int,
 ) -> Image.Image:
     """
-    Top-down parquet: 2×2 chevron blocks so H and V meet as L naturally.
-    Outer rim for joins.
+    Warm wood floor from above: soft blotches + short grain flecks.
+    No H/V planks, no hard diagonal parquet; rim for carpet-style joins.
     """
-    im = new()
-    # 8×8 blocks alternating grain direction → L at block seams
+    im = fill_organic(board, grain, mix(grain, (255, 255, 255), 0.14), seed, 0.26, 0.42)
     for y in range(SIZE):
         for x in range(SIZE):
-            bx, by = x // 8, y // 8
-            lx, ly = x % 8, y % 8
-            horiz = (bx + by) % 2 == 0
-            along = lx if horiz else ly
-            across = ly if horiz else lx
-            n = hash2(along, across + bx * 3 + by * 5, seed)
-            c = mix(board, mix(board, (255, 255, 255), 0.12), n * 0.55)
-            # grain flecks along the board
-            if along % 3 == 1 and hash2(across, along, seed + 2) > 0.55:
-                c = mix(c, grain, 0.35)
-            # seam between boards inside block
-            if along == 0 or along == 4:
-                c = gap
-            elif along in (1, 5):
-                c = mix(c, gap, 0.3)
-            # knot
-            if horiz and lx in (2, 6) and ly in (3, 4) and hash2(bx, by, seed) > 0.6:
-                c = mix(c, gap, 0.45)
-            if not horiz and ly in (2, 6) and lx in (3, 4) and hash2(bx + 1, by, seed) > 0.55:
-                c = mix(c, gap, 0.45)
+            cur = im.getpixel((x, y))
+            c = (cur[0], cur[1], cur[2])
+            # short irregular grain dashes (not continuous stripes)
+            n = hash2(x, y, seed + 1)
+            if n > 0.82 and hash2(x + 1, y, seed + 2) > 0.45:
+                c = mix(c, gap, 0.32)
+            elif n < 0.18:
+                c = mix(c, mix(grain, (255, 255, 255), 0.2), 0.28)
+            # rare knot
+            if hash2(x, y, seed + 3) > 0.96:
+                c = mix(c, gap, 0.62)
             px(im, x, y, c)
-    rim(im, mix(gap, (0, 0, 0), 0.35), gap)
+    rim(im, mix(gap, (0, 0, 0), 0.45), gap)
+    return im
+
+
+def fill_house_topdown() -> Image.Image:
+    """Bird's-eye cottage: peaked roof, eaves, chimney, south door."""
+    im = fill_organic(C(48, 82, 44), C(68, 108, 56), C(96, 138, 76), 1, 0.32, 0.5)
+    # timber wall footprint under eaves
+    rect(im, 2, 3, 13, 13, C(118, 86, 52), C(64, 44, 28))
+    # peaked roof (lighter at ridge y=7, darker toward eaves)
+    for y in range(3, 13):
+        for x in range(2, 14):
+            dist = abs(y - 7) / 5.0
+            # slight left/right roof slope shading
+            side = abs(x - 8) / 8.0
+            c = mix(C(186, 104, 82), C(118, 54, 44), dist * 0.7 + side * 0.3)
+            # shingle flecks
+            if (x + y * 2) % 4 == 0:
+                c = mix(c, C(84, 36, 30), 0.28)
+            elif hash2(x, y, 44) > 0.78:
+                c = mix(c, C(210, 140, 110), 0.25)
+            px(im, x, y, c)
+    # ridge
+    for x in range(2, 14):
+        px(im, x, 7, C(62, 32, 26))
+    # eaves shadow
+    for x in range(2, 14):
+        px(im, x, 3, mix(C(92, 48, 40), C(40, 24, 18), 0.4))
+        px(im, x, 12, mix(C(92, 48, 40), C(40, 24, 18), 0.5))
+    # chimney NW
+    rect(im, 10, 4, 13, 7, C(120, 118, 122), C(56, 54, 58))
+    px(im, 11, 4, C(70, 68, 72))
+    px(im, 12, 4, C(70, 68, 72))
+    # south door on wall under eaves
+    rect(im, 6, 12, 9, 13, C(64, 42, 28), C(36, 24, 16))
+    px(im, 7, 12, C(150, 110, 70))
+    px(im, 8, 12, C(150, 110, 70))
+    return im
+
+
+def fill_cave() -> Image.Image:
+    """Dark cave floor — rocky blotches, soft nubs, join rim."""
+    im = fill_organic(C(26, 28, 34), C(46, 50, 58), C(70, 76, 86), 55, 0.32, 0.5)
+    # irregular rock nubs (not diamond sparkles)
+    for cx, cy, r, col in [
+        (4, 5, 2, C(58, 62, 70)),
+        (11, 4, 2, C(66, 70, 78)),
+        (7, 10, 2, C(52, 56, 64)),
+        (12, 11, 1, C(74, 78, 86)),
+        (3, 11, 1, C(48, 50, 56)),
+    ]:
+        circle(im, cx, cy, r, col, C(20, 22, 26))
+    # damp patch
+    for y in range(6, 10):
+        for x in range(8, 12):
+            if hash2(x, y, 61) > 0.4:
+                cur = im.getpixel((x, y))
+                px(im, x, y, mix((cur[0], cur[1], cur[2]), C(36, 48, 58), 0.35))
+    rim(im, C(12, 14, 18), C(28, 30, 36))
     return im
 
 
@@ -261,9 +309,9 @@ def main() -> None:
             if abs((x - y) % 7) == 0 and hash2(x, y, 7) > 0.4:
                 px(tiles['ice'], x, y, mix(C(140, 180, 200), C(255, 255, 255), 0.45))
 
-    # wood: parquet with L seams + join rim
-    tiles['wood'] = fill_wood_parquet(C(128, 92, 54), C(150, 112, 70), C(72, 48, 28), 8)
-    tiles['shipdeck'] = fill_wood_parquet(C(104, 76, 46), C(128, 96, 60), C(58, 40, 26), 9)
+    # wood / deck: organic + diagonal grain (carpet family), not stripes
+    tiles['wood'] = fill_wood_floor(C(118, 84, 50), C(148, 110, 68), C(68, 46, 28), 8)
+    tiles['shipdeck'] = fill_wood_floor(C(92, 68, 42), C(120, 90, 56), C(50, 36, 24), 9)
 
     tiles['stonefloor'] = fill_flagstone(C(52, 54, 58), C(108, 112, 118), C(128, 132, 138), 10)
     rim(tiles['stonefloor'], C(40, 42, 46), C(60, 62, 66))
@@ -366,14 +414,8 @@ def main() -> None:
     tiles['roof'] = fill_diagonal_weave(C(130, 48, 48), C(156, 60, 58), 21, step=2)
     rim(tiles['roof'], C(70, 28, 28), C(100, 40, 40))
 
-    tiles['house'] = on(
-        'grass',
-        lambda im: (
-            rect(im, 2, 3, 13, 12, C(148, 68, 58), C(84, 36, 32)),
-            [px(im, x, 7, C(176, 96, 74)) or px(im, x, 8, C(100, 48, 40)) for x in range(2, 14)],
-            rect(im, 11, 4, 13, 6, C(96, 96, 100), C(50, 50, 54)),
-        ),
-    )
+    tiles['house'] = fill_house_topdown()
+    tiles['cave'] = fill_cave()
     tiles['castle'] = on(
         'stonefloor',
         lambda im: (
@@ -391,21 +433,6 @@ def main() -> None:
             circle(im, 8, 8, 5, C(108, 112, 116), C(50, 52, 56)),
             circle(im, 8, 8, 3, C(22, 42, 62), C(12, 24, 36)),
         ),
-    )
-    tiles['tent'] = on(
-        'sand',
-        lambda im: [
-            px(
-                im,
-                x,
-                y,
-                C(90, 70, 40) if abs(x - 8) == max(1, (12 - y) // 2 + 2) or y == 3 else C(160, 130, 74),
-            )
-            for y in range(3, 13)
-            for x in range(16)
-            if abs(x - 8) <= max(1, (12 - y) // 2 + 2)
-        ]
-        + [px(im, 8, 7, C(70, 50, 30)), px(im, 8, 8, C(70, 50, 30))],
     )
 
     tiles['bush'] = on(
