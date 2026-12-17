@@ -44,6 +44,7 @@ import {
   savePasSnowCharactersJson,
 } from "./pasSnowCharacters.js";
 import {
+  applyPasSnowPlayerMove,
   loadPasSnowSessionJson,
   savePasSnowSessionJson,
 } from "./pasSnowSession.js";
@@ -701,6 +702,37 @@ const server = http.createServer((req, res) => {
         }
         const saved = savePasSnowSessionJson(jsonText);
         json(res, 200, saved);
+        return;
+      }
+
+      // Gracz: własny pionek na scenie live (MG nadal blokuje przez moveBlocked).
+      if (pathname === "/api/pas-snow/session/player-move" && req.method === "POST") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
+        const cellKey = typeof body.cellKey === "string" ? body.cellKey : "";
+        const result = applyPasSnowPlayerMove({
+          accountNick: user.name,
+          cellKey,
+        });
+        if (!result.ok) {
+          json(res, result.status, { error: result.error });
+          return;
+        }
+        json(res, 200, {
+          ok: true,
+          updatedAt: result.updatedAt,
+          sessionJson: result.sessionJson,
+        });
         return;
       }
 

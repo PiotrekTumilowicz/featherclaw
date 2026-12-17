@@ -106,7 +106,11 @@ import {
 } from './diceRecipe'
 import { loadPalette, PALETTE_STORAGE_KEY, type PaletteId } from './palettes'
 import { STORAGE_KEY, loadRawSession, saveRawSession } from './storage'
-import { fetchSessionJson, pushSessionJson } from './sessionApi'
+import {
+  fetchSessionJson,
+  pushPlayerMove,
+  pushSessionJson,
+} from './sessionApi'
 import {
   TokenContextMenu,
   type TokenMenuState,
@@ -524,7 +528,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const sessionPushTimer = useRef<number | null>(null)
   const lastSessionPushFp = useRef('')
   /** Klucze postaci graczy, którym MG pozwolił ruszyć pionkiem. */
-  const [movePermit, setMovePermit] = useState<string[]>([])
+  /** Kto NIE może się ruszać. Puste = wszyscy gracze mogą (domyślnie odblokowane). */
+  const [moveBlocked, setMoveBlocked] = useState<string[]>([])
   /** Token wybrany na stole MG (karta po prawej). */
   const [focusToken, setFocusToken] = useState<string | null>(null)
   /** Którą kartę otworzyć w Bohaterowie (z „Edytuj” na stole). */
@@ -1108,13 +1113,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       return next
     })
   }
-  const activeSceneIndex = isGM ? editingScene : liveScene
+  // Stół MG = scena live (to co widzą gracze). Edytor scen/mapy = editingScene.
+  const activeSceneIndex = !isGM
+    ? liveScene
+    : gmPanel === 'map' ||
+        gmPanel === 'scenes' ||
+        gmPanel === 'edit' ||
+        gmPanel === 'marker'
+      ? editingScene
+      : liveScene
   const scene = scenes[activeSceneIndex] ?? scenes[0]
 
   const players = useMemo(
     () => Object.keys(names).filter((key) => kinds[key] === 'player'),
     [names, kinds],
   )
+  /** Legacy allow-list view — UI „Ruch” / canPlayerMove. */
+  const movePermit = players.filter((k) => !moveBlocked.includes(k))
 
   const sheetHeroes = useMemo(() => {
     void charsTick
@@ -1172,6 +1187,58 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
     return chips
   }, [sheetHeroes, names, kinds])
+
+  /** Duplikaty po nazwie: Goblin → [G, G~2, G~3] do sterowania ×N. */
+  const castNpcGroups = useMemo(() => {
+    const groups = new Map<
+      string,
+      { name: string; tag: string; keys: string[] }
+    >()
+    for (const chip of castNpcChips) {
+      const g = groups.get(chip.name) ?? {
+        name: chip.name,
+        tag: chip.tag,
+        keys: [] as string[],
+      }
+      g.keys.push(chip.key)
+      groups.set(chip.name, g)
+    }
+    return [...groups.values()]
+  }, [castNpcChips])
+
+  function setCastCountForKeys(keys: string[], count: number) {
+    const n = Math.max(0, Math.min(count, keys.length))
+    const keep = new Set(keys.slice(0, n))
+    updateScene(editingScene, (s) => {
+      const cast = new Set(s.cast ?? [])
+      const positions = { ...s.positions }
+      const hiddenTokens = new Set(s.hiddenTokens ?? [])
+      for (const key of keys) {
+        if (keep.has(key)) {
+          cast.add(key)
+          if (!(key in positions)) {
+            const free = firstFreeCell(
+              { ...s, positions, cast: [...cast] },
+              customTiles,
+            )
+            if (free) positions[key] = free
+          }
+        } else {
+          cast.delete(key)
+          delete positions[key]
+          hiddenTokens.delete(key)
+        }
+      }
+      return { ...s, cast: [...cast], positions, hiddenTokens }
+    })
+    setSavedMsg(
+      n === 0
+        ? `Usunięto z obsady.`
+        : n === keys.length
+          ? `Na scenie: wszystkie (${n}).`
+          : `Na scenie: ${n} z ${keys.length}.`,
+    )
+  }
 
   // Roster pionków = karty z Bohaterowie (Gustaw/Imogen + NPC MG).
   useEffect(() => {
@@ -1233,7 +1300,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         }
       }),
     )
-    setMovePermit((prev) => {
+    setMoveBlocked((prev) => {
       const mapped = prev
         .map((k) => remapTokenKey(k))
         .filter((k): k is string => k != null)
@@ -1293,6 +1360,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       entries?: JournalEntry[]
       markerId?: number
       movePermit?: string[]
+      moveBlocked?: string[]
       roll?: {
         order?: string[]
         request?: (RollRequest & { dice?: number[] }) | null
@@ -1451,14 +1519,36 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       )
     }
     if (typeof data.markerId === 'number') setMarkerId(data.markerId)
-    if (Array.isArray(data.movePermit)) {
-      setMovePermit(
-        [...new Set(
-          data.movePermit
-            .map((k) => remapTokenKey(k))
-            .filter((k): k is string => Boolean(k)),
-        )],
+    {
+      const playerKeys = Object.keys(cleanNames).filter(
+        (k) => cleanKinds[k] === 'player',
       )
+      if (Array.isArray(data.moveBlocked)) {
+        setMoveBlocked(
+          [
+            ...new Set(
+              data.moveBlocked
+                .map((k) => remapTokenKey(k))
+                .filter((k): k is string => Boolean(k)),
+            ),
+          ].filter((k) => playerKeys.includes(k)),
+        )
+      } else if (Array.isArray(data.movePermit)) {
+        // Legacy allow-list. Puste [] w starych sesjach → odblokuj (nowe default).
+        if (data.movePermit.length === 0) {
+          setMoveBlocked([])
+        } else {
+          const permit = new Set(
+            data.movePermit
+              .map((k) => remapTokenKey(k))
+              .filter((k): k is string => Boolean(k)),
+          )
+          setMoveBlocked(playerKeys.filter((k) => !permit.has(k)))
+        }
+      } else {
+        // Brak pola = domyślnie ruch odblokowany.
+        setMoveBlocked([])
+      }
     }
     if (data.roll) {
       const storedRecipe =
@@ -1531,6 +1621,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       inventories,
       entries,
       markerId,
+      moveBlocked,
       movePermit,
       customTiles,
       roll: { order, request, recipe, result },
@@ -1550,7 +1641,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     inventories,
     entries,
     markerId,
-    movePermit,
+    moveBlocked,
     customTiles,
     order,
     request,
@@ -1593,7 +1684,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     inventories,
     entries,
     markerId,
-    movePermit,
+    moveBlocked,
     customTiles,
     order,
     request,
@@ -1735,7 +1826,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }, [account, canUseGm])
 
   function toggleMovePermit(key: string) {
-    setMovePermit((prev) =>
+    // Przycisk: gdy może iść → zablokuj; gdy zablokowany → odblokuj.
+    setMoveBlocked((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
     )
   }
@@ -2015,7 +2107,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         return { ...s, positions }
       }),
     )
-    setMovePermit((prev) => prev.filter((k) => k !== key))
+    setMoveBlocked((prev) => prev.filter((k) => k !== key))
     setOrder((prev) => prev.filter((k) => k !== key))
     const remaining = Object.keys(names).filter((k) => k !== key)
     setCharacterKey((prev) =>
@@ -2154,13 +2246,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     )
   }
 
-  /** Gracz: tylko własny pionek, tylko przy pozwoleniu MG, tylko scena live. */
+  /** Gracz: własny pionek; domyślnie wolny ruch (MG może zablokować). */
   function onPlayerCellClick(
     key: string,
     marker: string | undefined,
     terrain: Terrain,
   ) {
-    if (!movePermit.includes(playerKey)) return
+    if (moveBlocked.includes(playerKey)) {
+      setMapHint('MG zablokował ruch Twojej postaci.')
+      return
+    }
     if (activeSceneIndex !== liveScene) return
     if (marker === playerKey) {
       setSelected((prev) => (prev === playerKey ? null : playerKey))
@@ -2176,7 +2271,31 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       return
     }
     if (placePiece(playerKey, key, terrain, marker)) {
-      setMapHint('Przeniesiono postać.')
+      setMapHint('Przeniesiono postać…')
+      void pushPlayerMove(key)
+        .then(() => {
+          setMapHint('Przeniesiono postać.')
+        })
+        .catch((err) => {
+          setMapHint(
+            err instanceof Error ? err.message : 'Nie udało się zapisać ruchu.',
+          )
+          // Odśwież z serwera — cofnij lokalny optymistyczny ruch.
+          void fetchSessionJson().then((remote) => {
+            if (!remote) return
+            try {
+              skipPersist.current = true
+              applySessionRaw(JSON.parse(remote) as unknown, {
+                seedJournalIfEmpty: false,
+              })
+              queueMicrotask(() => {
+                skipPersist.current = false
+              })
+            } catch {
+              /* ignore */
+            }
+          })
+        })
     }
   }
 
@@ -2342,7 +2461,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       (!logFilter || entry.category === logFilter),
   )
 
-  const canPlayerMove = !isGM && movePermit.includes(playerKey)
+  const canPlayerMove = !isGM && !moveBlocked.includes(playerKey)
 
   // Jawne cast → tylko obsada. Brak pola cast (stare sesje) → wszystkie pozycje.
   const sceneCastSet = Array.isArray(scene.cast) ? new Set(scene.cast) : null
@@ -2689,7 +2808,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const whereHere = !isGM
     ? 'Stół'
     : gmPanel === null || gmPanel === 'table'
-      ? 'Stół'
+      ? `Stół · ${scenes[liveScene]?.info.sceneTitle ?? 'live'}`
       : GM_WORKSPACE_TITLES[gmPanel]
 
   return (
@@ -2793,11 +2912,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       ? 'Rzut w toku'
                       : 'Bez rzutu'}
                 </span>
-                {movePermit.length ? (
-                  <span className="ps-status-permit">
-                    Ruch: {movePermit.map((k) => names[k]).join(', ')}
-                  </span>
-                ) : null}
+                <span className="ps-status-permit">
+                  {moveBlocked.length
+                    ? 'Ruch zablokowany: ' +
+                      moveBlocked.map((k) => names[k] || k).join(', ')
+                    : 'Ruch: odblokowany'}
+                </span>
               </>
             ) : (
               <>
@@ -3464,30 +3584,112 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         </div>
                         <div className="ps-scene-cast-group">
                           <strong>NPC / potwory</strong>
-                          {castNpcChips.length === 0 ? (
+                          {castNpcGroups.length === 0 ? (
                             <span className="ps-muted">Brak</span>
                           ) : (
-                            <div className="ps-scene-cast-list">
-                              {castNpcChips.map((chip) => {
-                                const on = (scene.cast ?? []).includes(chip.key)
+                            <div className="ps-scene-cast-list ps-scene-cast-groups">
+                              {castNpcGroups.map((group) => {
+                                const onCount = group.keys.filter((k) =>
+                                  (scene.cast ?? []).includes(k),
+                                ).length
+                                if (group.keys.length === 1) {
+                                  const key = group.keys[0]!
+                                  const on = onCount > 0
+                                  return (
+                                    <button
+                                      key={key}
+                                      type="button"
+                                      className={
+                                        'ps-cast-chip' + (on ? ' is-on' : '')
+                                      }
+                                      aria-pressed={on}
+                                      onClick={() => toggleSceneCast(key)}
+                                    >
+                                      <span className="ps-cast-key">
+                                        {labels[key] || key}
+                                      </span>
+                                      <span>
+                                        {group.name}
+                                        {group.tag}
+                                      </span>
+                                    </button>
+                                  )
+                                }
                                 return (
-                                  <button
-                                    key={chip.id}
-                                    type="button"
-                                    className={
-                                      'ps-cast-chip' + (on ? ' is-on' : '')
-                                    }
-                                    aria-pressed={on}
-                                    onClick={() => toggleSceneCast(chip.key)}
+                                  <div
+                                    key={group.name}
+                                    className="ps-cast-group"
                                   >
-                                    <span className="ps-cast-key">
-                                      {labels[chip.key] || chip.key}
-                                    </span>
-                                    <span>
-                                      {chip.name}
-                                      {chip.tag}
-                                    </span>
-                                  </button>
+                                    <div className="ps-cast-group-head">
+                                      <strong>
+                                        {group.name}
+                                        {group.tag} ×{group.keys.length}
+                                      </strong>
+                                      <span className="ps-muted">
+                                        na scenie {onCount}/{group.keys.length}
+                                      </span>
+                                    </div>
+                                    <div
+                                      className="ps-cast-count-row"
+                                      role="group"
+                                      aria-label={`Ile ${group.name} na scenie`}
+                                    >
+                                      {Array.from(
+                                        { length: group.keys.length + 1 },
+                                        (_, n) => (
+                                          <button
+                                            key={n}
+                                            type="button"
+                                            className={
+                                              'ps-cast-chip' +
+                                              (onCount === n ? ' is-on' : '')
+                                            }
+                                            aria-pressed={onCount === n}
+                                            onClick={() =>
+                                              setCastCountForKeys(
+                                                group.keys,
+                                                n,
+                                              )
+                                            }
+                                          >
+                                            {n === 0
+                                              ? '0'
+                                              : n === group.keys.length
+                                                ? `wszystkie (${n})`
+                                                : String(n)}
+                                          </button>
+                                        ),
+                                      )}
+                                    </div>
+                                    <div className="ps-cast-group-singles">
+                                      {group.keys.map((key, i) => {
+                                        const on = (scene.cast ?? []).includes(
+                                          key,
+                                        )
+                                        return (
+                                          <button
+                                            key={key}
+                                            type="button"
+                                            className={
+                                              'ps-cast-chip ps-cast-chip-sm' +
+                                              (on ? ' is-on' : '')
+                                            }
+                                            aria-pressed={on}
+                                            onClick={() =>
+                                              toggleSceneCast(key)
+                                            }
+                                          >
+                                            <span className="ps-cast-key">
+                                              {labels[key] || key}
+                                            </span>
+                                            <span>
+                                              #{i + 1}
+                                            </span>
+                                          </button>
+                                        )
+                                      })}
+                                    </div>
+                                  </div>
                                 )
                               })}
                             </div>
@@ -4113,11 +4315,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         </button>
                       )
                     })}
-                  {movePermit.length ? (
+                  {moveBlocked.length <
+                  players.filter((key) =>
+                    (scenes[liveScene]?.cast ?? players).includes(key),
+                  ).length ? (
                     <button
                       type="button"
                       className="ps-table-cmd-btn"
-                      onClick={() => setMovePermit([])}
+                      onClick={() =>
+                        setMoveBlocked(
+                          players.filter((key) =>
+                            (scenes[liveScene]?.cast ?? players).includes(key),
+                          ),
+                        )
+                      }
                     >
                       Zablokuj wszystkich
                     </button>
@@ -4125,15 +4336,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     <button
                       type="button"
                       className="ps-table-cmd-btn"
-                      onClick={() =>
-                        setMovePermit(
-                          players.filter((key) =>
-                            (scenes[liveScene]?.cast ?? players).includes(key),
-                          ),
-                        )
-                      }
+                      onClick={() => setMoveBlocked([])}
                     >
-                      Pozwól wszystkim
+                      Odblokuj wszystkich
                     </button>
                   )}
                 </div>

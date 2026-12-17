@@ -3937,6 +3937,36 @@ body.ps-panel-dragging * {
   color: var(--ps-muted);
 }
 
+.pas-snow-root .ps-cast-group {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-bg) 92%, var(--ps-accent) 8%);
+}
+
+.pas-snow-root .ps-cast-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.pas-snow-root .ps-cast-count-row,
+.pas-snow-root .ps-cast-group-singles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-cast-chip-sm {
+  min-height: 1.85rem;
+  font-size: 11px;
+}
+
 .pas-snow-root .ps-scene-cast {
   margin: 12px 0;
   padding: 10px 12px;
