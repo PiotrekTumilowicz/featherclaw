@@ -235,21 +235,67 @@ function remapPositions(
   return next
 }
 
+/**
+ * Obsada sceny. Jawne `cast: []` zostaje puste (nie wciągaj graczy z powrotem).
+ * Brak pola cast (stare sesje) → pozycje, a jak pusto → gracze.
+ */
 function normalizeCast(
   cast: string[] | undefined,
   positions: Record<string, string>,
   playerKeys: string[],
 ): string[] {
-  const fromCast = (cast ?? []).map((k) => remapTokenKey(k)).filter(
-    (k): k is string => Boolean(k),
-  )
+  if (Array.isArray(cast)) {
+    return [
+      ...new Set(
+        cast
+          .map((k) => remapTokenKey(k))
+          .filter((k): k is string => Boolean(k)),
+      ),
+    ]
+  }
   const fromPos = Object.keys(positions)
-  const base = fromCast.length
-    ? fromCast
-    : fromPos.length
-      ? fromPos
-      : playerKeys
-  return [...new Set(base)]
+    .map((k) => remapTokenKey(k))
+    .filter((k): k is string => Boolean(k))
+  return [...new Set(fromPos.length ? fromPos : playerKeys)]
+}
+
+/** Usuń pionki spoza obsady — inaczej gracze zostają na mapie po odznaczeniu. */
+function prunePositionsToCast(
+  positions: Record<string, string>,
+  cast: string[],
+): Record<string, string> {
+  const allowed = new Set(cast)
+  const next: Record<string, string> = {}
+  for (const [key, cell] of Object.entries(positions)) {
+    const mapped = remapTokenKey(key)
+    if (!mapped || !allowed.has(mapped)) continue
+    if (!(mapped in next)) next[mapped] = cell
+  }
+  return next
+}
+
+/** Pierwsze wolne, przejezdne pole (środek planszy najpierw). */
+function firstFreeCell(
+  scene: Scene,
+  customTiles: TileDef[] = [],
+): string | null {
+  const occupied = new Set(Object.values(scene.positions))
+  const order = allCellKeys().sort((a, b) => {
+    const [ax, ay] = a.split(',').map(Number)
+    const [bx, by] = b.split(',').map(Number)
+    const da = Math.abs(ax - 5.5) + Math.abs(ay - 3.5)
+    const db = Math.abs(bx - 5.5) + Math.abs(by - 3.5)
+    return da - db
+  })
+  for (const key of order) {
+    if (occupied.has(key)) continue
+    const [x, y] = key.split(',').map(Number)
+    if (terrainBlocksMove(terrainIdOf(cellTerrain(scene, x, y)), customTiles)) {
+      continue
+    }
+    return key
+  }
+  return null
 }
 
 /** Markery sesji, kopie (G~2) i przedmioty — nie kasuj przy syncu kart. */
@@ -1099,10 +1145,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           positions,
           Object.keys(next.names).filter((k) => next.kinds[k] === 'player'),
         )
+        let nextPositions = prunePositionsToCast(positions, cast)
         if (i === editingScene && freshNpcKeys.length) {
           cast = [...new Set([...cast, ...freshNpcKeys])]
+          // Nowe NPC z kart → od razu na wolne pola tej sceny.
+          const draft: Scene = { ...s, positions: nextPositions, cast }
+          for (const key of freshNpcKeys) {
+            if (key in nextPositions) continue
+            const free = firstFreeCell(draft, customTiles)
+            if (!free) break
+            nextPositions = { ...nextPositions, [key]: free }
+            draft.positions = nextPositions
+          }
         }
-        return { ...s, positions, cast }
+        return {
+          ...s,
+          cast,
+          positions: prunePositionsToCast(nextPositions, cast),
+        }
       }),
     )
     setMovePermit((prev) => {
@@ -1276,17 +1336,28 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       const mapMood = MAP_MOODS.some((m) => m.id === mapped)
         ? (mapped as MapMood)
         : DEFAULT_MAP_MOOD
-      return {
+      const cast = normalizeCast(castRaw, positions, playerKeys)
+      // Obsada bez pozycji (stary bug: chip ON, brak pionka) → dobierz wolne pole.
+      let nextPositions = prunePositionsToCast(positions, cast)
+      const draft: Scene = {
         ...item,
-        positions,
+        positions: nextPositions,
         terrain: new Map(
           (item.terrain ?? []).map(([k, v]) => [k, parseTerrain(v)]),
         ),
         fogRevealed: fog,
         hiddenTokens,
-        cast: normalizeCast(castRaw, positions, playerKeys),
+        cast,
         mapMood,
       }
+      for (const key of cast) {
+        if (key in nextPositions) continue
+        const free = firstFreeCell(draft, [])
+        if (!free) break
+        nextPositions = { ...nextPositions, [key]: free }
+        draft.positions = nextPositions
+      }
+      return { ...draft, positions: nextPositions }
     })
     setScenes(loaded)
     setEditingScene(data.editingScene ?? 0)
@@ -1712,7 +1783,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         }
       }
       cast.add(tokenKey)
-      return { ...s, cast: [...cast] }
+      const positions = { ...s.positions }
+      // Dodanie do obsady = od razu na mapie (jak gracze ze startowymi pozycjami).
+      if (!(tokenKey in positions)) {
+        const free = firstFreeCell(s, customTiles)
+        if (free) positions[tokenKey] = free
+      }
+      return { ...s, cast: [...cast], positions }
     })
   }
 
@@ -2192,9 +2269,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   const canPlayerMove = !isGM && movePermit.includes(playerKey)
 
+  // Jawne cast → tylko obsada. Brak pola cast (stare sesje) → wszystkie pozycje.
+  const sceneCastSet = Array.isArray(scene.cast) ? new Set(scene.cast) : null
   const tokensByCell: Record<string, string> = {}
-  for (const [name, cell] of Object.entries(scene.positions)) {
-    tokensByCell[cell] = name
+  for (const [tokenKey, cell] of Object.entries(scene.positions)) {
+    if (sceneCastSet && !sceneCastSet.has(tokenKey)) continue
+    tokensByCell[cell] = tokenKey
   }
 
   const boardCells = []
@@ -2435,11 +2515,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     }
   }
 
+  const onScene = (key: string) =>
+    Boolean(scene.positions[key]) &&
+    (!sceneCastSet || sceneCastSet.has(key))
+
   const legend = Object.keys(names)
     .filter(
-      (key) =>
-        scene.positions[key] &&
-        (key !== 'W' || isGM || scene.revealed),
+      (key) => onScene(key) && (key !== 'W' || isGM || scene.revealed),
     )
     .map((key) => labels[key] + ' · ' + names[key])
     .join(' · ')
@@ -2447,9 +2529,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const myTurn = Boolean(active && active === playerKey)
 
   const tableTokens = Object.keys(names).filter(
-    (key) =>
-      scene.positions[key] &&
-      (key !== 'W' || scene.revealed || isGM),
+    (key) => onScene(key) && (key !== 'W' || scene.revealed || isGM),
   )
   const focus =
     (focusToken && tableTokens.includes(focusToken)
@@ -3276,6 +3356,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       </div>
                       <fieldset className="ps-scene-cast">
                         <legend>Obsada sceny</legend>
+                        <p className="ps-muted" style={{ margin: '0 0 0.5rem' }}>
+                          Włączeni są na mapie; wyłączeni znikają ze sceny.
+                        </p>
                         <div className="ps-scene-cast-group">
                           <strong>Gracze</strong>
                           {castPlayerOptions.length === 0 ? (
