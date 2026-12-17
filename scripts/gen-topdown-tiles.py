@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate crisp true top-down 16×16 tiles for Pas Snów (bird's eye only).
+"""Generate true top-down 16×16 tiles — organic (not H/V stripes), join-ready.
+
+Carpet/water style: diagonal / isotropic fill so L corners look continuous.
+Tiles with `joins` get a dark rim that the map editor crops against neighbors.
 
 Run from repo root:
   python3 scripts/gen-topdown-tiles.py
@@ -7,7 +10,6 @@ Run from repo root:
 from __future__ import annotations
 
 import math
-import os
 from pathlib import Path
 
 from PIL import Image
@@ -29,9 +31,37 @@ def mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int
     return tuple(clamp(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]
 
 
-def hash2(x: int, y: int, s: int) -> float:
-    n = math.sin((x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453)
+def hash2(x: float, y: float, s: float) -> float:
+    n = math.sin((x * 127.1 + y * 311.7 + s * 74.7) * 12.9898) * 43758.5453
     return n - math.floor(n)
+
+
+def value_noise(x: float, y: float, s: int) -> float:
+    """Bilinear value noise — soft blotches, not stripes."""
+    x0, y0 = math.floor(x), math.floor(y)
+    fx, fy = x - x0, y - y0
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    v00 = hash2(x0, y0, s)
+    v10 = hash2(x0 + 1, y0, s)
+    v01 = hash2(x0, y0 + 1, s)
+    v11 = hash2(x0 + 1, y0 + 1, s)
+    return (
+        v00 * (1 - fx) * (1 - fy)
+        + v10 * fx * (1 - fy)
+        + v01 * (1 - fx) * fy
+        + v11 * fx * fy
+    )
+
+
+def fbm(x: float, y: float, s: int, octaves: int = 3) -> float:
+    amp, freq, total, norm = 1.0, 1.0, 0.0, 0.0
+    for i in range(octaves):
+        total += value_noise(x * freq, y * freq, s + i * 17) * amp
+        norm += amp
+        amp *= 0.5
+        freq *= 2.0
+    return total / norm
 
 
 def px(im: Image.Image, x: int, y: int, c: tuple[int, int, int], a: int = 255) -> None:
@@ -43,61 +73,123 @@ def new() -> Image.Image:
     return Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
 
 
-def fill_speckle(base, mid, hi, seed, density=0.35):
+def rim(im: Image.Image, edge: tuple[int, int, int], inner: tuple[int, int, int] | None = None) -> None:
+    """Dark frame for joins cropping (carpet-style)."""
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = min(x, y, 15 - x, 15 - y)
+            if d == 0:
+                px(im, x, y, edge)
+            elif d == 1 and inner is not None:
+                cur = im.getpixel((x, y))
+                px(im, x, y, mix((cur[0], cur[1], cur[2]), inner, 0.55))
+
+
+def fill_organic(
+    base: tuple[int, int, int],
+    mid: tuple[int, int, int],
+    hi: tuple[int, int, int],
+    seed: int,
+    scale: float = 0.28,
+    contrast: float = 0.55,
+) -> Image.Image:
+    """Isotropic blotchy fill — tiles in every direction."""
     im = new()
     for y in range(SIZE):
         for x in range(SIZE):
-            h = hash2(x, y, seed)
-            h2 = hash2(x + 5, y + 2, seed + 3)
-            if h < density * 0.4:
-                c = hi
-            elif h > 1 - density * 0.35:
-                c = mix(base, (0, 0, 0), 0.25)
+            n = fbm(x * scale, y * scale, seed)
+            n2 = fbm(x * scale * 1.7 + 3.1, y * scale * 1.7 - 1.4, seed + 9)
+            t = (n - 0.5) * contrast + 0.5
+            c = mix(base, hi, t) if t > 0.5 else mix(base, mid, t * 2)
+            if n2 > 0.78:
+                c = mix(c, hi, 0.4)
+            elif n2 < 0.22:
+                c = mix(c, base, 0.35)
+            # faint diagonal weave so it isn't stripey
+            if (x + y) % 5 == 0:
+                c = mix(c, mid, 0.18)
+            px(im, x, y, c)
+    return im
+
+
+def fill_diagonal_weave(
+    base: tuple[int, int, int],
+    thread: tuple[int, int, int],
+    seed: int,
+    step: int = 3,
+) -> Image.Image:
+    """Carpet-like diagonal weave — connects on L corners."""
+    im = new()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            n = hash2(x, y, seed)
+            diag = (x + y) % step
+            anti = (x - y) % step
+            if diag == 0:
+                c = thread
+            elif anti == 0:
+                c = mix(base, thread, 0.45)
             else:
-                c = mix(base, mid, h2)
-            if h2 > 0.92:
-                c = hi
+                c = mix(base, mix(base, (255, 255, 255), 0.08), n * 0.5)
             px(im, x, y, c)
     return im
 
 
-def fill_planks(board, groove, seed, axis='x'):
+def fill_wood_parquet(
+    board: tuple[int, int, int],
+    grain: tuple[int, int, int],
+    gap: tuple[int, int, int],
+    seed: int,
+) -> Image.Image:
+    """
+    Top-down parquet: 2×2 chevron blocks so H and V meet as L naturally.
+    Outer rim for joins.
+    """
     im = new()
+    # 8×8 blocks alternating grain direction → L at block seams
     for y in range(SIZE):
         for x in range(SIZE):
-            along = x if axis == 'x' else y
-            across = y if axis == 'x' else x
-            bi = along // 4
-            loc = along % 4
-            h = hash2(across, bi, seed)
-            c = mix(board, mix(board, (255, 255, 255), 0.12), h * 0.55)
-            if loc == 0:
-                c = groove
-            elif loc == 3:
-                c = mix(c, groove, 0.3)
-            if loc == 2 and across in (1, 14) and bi % 2 == 0:
-                c = mix(c, groove, 0.5)
+            bx, by = x // 8, y // 8
+            lx, ly = x % 8, y % 8
+            horiz = (bx + by) % 2 == 0
+            along = lx if horiz else ly
+            across = ly if horiz else lx
+            n = hash2(along, across + bx * 3 + by * 5, seed)
+            c = mix(board, mix(board, (255, 255, 255), 0.12), n * 0.55)
+            # grain flecks along the board
+            if along % 3 == 1 and hash2(across, along, seed + 2) > 0.55:
+                c = mix(c, grain, 0.35)
+            # seam between boards inside block
+            if along == 0 or along == 4:
+                c = gap
+            elif along in (1, 5):
+                c = mix(c, gap, 0.3)
+            # knot
+            if horiz and lx in (2, 6) and ly in (3, 4) and hash2(bx, by, seed) > 0.6:
+                c = mix(c, gap, 0.45)
+            if not horiz and ly in (2, 6) and lx in (3, 4) and hash2(bx + 1, by, seed) > 0.55:
+                c = mix(c, gap, 0.45)
             px(im, x, y, c)
+    rim(im, mix(gap, (0, 0, 0), 0.35), gap)
     return im
 
 
-def fill_flagstone(mortar, a, b, seed, cell=4):
+def fill_water(deep, mid, hi, seed):
     im = new()
     for y in range(SIZE):
         for x in range(SIZE):
-            if x % cell == 0 or y % cell == 0:
-                px(im, x, y, mortar)
-                continue
-            bx, by = x // cell, y // cell
-            h = hash2(bx, by, seed)
-            c = a if h > 0.5 else b
-            c = mix(c, a, hash2(x, y, seed + 1) * 0.2)
+            # diagonal ripples + soft noise (same family as carpet)
+            w = 0.5 + 0.5 * math.sin((x + y) * 0.55 + seed * 0.15)
+            w2 = 0.5 + 0.5 * math.sin((x - y) * 0.4 + 1.2)
+            n = fbm(x * 0.22, y * 0.22, seed)
+            t = w * 0.4 + w2 * 0.25 + n * 0.35
+            c = hi if t > 0.72 else mid if t > 0.4 else deep
             px(im, x, y, c)
     return im
 
 
 def fill_cobble(base, stone, edge, seed):
-    im = fill_speckle(base, mix(base, stone, 0.5), stone, seed, 0.25)
+    im = fill_organic(base, mix(base, stone, 0.45), stone, seed, scale=0.35, contrast=0.4)
     blobs = [(4, 4, 3), (11, 5, 3), (7, 10, 3), (12, 12, 2), (3, 12, 2), (9, 3, 2)]
     for cx, cy, r in blobs:
         for y in range(cy - r, cy + r + 1):
@@ -110,34 +202,24 @@ def fill_cobble(base, stone, edge, seed):
     return im
 
 
-def fill_water(deep, mid, hi, seed):
-    im = new()
+def fill_flagstone(mortar, a, b, seed):
+    """Irregular flagstones — broken edges, not a strict grid."""
+    im = fill_organic(a, b, mix(b, (255, 255, 255), 0.1), seed, 0.4, 0.35)
+    # cracked seams along noisy paths
     for y in range(SIZE):
         for x in range(SIZE):
-            w = 0.5 + 0.5 * math.sin(x * 0.85 + y * 0.4 + seed * 0.2)
-            h = hash2(x, y, seed)
-            t = w * 0.65 + h * 0.35
-            c = hi if t > 0.75 else mid if t > 0.4 else deep
-            px(im, x, y, c)
+            crack = abs(fbm(x * 0.4, y * 0.4, seed + 4) - 0.5)
+            if crack < 0.04:
+                px(im, x, y, mortar)
+            elif crack < 0.07:
+                cur = im.getpixel((x, y))
+                px(im, x, y, mix((cur[0], cur[1], cur[2]), mortar, 0.4))
     return im
 
 
 def fill_wall():
-    im = new()
-    rim, body, lite = C(36, 38, 42), C(78, 82, 88), C(108, 112, 118)
-    for y in range(SIZE):
-        for x in range(SIZE):
-            d = min(x, y, 15 - x, 15 - y)
-            h = hash2(x, y, 41)
-            if d == 0:
-                c = rim
-            elif d == 1:
-                c = mix(rim, body, 0.55)
-            else:
-                c = mix(body, lite, 0.25 + h * 0.35)
-                if (x == 7 or y == 7) and d > 2:
-                    c = mix(c, rim, 0.35)
-            px(im, x, y, c)
+    im = fill_organic(C(70, 74, 80), C(88, 92, 98), C(110, 114, 120), 41, 0.45, 0.35)
+    rim(im, C(36, 38, 42), C(56, 58, 62))
     return im
 
 
@@ -164,53 +246,47 @@ def rect(im, x0, y0, x1, y1, fill, edge=None):
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     tiles: dict[str, Image.Image] = {}
-    tiles['grass'] = fill_speckle(C(52, 86, 46), C(70, 112, 58), C(98, 140, 78), 1, 0.45)
-    tiles['ground'] = fill_speckle(C(86, 64, 42), C(112, 86, 56), C(140, 110, 72), 2, 0.4)
-    tiles['dirt'] = fill_speckle(C(72, 54, 38), C(98, 74, 48), C(120, 92, 62), 3, 0.35)
-    tiles['path'] = fill_cobble(C(118, 100, 70), C(168, 148, 108), C(84, 70, 48), 4)
-    tiles['sand'] = fill_speckle(C(168, 148, 104), C(194, 172, 124), C(220, 200, 150), 5, 0.25)
-    tiles['snow'] = fill_speckle(C(198, 208, 216), C(228, 234, 238), C(250, 252, 255), 6, 0.2)
-    tiles['ice'] = fill_speckle(C(140, 180, 200), C(176, 208, 224), C(220, 238, 246), 7, 0.22)
-    for i in range(16):
-        px(tiles['ice'], i, (i * 3) % 16, mix(C(140, 180, 200), C(255, 255, 255), 0.4))
-    tiles['wood'] = fill_planks(C(118, 82, 48), C(72, 48, 28), 8, 'x')
-    tiles['shipdeck'] = fill_planks(C(98, 70, 42), C(60, 42, 26), 9, 'y')
-    tiles['stonefloor'] = fill_flagstone(C(52, 54, 58), C(118, 122, 128), C(98, 102, 108), 10, 4)
-    tiles['cobble'] = fill_cobble(C(72, 74, 78), C(128, 130, 134), C(48, 50, 54), 11)
-    tiles['carpet'] = new()
-    for y in range(16):
-        for x in range(16):
-            if min(x, y, 15 - x, 15 - y) == 0:
-                c = C(70, 22, 26)
-            elif min(x, y, 15 - x, 15 - y) == 1:
-                c = C(140, 70, 48)
-            else:
-                c = C(150, 70, 48) if (x + y) % 3 == 0 else C(112, 36, 40)
-            px(tiles['carpet'], x, y, c)
-    tiles['farm'] = fill_speckle(C(110, 98, 52), C(132, 118, 64), C(154, 140, 80), 12, 0.2)
-    for y in range(16):
-        if y % 3 == 0:
-            for x in range(16):
-                px(tiles['farm'], x, y, C(78, 68, 40))
 
-    tiles['water'] = fill_water(C(24, 56, 86), C(40, 90, 124), C(86, 140, 172), 13)
-    tiles['deepwater'] = fill_water(C(12, 32, 54), C(22, 52, 78), C(40, 78, 110), 14)
-    tiles['swamp'] = fill_speckle(C(46, 64, 40), C(62, 82, 48), C(78, 100, 58), 15, 0.4)
-    tiles['lava'] = fill_water(C(110, 28, 12), C(190, 76, 22), C(245, 170, 50), 16)
+    # —— organic grounds (no H/V stripes) ——
+    tiles['grass'] = fill_organic(C(48, 82, 44), C(68, 108, 56), C(96, 138, 76), 1, 0.32, 0.5)
+    tiles['ground'] = fill_organic(C(86, 64, 42), C(112, 86, 56), C(140, 110, 72), 2, 0.3, 0.45)
+    tiles['dirt'] = fill_organic(C(72, 54, 38), C(98, 74, 48), C(120, 92, 62), 3, 0.34, 0.4)
+    tiles['path'] = fill_cobble(C(118, 100, 70), C(168, 148, 108), C(84, 70, 48), 4)
+    tiles['sand'] = fill_organic(C(168, 148, 104), C(194, 172, 124), C(220, 200, 150), 5, 0.26, 0.3)
+    tiles['snow'] = fill_organic(C(198, 208, 216), C(228, 234, 238), C(250, 252, 255), 6, 0.24, 0.25)
+    tiles['ice'] = fill_organic(C(140, 180, 200), C(176, 208, 224), C(220, 238, 246), 7, 0.3, 0.35)
+    # ice cracks diagonal
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if abs((x - y) % 7) == 0 and hash2(x, y, 7) > 0.4:
+                px(tiles['ice'], x, y, mix(C(140, 180, 200), C(255, 255, 255), 0.45))
+
+    # wood: parquet with L seams + join rim
+    tiles['wood'] = fill_wood_parquet(C(128, 92, 54), C(150, 112, 70), C(72, 48, 28), 8)
+    tiles['shipdeck'] = fill_wood_parquet(C(104, 76, 46), C(128, 96, 60), C(58, 40, 26), 9)
+
+    tiles['stonefloor'] = fill_flagstone(C(52, 54, 58), C(108, 112, 118), C(128, 132, 138), 10)
+    rim(tiles['stonefloor'], C(40, 42, 46), C(60, 62, 66))
+    tiles['cobble'] = fill_cobble(C(72, 74, 78), C(128, 130, 134), C(48, 50, 54), 11)
+
+    tiles['carpet'] = fill_diagonal_weave(C(112, 36, 40), C(150, 70, 48), 12, step=3)
+    rim(tiles['carpet'], C(70, 22, 26), C(100, 40, 36))
+
+    tiles['farm'] = fill_organic(C(110, 98, 52), C(132, 118, 64), C(154, 140, 80), 13, 0.28, 0.35)
+    # soft diagonal furrows instead of hard horizontal lines
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if (x + y * 2) % 6 == 0:
+                px(tiles['farm'], x, y, mix(C(78, 68, 40), tiles['farm'].getpixel((x, y))[:3], 0.35))
+
+    tiles['water'] = fill_water(C(24, 56, 86), C(40, 90, 124), C(86, 140, 172), 14)
+    tiles['deepwater'] = fill_water(C(12, 32, 54), C(22, 52, 78), C(40, 78, 110), 15)
+    tiles['swamp'] = fill_organic(C(46, 64, 40), C(62, 82, 48), C(78, 100, 58), 16, 0.3, 0.45)
+    tiles['lava'] = fill_water(C(110, 28, 12), C(190, 76, 22), C(245, 170, 50), 17)
 
     tiles['wall'] = fill_wall()
-    tiles['cliff'] = new()
-    for y in range(16):
-        for x in range(16):
-            d = min(x, y, 15 - x, 15 - y)
-            h = hash2(x, y, 19)
-            if d == 0:
-                c = C(48, 42, 34)
-            elif d == 1:
-                c = C(78, 70, 56)
-            else:
-                c = mix(C(108, 96, 76), C(140, 128, 100), h)
-            px(tiles['cliff'], x, y, c)
+    tiles['cliff'] = fill_organic(C(96, 86, 68), C(118, 106, 84), C(140, 128, 100), 19, 0.4, 0.4)
+    rim(tiles['cliff'], C(48, 42, 34), C(72, 64, 50))
 
     def on(ground_key, paint):
         im = tiles[ground_key].copy()
@@ -257,15 +333,16 @@ def main() -> None:
         ],
     )
 
+    # bridge: diagonal-ish deck over water (not a hard H band)
     tiles['bridge'] = tiles['water'].copy()
-    for y in range(5, 11):
+    for y in range(4, 12):
         for x in range(16):
-            h = hash2(x, y, 22)
-            c = mix(C(130, 96, 56), C(160, 124, 78), h)
-            if y in (5, 10):
-                c = C(72, 50, 30)
-            if x % 3 == 0:
-                c = mix(c, C(55, 38, 22), 0.6)
+            n = hash2(x, y, 22)
+            c = mix(C(130, 96, 56), C(160, 124, 78), n)
+            if (x + y) % 3 == 0:
+                c = mix(c, C(55, 38, 22), 0.45)
+            if y in (4, 11):
+                c = mix(c, C(72, 50, 30), 0.7)
             px(tiles['bridge'], x, y, c)
 
     tiles['door'] = tiles['wood'].copy()
@@ -273,25 +350,21 @@ def main() -> None:
     rect(tiles['door'], 5, 3, 10, 12, C(118, 86, 52), C(70, 50, 30))
     px(tiles['door'], 9, 8, C(210, 185, 90))
 
+    # stairs: concentric diamond steps (top-down), not H bars
     tiles['stairs'] = new()
-    for y in range(16):
-        step = y // 2
-        c = mix(C(70, 74, 80), C(150, 154, 160), step / 8)
-        for x in range(16):
-            if x in (0, 15):
-                px(tiles['stairs'], x, y, C(40, 42, 46))
-            elif y % 2 == 0:
-                px(tiles['stairs'], x, y, mix(c, C(20, 20, 24), 0.5))
-            else:
-                px(tiles['stairs'], x, y, c)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            d = abs(x - 8) + abs(y - 8)
+            step = d // 2
+            c = mix(C(70, 74, 80), C(150, 154, 160), min(1, step / 5))
+            if d % 2 == 0:
+                c = mix(c, C(30, 32, 36), 0.45)
+            if min(x, y, 15 - x, 15 - y) == 0:
+                c = C(40, 42, 46)
+            px(tiles['stairs'], x, y, c)
 
-    tiles['roof'] = new()
-    for y in range(16):
-        for x in range(16):
-            c = C(156, 60, 58) if ((x // 2) + y) % 2 == 0 else C(130, 48, 48)
-            if y % 2 == 0:
-                c = mix(c, C(40, 18, 18), 0.45)
-            px(tiles['roof'], x, y, c)
+    tiles['roof'] = fill_diagonal_weave(C(130, 48, 48), C(156, 60, 58), 21, step=2)
+    rim(tiles['roof'], C(70, 28, 28), C(100, 40, 40))
 
     tiles['house'] = on(
         'grass',
@@ -447,6 +520,26 @@ def main() -> None:
         im.save(OUT / f'{name}.png')
         print('wrote', name)
 
+    # preview contact + wood L mock
+    order = list(tiles.keys())
+    cols = 8
+    rows = (len(order) + 7) // 8
+    prev = Image.new('RGBA', (cols * 18, rows * 18), (14, 16, 20, 255))
+    for i, n in enumerate(order):
+        prev.paste(tiles[n], ((i % cols) * 18 + 1, (i // cols) * 18 + 1))
+    (ROOT / 'generated_images').mkdir(exist_ok=True)
+    prev.resize((cols * 40, rows * 40), Image.NEAREST).save(
+        ROOT / 'generated_images' / 'pas-snow-topdown-tiles.png'
+    )
+
+    # 4×4 wood join mock (should show L parquet continuously)
+    mock = Image.new('RGBA', (4 * 16, 4 * 16))
+    for y in range(4):
+        for x in range(4):
+            mock.paste(tiles['wood'], (x * 16, y * 16))
+    mock.resize((4 * 48, 4 * 48), Image.NEAREST).save(
+        ROOT / 'generated_images' / 'pas-snow-wood-join-mock.png'
+    )
     print(f'{len(tiles)} tiles → {OUT}')
 
 
