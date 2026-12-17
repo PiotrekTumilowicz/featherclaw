@@ -207,6 +207,38 @@ function fullFogRevealed(): Set<string> {
   return new Set(allCellKeys())
 }
 
+/** Puste linie → osobne paragrafy; pojedyncze \n zostają w akapicie. */
+function splitSceneParagraphs(text: string): string[] {
+  return text
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .split(/\n\s*\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+}
+
+function SceneDescription({
+  text,
+  className,
+  empty = 'Brak opisu.',
+}: {
+  text: string | undefined | null
+  className?: string
+  empty?: string
+}) {
+  const paras = text ? splitSceneParagraphs(text) : []
+  if (paras.length === 0) {
+    return <div className={className || 'ps-scene-desc'}>{empty}</div>
+  }
+  return (
+    <div className={className || 'ps-scene-desc'}>
+      {paras.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+    </div>
+  )
+}
+
 function heroTokenKey(hero: Hero): string {
   const raw = (hero.tokenKey || hero.name.slice(0, 1) || '?').trim()
   return raw.toUpperCase()
@@ -3473,7 +3505,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   <div className="ps-workspace-side">
                     <div className="town">{scene.info.town}</div>
                     <h3>{scene.info.sceneTitle}</h3>
-                    <p>{scene.info.description || 'Brak opisu.'}</p>
+                    <SceneDescription text={scene.info.description} />
                     <button
                       type="button"
                       className="ps-scene-map-preview"
@@ -4208,7 +4240,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   onChange={(rect) => setPanelRect('map', rect)}
                 >
                   {scene.info.description ? (
-                    <p className="ps-gm-table-desc">{scene.info.description}</p>
+                    <SceneDescription
+                      text={scene.info.description}
+                      className="ps-gm-table-desc"
+                      empty=""
+                    />
                   ) : null}
                   <BoardViewport
                     className="ps-board-host ps-board-host--float"
@@ -4611,7 +4647,11 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   </strong>
                 </p>
                 {scene.info.description ? (
-                  <p className="ps-scene-flavor">{scene.info.description}</p>
+                  <SceneDescription
+                    text={scene.info.description}
+                    className="ps-scene-flavor"
+                    empty=""
+                  />
                 ) : null}
               </section>
               <aside
