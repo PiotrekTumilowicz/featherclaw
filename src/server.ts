@@ -53,6 +53,12 @@ import {
   updatePasSnowDevNote,
 } from "./pasSnowNotes.js";
 import {
+  createPasSnowPartyNote,
+  deletePasSnowPartyNote,
+  listPasSnowPartyNotes,
+  updatePasSnowPartyNote,
+} from "./pasSnowPartyNotes.js";
+import {
   loadUserUiPrefsJson,
   saveUserUiPrefsJson,
 } from "./userUiPrefs.js";
@@ -695,6 +701,82 @@ const server = http.createServer((req, res) => {
         }
         const saved = savePasSnowSessionJson(jsonText);
         json(res, 200, saved);
+        return;
+      }
+
+      // Pas Snów — wspólne notatki stołu (gracze + MG)
+      if (pathname === "/api/pas-snow/party-notes" && req.method === "GET") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        json(res, 200, { notes: listPasSnowPartyNotes() });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/party-notes" && req.method === "POST") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const body = await readJson(req);
+        const result = createPasSnowPartyNote(
+          user.name,
+          String(body.body ?? body.message ?? ""),
+        );
+        if (!result.ok) {
+          json(res, 400, { error: result.error });
+          return;
+        }
+        json(res, 201, { note: result.note });
+        return;
+      }
+
+      if (
+        pathname.startsWith("/api/pas-snow/party-notes/") &&
+        req.method === "PATCH"
+      ) {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const id = decodeURIComponent(
+          pathname.slice("/api/pas-snow/party-notes/".length),
+        );
+        const body = await readJson(req);
+        const result = updatePasSnowPartyNote(
+          id,
+          String(body.body ?? body.message ?? ""),
+        );
+        if (!result.ok) {
+          json(res, 404, { error: result.error });
+          return;
+        }
+        json(res, 200, { note: result.note });
+        return;
+      }
+
+      if (
+        pathname.startsWith("/api/pas-snow/party-notes/") &&
+        req.method === "DELETE"
+      ) {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const id = decodeURIComponent(
+          pathname.slice("/api/pas-snow/party-notes/".length),
+        );
+        const result = deletePasSnowPartyNote(id);
+        if (!result.ok) {
+          json(res, 404, { error: result.error });
+          return;
+        }
+        json(res, 200, { ok: true });
         return;
       }
 

@@ -2736,6 +2736,84 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .ps-hero-inv li.is-empty,
+.pas-snow-root .ps-party-notes {
+  display: grid;
+  gap: 0.65rem;
+  min-height: 0;
+}
+
+.pas-snow-root .ps-party-notes-form label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-party-notes-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 4.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-input);
+  color: var(--ps-fg);
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  resize: vertical;
+}
+
+.pas-snow-root .ps-party-notes-list {
+  display: grid;
+  gap: 0.65rem;
+  max-height: min(50vh, 28rem);
+  overflow: auto;
+}
+
+.pas-snow-root .ps-party-note {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-panel) 85%, var(--ps-bg));
+}
+
+.pas-snow-root .ps-party-note header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.pas-snow-root .ps-party-note header strong {
+  font-size: 0.9rem;
+}
+
+.pas-snow-root .ps-party-note header small {
+  color: var(--ps-muted);
+}
+
+.pas-snow-root .ps-party-note p {
+  margin: 0 0 0.55rem;
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.pas-snow-root .ps-party-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pas-snow-root .ps-party-note-actions .ps-btn {
+  min-height: 2rem !important;
+  padding: 0 0.65rem !important;
+  font-size: 11px !important;
+}
+
 .pas-snow-root .ps-player-journal .is-empty {
   color: var(--ps-muted);
   border: 0;

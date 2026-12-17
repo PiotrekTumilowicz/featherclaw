@@ -146,6 +146,7 @@ export function useMobileDeck(defaultId: string) {
 export const PLAYER_DECK_PAGES: DeckPage[] = [
   { id: 'map', label: 'Plansza' },
   { id: 'hero', label: 'Postać' },
+  { id: 'notes', label: 'Notatki' },
   { id: 'log', label: 'Logi' },
 ]
 
@@ -153,6 +154,7 @@ export const PLAYER_DECK_PAGES: DeckPage[] = [
 export const GM_TABLE_DECK_PAGES: DeckPage[] = [
   { id: 'map', label: 'Plansza' },
   { id: 'tools', label: 'Dowodzenie' },
+  { id: 'notes', label: 'Notatki' },
   { id: 'card', label: 'Karta' },
   { id: 'roll', label: 'Kości' },
 ]

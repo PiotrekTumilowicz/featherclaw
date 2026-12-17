@@ -27,6 +27,7 @@ import {
   type NoteKind,
 } from './devNotes'
 import { FloatingPanel } from './FloatingPanel'
+import { PartyNotesPanel } from './PartyNotesPanel'
 import {
   GM_TABLE_DECK_PAGES,
   MobileDeck,
@@ -4123,6 +4124,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 </FloatingPanel>
                 </div>
 
+                <div data-deck-page="notes" className="ps-deck-page">
+                <FloatingPanel
+                  id="notes"
+                  title="Notatki stołu"
+                  rect={panelLayout.notes}
+                  zIndex={panelZ('notes')}
+                  locked={panelsLocked}
+                  onFocus={() => setPanelFocus('notes')}
+                  onChange={(rect) => setPanelRect('notes', rect)}
+                >
+                  <PartyNotesPanel />
+                </FloatingPanel>
+                </div>
+
                 <div data-deck-page="card" className="ps-deck-page">
                 <FloatingPanel
                   id="card"
@@ -4522,14 +4537,6 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         </ul>
                       </div>
 
-                      {playerHeroStats.notes?.trim() ? (
-                        <div className="ps-hero-inv">
-                          <span className="ps-hero-kicker">Notatki</span>
-                          <p className="ps-sheet-notes">
-                            {playerHeroStats.notes}
-                          </p>
-                        </div>
-                      ) : null}
                     </>
                   ) : (
                     <p className="is-empty">
@@ -4538,6 +4545,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     </p>
                   )}
                 </div>
+              </aside>
+
+              <aside
+                data-deck-page="notes"
+                className="ps-player-journal ps-deck-page"
+                aria-label="Notatki"
+              >
+                <PartyNotesPanel compact />
               </aside>
 
               <aside

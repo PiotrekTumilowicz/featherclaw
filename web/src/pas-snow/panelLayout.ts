@@ -7,7 +7,13 @@ export type PanelRect = {
   h: number
 }
 
-export type TablePanelId = 'map' | 'tokens' | 'card' | 'roll' | 'tools'
+export type TablePanelId =
+  | 'map'
+  | 'tokens'
+  | 'card'
+  | 'roll'
+  | 'tools'
+  | 'notes'
 
 export const PANEL_LAYOUT_KEY = 'pas-snow-panel-layout-v1'
 export const MAP_SCALE_KEY = 'pas-snow-map-scale-v1'
@@ -16,6 +22,7 @@ export const DEFAULT_PANEL_LAYOUT: Record<TablePanelId, PanelRect> = {
   map: { x: 8, y: 8, w: 62, h: 78 },
   tools: { x: 8, y: 88, w: 62, h: 10 },
   tokens: { x: 72, y: 8, w: 26, h: 18 },
+  notes: { x: 72, y: 28, w: 26, h: 34 },
   card: { x: 72, y: 28, w: 26, h: 34 },
   roll: { x: 72, y: 64, w: 26, h: 34 },
 }
