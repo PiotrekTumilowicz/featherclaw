@@ -252,7 +252,22 @@ function normalizeCast(
   return [...new Set(base)]
 }
 
-/** Roster mapy = karty postaci (+ ewentualne marker-* z sesji). */
+/** Markery sesji, kopie (G~2) i przedmioty — nie kasuj przy syncu kart. */
+function isMapInstanceKey(key: string, kind: TokenKind | undefined): boolean {
+  return key.startsWith('marker-') || key.includes('~') || kind === 'object'
+}
+
+/** Kolejny wolny klucz kopii: G→G~2, Wyz→Wyz~2. */
+function nextInstanceKey(base: string, used: Set<string>): string {
+  const root = base.includes('~') ? base.slice(0, base.indexOf('~')) : base
+  for (let i = 2; i < 200; i++) {
+    const cand = `${root}~${i}`
+    if (!used.has(cand)) return cand
+  }
+  return `${root}~${Date.now()}`
+}
+
+/** Roster mapy = karty postaci (+ markery / kopie NPC z sesji). */
 function rosterFromHeroes(
   heroes: Hero[],
   prev: {
@@ -281,10 +296,11 @@ function rosterFromHeroes(
     const mapped = remapTokenKey(key)
     if (!mapped || mapped in names) continue
     if (DROP_TOKEN_NAMES.has(name.trim().toLowerCase())) continue
-    if (!key.startsWith('marker-') && prev.kinds[key] !== 'object') continue
+    const kind = prev.kinds[key]
+    if (!isMapInstanceKey(key, kind)) continue
     names[mapped] = name
-    labels[mapped] = prev.labels[key] ?? mapped
-    kinds[mapped] = prev.kinds[key] ?? 'npc'
+    labels[mapped] = prev.labels[key] ?? mapped.slice(0, 2)
+    kinds[mapped] = kind ?? 'npc'
     inventories[mapped] = prev.inventories[key] ?? []
   }
 
@@ -1069,16 +1085,25 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       }
       return merged
     })
+    // Nowe klucze NPC/potworów (nie było ich w rosterze) → obsada edytowanej sceny.
+    const freshNpcKeys = Object.keys(next.names).filter(
+      (k) =>
+        (next.kinds[k] === 'npc' || next.kinds[k] === 'monster') &&
+        !(k in names),
+    )
     setScenes((prev) =>
-      prev.map((s) => ({
-        ...s,
-        positions: remapPositions(s.positions),
-        cast: normalizeCast(
+      prev.map((s, i) => {
+        const positions = remapPositions(s.positions)
+        let cast = normalizeCast(
           s.cast,
-          remapPositions(s.positions),
+          positions,
           Object.keys(next.names).filter((k) => next.kinds[k] === 'player'),
-        ),
-      })),
+        )
+        if (i === editingScene && freshNpcKeys.length) {
+          cast = [...new Set([...cast, ...freshNpcKeys])]
+        }
+        return { ...s, positions, cast }
+      }),
     )
     setMovePermit((prev) => {
       const mapped = prev
@@ -1932,9 +1957,49 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     updateScene(activeSceneIndex, (s) => ({
       ...s,
       positions: { ...s.positions, [piece]: key },
+      cast: [...new Set([...(s.cast ?? []), piece])],
     }))
     setSelected(null)
     return true
+  }
+
+  /** Kopia pionka (ten sam wygląd/imię, nowy klucz) — można postawić drugi raz. */
+  function duplicateToken(sourceKey: string) {
+    if (!names[sourceKey]) return
+    if (kinds[sourceKey] === 'player') {
+      setMapHint('Postaci graczy nie duplikujemy — tylko NPC / potwory / przedmioty.')
+      setTokenMenu(null)
+      return
+    }
+    const used = new Set(Object.keys(names))
+    const newKey = nextInstanceKey(sourceKey, used)
+    const baseLabel = (labels[sourceKey] || sourceKey).slice(0, 2)
+    const n = newKey.includes('~') ? newKey.slice(newKey.indexOf('~') + 1) : '2'
+    setNames((prev) => ({ ...prev, [newKey]: names[sourceKey] }))
+    setLabels((prev) => ({
+      ...prev,
+      [newKey]: (baseLabel.slice(0, 1) + n).slice(0, 3),
+    }))
+    setKinds((prev) => ({
+      ...prev,
+      [newKey]: kinds[sourceKey] ?? 'npc',
+    }))
+    setInventories((prev) => ({
+      ...prev,
+      [newKey]: [...(inventories[sourceKey] ?? [])],
+    }))
+    updateScene(activeSceneIndex, (s) => ({
+      ...s,
+      cast: [...new Set([...(s.cast ?? []), newKey])],
+    }))
+    pickMapTool(newKey)
+    setMapLayer('tokens')
+    setTokenMenu(null)
+    setMapHint(
+      'Kopia „' +
+        names[sourceKey] +
+        '” — kliknij wolne pole, żeby postawić drugą.',
+    )
   }
 
   /** Gracz: tylko własny pionek, tylko przy pozwoleniu MG, tylko scena live. */
@@ -2490,7 +2555,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             ')'
           }
           hidden={scene.hiddenTokens?.has(tokenMenu.tokenKey) ?? false}
+          canDuplicate={kinds[tokenMenu.tokenKey] !== 'player'}
           onEdit={() => editTokenFromBoard(tokenMenu.tokenKey)}
+          onDuplicate={() => duplicateToken(tokenMenu.tokenKey)}
           onToggleHide={() => toggleTokenHidden(tokenMenu.tokenKey)}
           onFogCover={() => fogCoverTokenCell(tokenMenu.cellKey)}
           onRemove={() => removeTokenFromBoard(tokenMenu.tokenKey)}
@@ -2945,10 +3012,22 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       role="group"
                       aria-label="Postacie"
                     >
-                      {(scene.cast ?? players).length === 0 ? (
-                        <p className="ps-map-empty-cast">Brak obsady</p>
-                      ) : (
-                        (scene.cast ?? players).map((key) =>
+                      {(() => {
+                        const castKeys = scene.cast ?? players
+                        const extras = Object.keys(names).filter(
+                          (k) =>
+                            !castKeys.includes(k) &&
+                            (kinds[k] === 'npc' ||
+                              kinds[k] === 'monster' ||
+                              kinds[k] === 'object'),
+                        )
+                        const keys = [...castKeys, ...extras]
+                        if (keys.length === 0) {
+                          return (
+                            <p className="ps-map-empty-cast">Brak obsady</p>
+                          )
+                        }
+                        return keys.map((key) =>
                           names[key] ? (
                             <button
                               key={key}
@@ -2958,15 +3037,44 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                                 (tool === key ? ' is-permit-on' : '')
                               }
                               aria-pressed={tool === key}
-                              onClick={() => pickMapTool(key)}
-                              title={`Ustaw ${names[key]} na mapie`}
+                              onClick={() => {
+                                pickMapTool(key)
+                                if (!(scene.cast ?? []).includes(key)) {
+                                  updateScene(activeSceneIndex, (s) => ({
+                                    ...s,
+                                    cast: [
+                                      ...new Set([...(s.cast ?? []), key]),
+                                    ],
+                                  }))
+                                }
+                              }}
+                              title={
+                                scene.positions[key]
+                                  ? `${names[key]} (na mapie — kliknij inne pole, żeby przenieść)`
+                                  : `Ustaw ${names[key]} na mapie`
+                              }
                             >
                               {labels[key] || '?'} · {names[key]}
+                              {scene.positions[key] ? ' ✓' : ''}
                             </button>
                           ) : null,
                         )
-                      )}
+                      })()}
                     </div>
+                    {tool !== 'move' &&
+                    names[tool] &&
+                    kinds[tool] &&
+                    kinds[tool] !== 'player' ? (
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        style={{ marginTop: 6 }}
+                        onClick={() => duplicateToken(tool)}
+                        title="Stwórz kolejną kopię tej postaci na mapę"
+                      >
+                        Duplikuj „{names[tool]}”
+                      </button>
+                    ) : null}
                   </div>
 
                   <div

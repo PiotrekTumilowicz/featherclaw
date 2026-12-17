@@ -14,7 +14,9 @@ type Props = {
   menu: TokenMenuState
   tokenLabel: string
   hidden: boolean
+  canDuplicate?: boolean
   onEdit: () => void
+  onDuplicate?: () => void
   onToggleHide: () => void
   onFogCover: () => void
   onRemove: () => void
@@ -25,7 +27,9 @@ export function TokenContextMenu({
   menu,
   tokenLabel,
   hidden,
+  canDuplicate = false,
   onEdit,
+  onDuplicate,
   onToggleHide,
   onFogCover,
   onRemove,
@@ -73,6 +77,11 @@ export function TokenContextMenu({
       <button type="button" role="menuitem" onClick={onEdit}>
         Edytuj
       </button>
+      {canDuplicate && onDuplicate ? (
+        <button type="button" role="menuitem" onClick={onDuplicate}>
+          Duplikuj
+        </button>
+      ) : null}
       <button type="button" role="menuitem" onClick={onToggleHide}>
         {hidden ? 'Pokaż' : 'Ukryj'}
       </button>

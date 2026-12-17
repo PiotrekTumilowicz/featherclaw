@@ -17,6 +17,7 @@ import {
   type SkillRank,
 } from './characters'
 import {
+  notifyCharactersUpdated,
   pullCharactersFromServer,
   pushCharactersToServer,
 } from './charactersApi'
@@ -558,8 +559,10 @@ export function CharacterPanel({
       accountNick: undefined,
       tokenKey: (selected.tokenKey || selected.name.slice(0, 1)).toUpperCase(),
     }
-    setState((s) => ({ ...s, heroes: [...s.heroes, copy] }))
+    const next = { ...state, heroes: [...state.heroes, copy] }
+    setState(next)
     setSelectedId(id)
+    notifyCharactersUpdated(next)
     setSyncMsg(`Zduplikowano kartę „${selected.name}”. Zapisz na serwer.`)
   }
 
@@ -570,15 +573,16 @@ export function CharacterPanel({
       return
     }
     const id = selected.id
-    setState((s) => ({
-      ...s,
-      heroes: s.heroes.filter((h) => h.id !== id),
-    }))
+    const next = {
+      ...state,
+      heroes: state.heroes.filter((h) => h.id !== id),
+    }
+    setState(next)
     setSelectedId((prev) => {
       if (prev !== id) return prev
-      const rest = state.heroes.filter((h) => h.id !== id)
-      return rest[0]?.id ?? null
+      return next.heroes[0]?.id ?? null
     })
+    notifyCharactersUpdated(next)
     setSyncMsg('Usunięto kartę. Zapisz na serwer.')
   }
 
@@ -587,23 +591,45 @@ export function CharacterPanel({
     const name = npcDraft.name.trim()
     if (!name) return
     const id = 'npc-' + Date.now()
+    const used = new Set(
+      state.heroes.map((h) => (h.tokenKey || h.name.slice(0, 1)).toUpperCase()),
+    )
+    let tokenKey = name.slice(0, 1).toUpperCase() || 'N'
+    if (used.has(tokenKey)) {
+      const two = name.replace(/\s+/g, '').slice(0, 2).toUpperCase()
+      if (two.length === 2 && !used.has(two)) {
+        tokenKey = two
+      } else {
+        for (let i = 2; i < 100; i++) {
+          const cand = `${tokenKey}${i}`
+          if (!used.has(cand)) {
+            tokenKey = cand
+            break
+          }
+        }
+      }
+    }
     const hero: Hero = {
       id,
       name,
       templateId: npcDraft.templateId,
       classIds: [],
       role: npcDraft.role,
-      tokenKey: name.slice(0, 1).toUpperCase(),
+      tokenKey,
       hp: npcDraft.role === 'monster' ? 25 : 15,
       hpMax: npcDraft.role === 'monster' ? 25 : 15,
       notes: '',
       attributeOverrides: {},
       skillOverrides: {},
     }
-    setState((s) => ({ ...s, heroes: [...s.heroes, hero] }))
+    const next = { ...state, heroes: [...state.heroes, hero] }
+    setState(next)
     setSelectedId(id)
     setNpcDraft((d) => ({ ...d, name: '' }))
-    setSyncMsg(`Dodano kartę „${name}”. Zapisz na serwer.`)
+    notifyCharactersUpdated(next)
+    setSyncMsg(
+      `Dodano kartę „${name}” (${tokenKey}). Zapisz na serwer — potem Postacie na mapie.`,
+    )
   }
 
   async function pushToServer() {

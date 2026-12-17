@@ -3716,7 +3716,7 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .pixel-board .tile.fog-gm > .token {
-  z-index: 3;
+  z-index: 6;
   opacity: 0.9;
 }
 
@@ -3740,8 +3740,9 @@ body.ps-panel-dragging * {
 }
 
 .pas-snow-root .pixel-board .tile > .token {
+  /* Nad tile-face (0), fog-veil (2) i mood ::before (4). */
   position: relative;
-  z-index: 1;
+  z-index: 6;
 }
 
 /* Ukryj wewnętrzną kreskę siatki między połączonymi kafelkami. */
