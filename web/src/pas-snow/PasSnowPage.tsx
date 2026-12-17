@@ -1089,21 +1089,57 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     return loadCharactersState().heroes
   }, [charsTick])
 
-  const castPlayerOptions = useMemo(
-    () =>
-      sheetHeroes.filter(
-        (h) => (h.role ?? 'player') === 'player' && heroTokenKey(h),
-      ),
-    [sheetHeroes],
-  )
+  /** Chip obsady: karty + markery/kopie z rosteru mapy (nie tylko Bohaterowie). */
+  type CastChip = { id: string; key: string; name: string; tag: string }
 
-  const castNpcOptions = useMemo(
-    () =>
-      sheetHeroes.filter(
-        (h) => h.role === 'npc' || h.role === 'monster',
-      ),
-    [sheetHeroes],
-  )
+  const castPlayerChips = useMemo(() => {
+    const chips: CastChip[] = []
+    const seen = new Set<string>()
+    for (const hero of sheetHeroes) {
+      if ((hero.role ?? 'player') !== 'player') continue
+      const key = heroTokenKey(hero)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      chips.push({ id: hero.id, key, name: hero.name, tag: '' })
+    }
+    for (const key of Object.keys(names)) {
+      if (kinds[key] !== 'player' || seen.has(key)) continue
+      seen.add(key)
+      chips.push({ id: key, key, name: names[key], tag: '' })
+    }
+    return chips
+  }, [sheetHeroes, names, kinds])
+
+  const castNpcChips = useMemo(() => {
+    const chips: CastChip[] = []
+    const seen = new Set<string>()
+    for (const hero of sheetHeroes) {
+      if (hero.role !== 'npc' && hero.role !== 'monster') continue
+      const key = heroTokenKey(hero)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      chips.push({
+        id: hero.id,
+        key,
+        name: hero.name,
+        tag: hero.role === 'monster' ? ' · P' : ' · N',
+      })
+    }
+    for (const key of Object.keys(names)) {
+      const kind = kinds[key]
+      if (kind !== 'npc' && kind !== 'monster' && kind !== 'object') continue
+      if (seen.has(key)) continue
+      seen.add(key)
+      chips.push({
+        id: key,
+        key,
+        name: names[key],
+        tag:
+          kind === 'monster' ? ' · P' : kind === 'object' ? ' · Pr' : ' · N',
+      })
+    }
+    return chips
+  }, [sheetHeroes, names, kinds])
 
   // Roster pionków = karty z Bohaterowie (Gustaw/Imogen + NPC MG).
   useEffect(() => {
@@ -1767,6 +1803,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   }
 
   function toggleSceneCast(tokenKey: string) {
+    const wasOn = (scenes[editingScene]?.cast ?? []).includes(tokenKey)
     updateScene(editingScene, (s) => {
       const cast = new Set(s.cast ?? [])
       if (cast.has(tokenKey)) {
@@ -1791,6 +1828,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       }
       return { ...s, cast: [...cast], positions }
     })
+    const label = names[tokenKey] || tokenKey
+    setSavedMsg(
+      wasOn
+        ? `„${label}” poza obsadą — zdjęty z mapy.`
+        : `„${label}” w obsadzie — na mapie sceny.`,
+    )
   }
 
   function removeScene(index: number) {
@@ -3361,27 +3404,26 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         </p>
                         <div className="ps-scene-cast-group">
                           <strong>Gracze</strong>
-                          {castPlayerOptions.length === 0 ? (
+                          {castPlayerChips.length === 0 ? (
                             <span className="ps-muted">Brak kart graczy</span>
                           ) : (
                             <div className="ps-scene-cast-list">
-                              {castPlayerOptions.map((hero) => {
-                                const key = heroTokenKey(hero)
-                                const on = (scene.cast ?? []).includes(key)
+                              {castPlayerChips.map((chip) => {
+                                const on = (scene.cast ?? []).includes(chip.key)
                                 return (
                                   <button
-                                    key={hero.id}
+                                    key={chip.id}
                                     type="button"
                                     className={
                                       'ps-cast-chip' + (on ? ' is-on' : '')
                                     }
                                     aria-pressed={on}
-                                    onClick={() => toggleSceneCast(key)}
+                                    onClick={() => toggleSceneCast(chip.key)}
                                   >
                                     <span className="ps-cast-key">
-                                      {labels[key] || key}
+                                      {labels[chip.key] || chip.key}
                                     </span>
-                                    <span>{hero.name}</span>
+                                    <span>{chip.name}</span>
                                   </button>
                                 )
                               })}
@@ -3390,29 +3432,28 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         </div>
                         <div className="ps-scene-cast-group">
                           <strong>NPC / potwory</strong>
-                          {castNpcOptions.length === 0 ? (
+                          {castNpcChips.length === 0 ? (
                             <span className="ps-muted">Brak</span>
                           ) : (
                             <div className="ps-scene-cast-list">
-                              {castNpcOptions.map((hero) => {
-                                const key = heroTokenKey(hero)
-                                const on = (scene.cast ?? []).includes(key)
+                              {castNpcChips.map((chip) => {
+                                const on = (scene.cast ?? []).includes(chip.key)
                                 return (
                                   <button
-                                    key={hero.id}
+                                    key={chip.id}
                                     type="button"
                                     className={
                                       'ps-cast-chip' + (on ? ' is-on' : '')
                                     }
                                     aria-pressed={on}
-                                    onClick={() => toggleSceneCast(key)}
+                                    onClick={() => toggleSceneCast(chip.key)}
                                   >
                                     <span className="ps-cast-key">
-                                      {labels[key] || key}
+                                      {labels[chip.key] || chip.key}
                                     </span>
                                     <span>
-                                      {hero.name}
-                                      {hero.role === 'monster' ? ' · P' : ' · N'}
+                                      {chip.name}
+                                      {chip.tag}
                                     </span>
                                   </button>
                                 )
