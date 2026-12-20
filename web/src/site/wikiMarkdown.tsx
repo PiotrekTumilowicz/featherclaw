@@ -20,9 +20,11 @@ function inline(text: string, key: string): ReactNode[] {
         const href =
           rawHref === 'pas-snow-instrukcja.md'
             ? '/wiki?doc=pas-snow'
-            : rawHref === 'wiki.md'
-              ? '/wiki'
-              : rawHref
+            : rawHref === 'przekazanie-dla-agenta.md'
+              ? '/wiki?doc=handoff'
+              : rawHref === 'wiki.md'
+                ? '/wiki'
+                : rawHref
         const external = href.startsWith('http')
         nodes.push(
           <a

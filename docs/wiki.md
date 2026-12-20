@@ -8,6 +8,8 @@ Strona wiki dla admina: `/wiki`. Treść idzie z tego pliku i jest dostępna dop
 
 Instrukcja stołu Pas Snów dla gracza i mistrza gry: [`pas-snow-instrukcja.md`](pas-snow-instrukcja.md). Admin otwiera ją też pod `/wiki?doc=pas-snow`.
 
+Przekazanie dla następnego agenta: [`przekazanie-dla-agenta.md`](przekazanie-dla-agenta.md). Admin otwiera je też pod `/wiki?doc=handoff`.
+
 ---
 
 ## 1. Która konsola
@@ -257,7 +259,8 @@ Po porządku z 2026-12-20 na GitHubie zostały:
 | Gałąź | Po co |
 |---|---|
 | `main` | ostatni merge na GitHubie, **starszy** niż gra na żywo |
-| `cursor/pas-snow-v4-look-d5e3` | kod, z którego zbudowano obecną planszę Pas Snów |
+| `cursor/pas-snow-v4-look-d5e3` | plansza Pas Snów przed wiki |
+| `cursor/site-wiki-d5e3` | aktualny kod żywej strony, wiki i baza w dokumentacji |
 | `cursor/architektura-nestspace-191f` | otwarty PR #19 |
 | `cursor/training-docs-387f` | otwarty PR #18 |
 | `cursor/trim-edit-help-387f` | otwarty PR #21 |
@@ -318,7 +321,7 @@ Frontend ląduje w `web/dist`. Serwer ląduje w `dist`.
 ```bash
 rsync -az web/dist/ devops@192.168.100.166:/tmp/featherclaw-web-dist/
 rsync -az dist/ devops@192.168.100.166:/tmp/featherclaw-dist/
-rsync -az docs/wiki.md docs/pas-snow-instrukcja.md devops@192.168.100.166:/tmp/featherclaw-docs/
+rsync -az docs/wiki.md docs/pas-snow-instrukcja.md docs/przekazanie-dla-agenta.md devops@192.168.100.166:/tmp/featherclaw-docs/
 ssh devops@192.168.100.166
 ```
 
@@ -433,5 +436,5 @@ Krótka ściąga edycji: `web/src/site/HOW-TO-POST.md`.
 1. Popraw `docs/wiki.md`.
 2. Zmień datę w nagłówku.
 3. Jeśli zmienił się host, baza, deploy albo adres, popraw też sekcje 4, 5, 6 i 11.
-4. Wyślij oba dokumenty, `docs/wiki.md` i `docs/pas-snow-instrukcja.md`, razem z wydaniem, komendami z sekcji 11.3.
+4. Wyślij `docs/wiki.md`, `docs/pas-snow-instrukcja.md` i `docs/przekazanie-dla-agenta.md` razem z wydaniem, komendami z sekcji 11.3.
 5. Admin czyta ją pod `/wiki`. Agent czyta ten sam plik w repo.

@@ -511,9 +511,11 @@ const server = http.createServer((req, res) => {
         const file =
           doc === "pas-snow"
             ? "pas-snow-instrukcja.md"
-            : doc && doc !== "wiki"
-              ? null
-              : "wiki.md";
+            : doc === "handoff"
+              ? "przekazanie-dla-agenta.md"
+              : doc && doc !== "wiki"
+                ? null
+                : "wiki.md";
         if (!file) {
           json(res, 404, { error: "nieznany dokument" });
           return;
