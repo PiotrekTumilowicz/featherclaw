@@ -116,6 +116,8 @@ import {
   type TokenMenuState,
 } from './TokenContextMenu'
 import { BoardViewport } from './BoardViewport'
+import { MapAtmosphere, MapBoard } from './MapBoard'
+import type { MapDrawCell } from './mockArt'
 import {
   TILE_CATEGORIES,
   MAP_MOODS,
@@ -434,6 +436,50 @@ const GM_NAME = 'Prowadzący'
 const JOURNAL_HIDE = new Set(['Mapa', 'Postacie'])
 const clock = new Intl.DateTimeFormat('pl', { timeStyle: 'medium' })
 
+const MILL_ROWS = [
+  '330300113033',
+  '300000110003',
+  '000000110030',
+  '000000110000',
+  '444444224444',
+  '000000110003',
+  '300030110030',
+  '333000113333',
+]
+const MILL_TERRAIN = ['grass', 'water', 'bridge', 'tree', 'path'] as const
+const MILL_OBJECTS: Record<number, number> = {
+  14: 11,
+  25: 7,
+  28: 6,
+  40: 3,
+  53: 0,
+  56: 0,
+  69: 8,
+  74: 9,
+  76: 7,
+  81: 6,
+  21: 10,
+}
+
+function millTerrain(): Map<string, Terrain> {
+  const terrain = new Map<string, Terrain>()
+  MILL_ROWS.forEach((row, y) => {
+    ;[...row].forEach((ch, x) => {
+      terrain.set(x + ',' + y, MILL_TERRAIN[Number(ch)] ?? 'grass')
+    })
+  })
+  return terrain
+}
+
+function millObjects(): Record<string, string> {
+  const objects: Record<string, string> = {}
+  for (const [index, prop] of Object.entries(MILL_OBJECTS)) {
+    const n = Number(index)
+    objects[(n % 12) + ',' + Math.floor(n / 12)] = 'mv-' + prop
+  }
+  return objects
+}
+
 function defaultScenes(): Scene[] {
   return [
     {
@@ -443,14 +489,15 @@ function defaultScenes(): Scene[] {
         description: 'Z drugiej strony mostu dochodzi szczęk metalu.',
         rollTitle: 'Spostrzegawczość',
       },
-      positions: { G: '4,4', I: '3,5' },
-      terrain: new Map(),
-      river: true,
+      positions: { G: '5,3', I: '5,5' },
+      terrain: millTerrain(),
+      river: false,
       revealed: false,
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
       cast: ['G', 'I'],
-      objects: {},
+      objects: millObjects(),
+      mapMood: 'dusk',
     },
     {
       info: {
@@ -483,7 +530,7 @@ function cellTerrain(scene: Scene, x: number, y: number): Terrain {
     scene.river && ((y === 1 && x >= 1 && x <= 4) || (x === 1 && y === 2))
   return (
     scene.terrain.get(key) ??
-    (river ? (y === 4 ? 'bridge' : 'water') : wall ? 'wall' : 'ground')
+    (river ? (y === 4 ? 'bridge' : 'water') : wall ? 'wall' : 'grass')
   )
 }
 
@@ -574,6 +621,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   })
   const [uploadLayer, setUploadLayer] = useState<'terrain' | 'object'>('object')
   const mapMotion = useMapMotion()
+  const [mapGrid, setMapGrid] = useState(true)
   const mapLibraryRef = useRef(mapLibrary)
   mapLibraryRef.current = mapLibrary
   const [mapUndo, setMapUndo] = useState<
@@ -2790,6 +2838,32 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     tokensByCell[cell] = tokenKey
   }
 
+  const mapCells: MapDrawCell[] = []
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 12; x++) {
+      const key = `${x},${y}`
+      const fogClear = scene.fogRevealed.has(key)
+      const hidden = !isGM && !fogClear
+      const terrain = cellTerrain(scene, x, y)
+      const tid = terrainIdOf(terrain)
+      const tile = hidden ? null : getTile(tid, customTiles)
+      const objectId = hidden ? undefined : scene.objects?.[key]
+      const objectTile = objectId ? findTile(objectId, customTiles) : null
+      mapCells.push({
+        x,
+        y,
+        terrainId: tid,
+        terrainSrc: tile?.src,
+        flipX: typeof terrain === 'object' ? terrain.flipX : undefined,
+        flipY: typeof terrain === 'object' ? terrain.flipY : undefined,
+        rot: typeof terrain === 'object' ? terrain.rot : undefined,
+        objectId,
+        objectSrc: objectTile?.src,
+        hidden,
+      })
+    }
+  }
+
   const boardCells = []
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 12; x++) {
@@ -3574,7 +3648,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                               title={asset.label}
                             >
                               <img
-                                src={asset.src}
+                                src={getTile(asset.id, customTiles).src}
                                 alt=""
                                 width={32}
                                 height={32}
@@ -3640,7 +3714,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                             title={asset.label}
                           >
                             <img
-                              src={asset.src}
+                              src={getTile(asset.id, customTiles).src}
                               alt=""
                               width={32}
                               height={32}
@@ -3925,24 +3999,27 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div
-                      className="board pixel-board"
-                      data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
-                      data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                    <MapBoard
+                      cells={mapCells}
+                      mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                      frame={mapMotion.frame}
+                      playing={mapMotion.playing}
+                      grid={mapGrid}
                     >
                       {boardCells}
-                    </div>
+                    </MapBoard>
                   </BoardViewport>
-                  <button
-                    type="button"
-                    className="ps-map-motion"
-                    aria-pressed={!mapMotion.playing}
-                    onClick={mapMotion.toggle}
-                  >
-                    {mapMotion.playing
-                      ? 'Zatrzymaj animacje'
-                      : 'Wznów animacje'}
-                  </button>
+                  <MapAtmosphere
+                    mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    canEdit
+                    onMood={(mapMood) =>
+                      updateScene(activeSceneIndex, (s) => ({ ...s, mapMood }))
+                    }
+                    playing={mapMotion.playing}
+                    onToggle={mapMotion.toggle}
+                    grid={mapGrid}
+                    onGrid={() => setMapGrid((on) => !on)}
+                  />
                   {legend ? <div className="legend">{legend}</div> : null}
                 </div>
               </div>
@@ -4251,13 +4328,15 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-label="Edytuj mapę tej sceny"
                     >
                       <div className="ps-board-host ps-board-host-preview">
-                        <div
-                          className="board pixel-board"
-                          data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
-                          data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                        <MapBoard
+                          cells={mapCells}
+                          mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                          frame={mapMotion.frame}
+                          playing={mapMotion.playing}
+                          grid={mapGrid}
                         >
                           {boardCells}
-                        </div>
+                        </MapBoard>
                       </div>
                       <span className="ps-scene-map-preview-label">
                         Kliknij podgląd → edytor mapy
@@ -4998,24 +5077,27 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div
-                      className="board pixel-board"
-                      data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
-                      data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                    <MapBoard
+                      cells={mapCells}
+                      mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                      frame={mapMotion.frame}
+                      playing={mapMotion.playing}
+                      grid={mapGrid}
                     >
                       {boardCells}
-                    </div>
+                    </MapBoard>
                   </BoardViewport>
-                  <button
-                    type="button"
-                    className="ps-map-motion"
-                    aria-pressed={!mapMotion.playing}
-                    onClick={mapMotion.toggle}
-                  >
-                    {mapMotion.playing
-                      ? 'Zatrzymaj animacje'
-                      : 'Wznów animacje'}
-                  </button>
+                  <MapAtmosphere
+                    mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    canEdit
+                    onMood={(mapMood) =>
+                      updateScene(liveScene, (s) => ({ ...s, mapMood }))
+                    }
+                    playing={mapMotion.playing}
+                    onToggle={mapMotion.toggle}
+                    grid={mapGrid}
+                    onGrid={() => setMapGrid((on) => !on)}
+                  />
                   {legend ? <div className="legend">{legend}</div> : null}
                 </FloatingPanel>
                 </div>
@@ -5418,22 +5500,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   scale={mapScale}
                   onScale={setMapScale}
                 >
-                  <div
-                    className="board pixel-board"
-                    data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
-                    data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                  <MapBoard
+                    cells={mapCells}
+                    mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    frame={mapMotion.frame}
+                    playing={mapMotion.playing}
+                    grid={mapGrid}
                   >
                     {boardCells}
-                  </div>
+                  </MapBoard>
                 </BoardViewport>
-                <button
-                  type="button"
-                  className="ps-map-motion"
-                  aria-pressed={!mapMotion.playing}
-                  onClick={mapMotion.toggle}
-                >
-                  {mapMotion.playing ? 'Zatrzymaj animacje' : 'Wznów animacje'}
-                </button>
+                <MapAtmosphere
+                  mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                  canEdit={false}
+                  playing={mapMotion.playing}
+                  onToggle={mapMotion.toggle}
+                  grid={mapGrid}
+                />
                 <p className="ps-scene-where" aria-live="polite">
                   <strong>
                     {scene.info.town} · {scene.info.sceneTitle}

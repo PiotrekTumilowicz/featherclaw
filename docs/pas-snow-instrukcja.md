@@ -14,7 +14,7 @@ Lekki stół RPG w przeglądarce:
 
 - Mistrz gry (MG) przygotowuje sceny, mapę, obsadę, mgłę i zleca rzuty.
 - Gracze widzą **scenę na żywo**, ruszają własnym pionkiem (dopóki MG nie zablokuje), rzucają gdy mają turę, czytają kartę postaci, dziennik i wspólne notatki.
-- Plansza to siatka **12×8** (widok z góry). Starsze kafelki są 16×16, zestaw v4 i własne PNG mają dokładnie 32×32. Pola na ekranie są kwadratowe.
+- Plansza to siatka **12×8** (widok z góry). Rysunek terenu, rekwizytów, światła i ruchu pochodzi z makiety v4. Starsze kafelki są 16×16, zestaw v4 i własne PNG mają dokładnie 32×32. Pola na ekranie są kwadratowe.
 - Stan sesji i kart postaci jest na serwerze (SQLite), nie w localStorage makiety.
 
 Kod UI: `web/src/pas-snow/`. API: `src/server.ts`, `src/pasSnowSession.ts`.
@@ -65,7 +65,7 @@ Zakładki (telefon: talia; desktop: układ stołu): **Plansza · Postać · Nota
 - Widać scenę na żywo: miejscowość, tytuł, opis (akapity rozdzielone **pustą linią**).
 - Pola w mgle są czarne. Ukryty przez MG pionek jest niewidoczny.
 - **Ruch:** kliknij swój pionek, potem wolne pole. Woda, ściana, obiekty blokujące i inne przeszkody zatrzymują. Jeśli MG zablokował ruch, pojawia się komunikat.
-- Pod mapą: **Zatrzymaj animacje** / **Wznów animacje**. To ustawienie tylko w tej przeglądarce.
+- Pod mapą: aktualna **Atmosfera**, **Zatrzymaj animacje** / **Wznów animacje**. Pauza jest tylko w tej przeglądarce.
 - Nie ruszasz cudzych pionków ani nie malujesz mapy.
 
 ### Postać
@@ -119,7 +119,7 @@ Na Stole widać scenę live i panele:
 
 - **Ruch:** przy każdym graczu z obsady live: Zablokuj / Pozwól. Dodatkowo Zablokuj wszystkich / Odblokuj wszystkich.
 - **Mgła:** Odsłoń, Zasłoń (klik w pole), Całość on, Całość off.
-- **Klimat:** Dzień, Poranek, Zmierzch, Noc, Jaskinia, Zima.
+- **Atmosfera** pod mapą: Poranek, Dzień, Zmierzch, Noc, Jaskinia, Zima. Ta sama zmiana jest w pasku **Klimat**.
 - Skróty: Edytuj mapę, Sceny, Rzuty.
 
 **Na planszy** — lista pionków obecnych na mapie; klik zaznacza.
@@ -292,3 +292,4 @@ Przy zmianie UI albo zasad:
 |---|---|
 | 2026-12-20 | Pierwsza instrukcja live: konta, stół MG, sceny, edytor mapy z kafelkami, obsada i duplikaty, ruch gracza, rzut serwerowy, notatki, zeszyt. |
 | 2026-12-20 | v4: galeria 32 wyglądów, warstwa obiektów, 48 kafelków, szablony scen, biblioteka PNG 32×32, pauza animacji. Stare sesje bez `objects` i karty bez `avatarId` czytają się bez migracji tabel. |
+| 2026-12-20 | Plansza rysuje teren, rekwizyty, światło i ruch jak makieta v4. Pod mapą są przyciski atmosfery i siatki. Zapisane mapy zostają; nowa pusta scena „Most przy młynie” dostaje układ z makiety. |

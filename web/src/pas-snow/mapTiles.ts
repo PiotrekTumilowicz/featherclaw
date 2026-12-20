@@ -7,6 +7,13 @@
  */
 
 import v4Manifest from './tiles.json'
+import {
+  MOCK_PROP_BLOCK,
+  MOCK_PROP_LABELS,
+  mockPropId,
+  mockPropPreview,
+  terrainPreview,
+} from './mockArt'
 
 export type TerrainId = string
 
@@ -118,8 +125,26 @@ function v4Categories(): TileCategory[] {
 const V4_TILE_CATEGORIES = v4Categories()
 
 export function tileLayerOf(id: string): 'terrain' | 'object' {
+  if (id.startsWith('mv-')) return 'object'
   const entry = (v4Manifest as V4Tile[]).find((t) => t.id === id)
   return entry?.layer ?? 'terrain'
+}
+
+function mockPropCategories(): TileCategory {
+  return {
+    id: 'mock-props',
+    label: 'Rekwizyty v4',
+    tiles: MOCK_PROP_LABELS.map((label, index) => {
+      const id = mockPropId(index)
+      return {
+        id,
+        label,
+        src: mockPropPreview(id),
+        color: '#3f4a3c',
+        blocksMove: MOCK_PROP_BLOCK.has(id),
+      }
+    }),
+  }
 }
 
 export const TILE_CATEGORIES: TileCategory[] = [
@@ -201,6 +226,7 @@ export const TILE_CATEGORIES: TileCategory[] = [
       { id: 'anchor', label: 'Kotwica', src: T('anchor'), color: '#646a72', blocksMove: true, vary: 'flip' },
     ],
   },
+  mockPropCategories(),
   ...V4_TILE_CATEGORIES,
 ]
 
@@ -260,8 +286,18 @@ export function terrainEquals(a: TerrainValue, b: TerrainValue): boolean {
   )
 }
 
+function withLivePreview(tile: TileDef): TileDef {
+  if (tile.id.startsWith('mv-')) {
+    const src = mockPropPreview(tile.id)
+    return src ? { ...tile, src } : tile
+  }
+  const drawn = terrainPreview(tile.id)
+  return drawn ? { ...tile, src: drawn } : tile
+}
+
 export function getTile(id: string | undefined | null, custom: TileDef[] = []): TileDef {
-  return TILE_BY_ID[id || ''] ?? custom.find((t) => t.id === id) ?? TILE_BY_ID.ground
+  const tile = TILE_BY_ID[id || ''] ?? custom.find((t) => t.id === id) ?? TILE_BY_ID.ground
+  return withLivePreview(tile)
 }
 
 export function findTile(
@@ -269,7 +305,8 @@ export function findTile(
   custom: TileDef[] = [],
 ): TileDef | null {
   if (!id) return null
-  return TILE_BY_ID[id] ?? custom.find((t) => t.id === id) ?? null
+  const tile = TILE_BY_ID[id] ?? custom.find((t) => t.id === id) ?? null
+  return tile ? withLivePreview(tile) : null
 }
 
 export function isTerrainTool(toolId: string, custom: TileDef[] = []): boolean {
