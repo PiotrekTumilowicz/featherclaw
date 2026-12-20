@@ -6,6 +6,7 @@ import {
   readToken,
 } from './authSession'
 import { SITE_NAME } from './brand'
+import { BezaMark } from './SceneCanvas'
 import type { SitePost } from './posts'
 import './home.css'
 
@@ -256,14 +257,7 @@ export function EditPage({ onOpenHome }: Props) {
       <div className="site-shell site-edit">
         <header className="site-top">
           <p className="site-brand">
-            <img
-              className="site-brand-logo"
-              src="/beza-outline.png"
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-            />
+            <BezaMark />
             {SITE_NAME}
             <span className="site-brand-sub"> / edit</span>
           </p>

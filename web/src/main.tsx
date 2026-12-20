@@ -9,6 +9,10 @@ import { WikiPage } from './site/WikiPage.tsx'
 import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
 import './pas-snow/index.css'
 import './responsive.css'
+import './site/beza-v10.css'
+import { applyOptics } from './site/DisplayToggle'
+
+applyOptics()
 
 function pathIsPlay(pathname: string): boolean {
   return pathname === '/play' || pathname.startsWith('/play/')

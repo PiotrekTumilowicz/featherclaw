@@ -2,6 +2,7 @@ import { DisplayToggle } from './DisplayToggle'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authHeaders, persistToken, readToken } from './authSession'
 import { SITE_NAME } from './brand'
+import { BezaMark } from './SceneCanvas'
 import { renderWikiMarkdown } from './wikiMarkdown'
 import './home.css'
 
@@ -105,14 +106,7 @@ export function WikiPage({ onOpenHome }: Props) {
       <div className="site-shell site-wiki">
         <header className="site-top">
           <p className="site-brand">
-            <img
-              className="site-brand-logo"
-              src="/beza-outline.png"
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-            />
+            <BezaMark />
             {SITE_NAME}
             <span className="site-brand-sub"> / wiki</span>
           </p>
@@ -155,7 +149,7 @@ export function WikiPage({ onOpenHome }: Props) {
               />
             </label>
             {error ? <p className="site-error">{error}</p> : null}
-            <button type="submit" disabled={busy}>
+            <button className="site-btn filled" type="submit" disabled={busy}>
               {busy ? 'Logowanie…' : 'Zaloguj'}
             </button>
           </form>

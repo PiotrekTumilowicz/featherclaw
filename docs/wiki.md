@@ -1,6 +1,6 @@
 # Wiki BezaSpace, Featherclaw i Pas Snów
 
-Stan na **2026-12-20** (Europe/Warsaw), po wydaniu wyglądu responsywnego. To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
+Stan na **2026-12-20** (Europe/Warsaw), po wydaniu wyglądu BezaSpace UI v10. To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
 
 Nie ma tu haseł, tokenów ani kluczy. Token tunelu Cloudflare żyje tylko w kontenerze na Raspberry Pi i nie należy go wypisywać.
 
@@ -70,7 +70,7 @@ Jeden proces Node serwuje stronę, API i WebSocket na porcie **3000**.
 
 Marka strony: **BezaSpace**. Dawna nazwa: Nestspace.
 
-Strona główna pokazuje logo Bezy i banery Featherclaw oraz Pas Snów. Tap Tap jest zapowiedzią i nie otwiera gry. Na `/`, `/edit` i `/wiki` jest przełącznik CRT. Zapisuje się w przeglądarce pod kluczem `fc-crt`, tym samym co lobby Featherclaw. Pas Snów ma osobny przełącznik w menu konta i osobny klucz `pas-snow-crt`. Na wąskim ekranie nawigacja i zakładki stołu mają wysokość pod dotyk. Plansza Pas Snów zostaje siatką 12×8.
+Strona główna ma kota Bezę 24×24, nocną panoramę i trzy animowane banery: Featherclaw, Pas Snów i Tap Tap. Tap Tap jest zapowiedzią i nie otwiera gry. Wpisy są oddzielone cienką linią, a liczba słów jest po polsku. Na `/`, `/edit` i `/wiki` jest przełącznik CRT, suwak intensywności i pauza ruchu. CRT zapisuje się pod kluczem `fc-crt`, intensywność pod `fc-crt-power`, pauza pod `beza-motion`. Winieta CRT nie kładzie pasów na literach. Lobby Featherclaw pokazuje ten sam baner i te same przyciski pokoju. Pas Snów ma osobny przełącznik w menu konta i osobny klucz `pas-snow-crt`. Na wąskim ekranie nawigacja i zakładki stołu mają wysokość pod dotyk. Plansza Pas Snów zostaje siatką 12×8 i na telefonie zostaje pierwszym elementem stołu.
 
 ---
 
@@ -262,7 +262,8 @@ Po porządku z 2026-12-20 na GitHubie zostały:
 |---|---|
 | `main` | ostatni merge na GitHubie, **starszy** niż gra na żywo |
 | `cursor/pas-snow-v4-look-d5e3` | plansza Pas Snów przed wiki |
-| `cursor/site-wiki-d5e3` | aktualny kod żywej strony, wiki i baza w dokumentacji |
+| `cursor/site-wiki-d5e3` | kod żywej strony przed wyglądem v10, wiki i baza w dokumentacji |
+| `cursor/beza-ui-v10-d5e3` | wygląd BezaSpace UI v10; po wydaniu to jest kod domeny |
 | `cursor/architektura-nestspace-191f` | otwarty PR #19 |
 | `cursor/training-docs-387f` | otwarty PR #18 |
 | `cursor/trim-edit-help-387f` | otwarty PR #21 |

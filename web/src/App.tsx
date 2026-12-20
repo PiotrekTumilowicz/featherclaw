@@ -55,6 +55,7 @@ function V2TintedAsset({
 }
 import './councilScene.css'
 import './lobbyTavern.css'
+import { SceneCanvas } from './site/SceneCanvas'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
 import {
   assassinStorageKey,
@@ -2040,6 +2041,11 @@ function App() {
           <a className="lobby-back" href="/" aria-label="Wstecz do BezaSpace">
             ← Wstecz
           </a>
+          <SceneCanvas
+            kind={1}
+            label="Featherclaw, zachód słońca"
+            className="lobby-banner"
+          />
           <header className="lobby-hero">
             <img
               className="lobby-herald"
@@ -2050,7 +2056,7 @@ function App() {
               draggable={false}
               aria-hidden
             />
-            <h1>FEATHERCLAW</h1>
+            <h1>Featherclaw</h1>
             <p className="lobby-tagline">PTASIA RADA</p>
             <p className="lobby-build" aria-label="Wersja buildu">
               {BUILD_STAMP}
@@ -2351,7 +2357,7 @@ function App() {
       <div className="tablelink table-shell council">
         <header className="topbar">
           <div className="topbar-titles">
-            <h1>FEATHERCLAW</h1>
+            <h1>Featherclaw</h1>
             <p className="room-chip">pokój {roomId}</p>
           </div>
           <div className="meta">

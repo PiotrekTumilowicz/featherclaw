@@ -9,22 +9,19 @@ html[data-crt] body::after {
   background:radial-gradient(ellipse at center,transparent 55%,#04081524 100%);
 }
 html[data-crt='off'] body::before,html[data-crt='off'] body::after{display:none!important}
-html[data-crt='on'] :is(.site-hero-title,.lobby-tagline,.ps-status-bar strong){text-shadow:0 0 7px currentColor}
+html[data-crt='on'] :is(.lobby-tagline,.ps-status-bar strong){text-shadow:0 0 7px currentColor}
 @media (prefers-contrast: more),(forced-colors: active){
   html[data-crt] body::before,html[data-crt] body::after{display:none!important}
 }
 .site-root .site-shell{width:100%;max-width:clamp(54rem,80vw,78rem);box-sizing:border-box;gap:clamp(.65rem,2vh,1.4rem)}
-.site-root .site-brand-logo{width:2.4rem;height:2.4rem;image-rendering:pixelated;filter:none}
+.site-root .site-brand{font-size:clamp(1rem,1.5vw,1.125rem);letter-spacing:.08em;gap:6px}
+.site-root .site-brand-logo{width:24px;height:24px;opacity:1;image-rendering:pixelated;filter:none}
 .site-root .site-nav{align-items:center;gap:.2rem 1rem}
 .site-root .site-hero{padding-block:clamp(.7rem,2.4vh,2.1rem)}
-.site-root .site-hero-title{font-size:clamp(1.8rem,6vw,4.4rem)}
+.site-root .site-hero-title{font-size:clamp(1.35rem,3vw,2.25rem);text-shadow:none}
 .site-root .site-hero-lead{max-width:66ch;line-height:1.55}
 .site-root summary{cursor:pointer}
 .bs-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.4vw,20px)}
-.bs-games>*{color:var(--site-cream);text-decoration:none;font-weight:bold;border:1px solid var(--site-line);padding:0 0 .45rem;text-indent:.6rem;line-height:1.6}
-.bs-games img{display:block;width:100%;aspect-ratio:4;image-rendering:pixelated;margin-bottom:.3rem}
-.bs-games small{font-weight:400;font-size:.72rem;color:#ffc177;display:inline-block;text-indent:0}
-.bs-games a:is(:hover,:focus-visible){border-color:#ffc177;color:#ffc177}
 .site-root :is(.site-post,.site-wiki-body,.site-edit-form,.site-top,.site-shell>* ){min-width:0;overflow-wrap:anywhere}
 .site-root .site-wiki-body :is(pre,table){display:block;max-width:100%;overflow:auto}
 .site-root .site-nav-link[aria-pressed=true]{color:#ffc177}
@@ -60,9 +57,6 @@ html[data-crt='on'] :is(.site-hero-title,.lobby-tagline,.ps-status-bar strong){t
 }
 @media(max-width:600px){
  .bs-games{grid-template-columns:1fr;gap:6px}
- .bs-games>*{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-indent:0;padding:0 3px 0 0;font-size:14px;min-height:46px}
- .bs-games img{margin:0;width:32%;height:46px;object-fit:cover}
- .bs-games small{font-size:10px}
 }
 @media(max-height:520px) and (orientation:landscape){
  .lobby-screen.tavern.v2-lobby .lobby-herald{display:none}

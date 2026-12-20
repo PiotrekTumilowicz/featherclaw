@@ -1,17 +1,11 @@
 import { DisplayToggle } from './DisplayToggle'
+import { BezaMark, SceneCanvas } from './SceneCanvas'
 import { useEffect, useState, type MouseEvent } from 'react'
-import {
-  SITE_BLURB,
-  SITE_DOMAIN,
-  SITE_FOOTER,
-  SITE_NAME,
-  SITE_TAGLINE,
-} from './brand'
+import { SITE_BLURB, SITE_DOMAIN, SITE_NAME, SITE_TAGLINE } from './brand'
+import { PALETTE } from './pixel/scenes'
 import { SEED_POSTS, type SitePost } from './posts'
 import { SiteAccountChrome } from './SiteAccountChrome'
 import './home.css'
-
-const BUILD_HINT = 'v2-bezaspace-pas-snow-gustaw-imogen'
 
 type Props = {
   onOpenPlay?: () => void
@@ -19,11 +13,17 @@ type Props = {
   onOpenEdit?: () => void
 }
 
+function polishWords(count: number) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (count === 1) return '1 słowo'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} słowa`
+  return `${count} słów`
+}
+
 export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
   const [posts, setPosts] = useState<SitePost[]>(SEED_POSTS)
-  const [loadState, setLoadState] = useState<'loading' | 'live' | 'seed'>(
-    'loading',
-  )
+  const [loadState, setLoadState] = useState<'loading' | 'live' | 'seed'>('loading')
 
   useEffect(() => {
     let cancelled = false
@@ -70,14 +70,7 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
       <div className="site-shell">
         <header className="site-top">
           <p className="site-brand" aria-label={SITE_NAME}>
-            <img
-              className="site-brand-logo"
-              src="/beza-outline.png"
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-            />
+            <BezaMark />
             {SITE_NAME}
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
@@ -98,34 +91,45 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
           </nav>
         </header>
 
-        <section className="site-hero" aria-labelledby="site-hero-title">
+        <section className="site-welcome" aria-labelledby="site-hero-title">
           <p className="site-hero-kicker">{SITE_TAGLINE}</p>
           <h1 id="site-hero-title" className="site-hero-title">
-            <span className="site-brand-mark" aria-hidden>
-              ~
-            </span>
             {SITE_NAME}
           </h1>
           <p className="site-hero-lead">{SITE_BLURB}</p>
         </section>
 
-        <section className="bs-games" aria-label="Gry">
-          <a href="/play" onClick={goPlay}><img src="/bs-1.png" alt="" />Featherclaw</a>
-          <a href="/pas-snow" onClick={goPasSnow}><img src="/bs-2.png" alt="" />Pas Snów</a>
-          <div><img src="/bs-3.png" alt="" />Tap Tap <small>PICO-8 · wkrótce</small></div>
-        </section>
+        <SceneCanvas kind="pano" label="Nocna panorama BezaSpace" className="site-pano" />
 
-        <details className="site-about" id="o">
-          <summary>O stronie</summary>
-          <p>Tu opisuję, jak buduję gry, testuję pomysły i utrzymuję własny serwer.</p>
-        </details>
+        <section className="bs-games" aria-labelledby="games-title">
+          <h2 id="games-title" className="site-cap">
+            Gry
+          </h2>
+          <a className="bs-cover" href="/play" onClick={goPlay}>
+            <SceneCanvas kind={1} label="Featherclaw, zachód słońca" className="bs-banner" />
+            <strong>Featherclaw</strong>
+            <small>Dedukcja społeczna</small>
+          </a>
+          <a className="bs-cover" href="/pas-snow" onClick={goPasSnow}>
+            <SceneCanvas kind={2} label="Pas Snów, drużyna w kamiennej sali" className="bs-banner" />
+            <strong>Pas Snów</strong>
+            <small>Sesje RPG</small>
+          </a>
+          <div className="bs-cover is-soon">
+            <SceneCanvas kind={3} label="Tap Tap, niebieski ptak" className="bs-banner" />
+            <strong>Tap Tap</strong>
+            <small>PICO-8 · wkrótce</small>
+          </div>
+        </section>
 
         <section className="site-feed" id="wpisy" aria-labelledby="feed-title">
           <div className="site-feed-head">
-            <h2 id="feed-title">Wpisy</h2>
+            <h2 id="feed-title" className="site-cap">
+              Wpisy
+            </h2>
             <p className="site-feed-meta">
-              {posts.length} w feedzie
-              {loadState === 'seed' ? ' · offline seed' : null}
+              {posts.length} {posts.length === 1 ? 'wpis' : 'wpisy'}
+              {loadState === 'seed' ? ' · kopia lokalna' : null}
             </p>
           </div>
           {posts.length === 0 ? (
@@ -134,27 +138,19 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
             posts.map((post) => {
               const href = post.href || '#'
               const isPlay = href === '/play' || href.startsWith('/play/')
-              const isPasSnow =
-                href === '/pas-snow' || href.startsWith('/pas-snow/')
+              const isPasSnow = href === '/pas-snow' || href.startsWith('/pas-snow/')
               const clickable = Boolean(post.href)
-              const onNav = isPlay
-                ? goPlay
-                : isPasSnow
-                  ? goPasSnow
-                  : undefined
+              const onNav = isPlay ? goPlay : isPasSnow ? goPasSnow : undefined
               const inner = (
                 <>
                   <p className="site-post-meta">
-                    <span>@{post.slug}</span>
                     <span>{post.date}</span>
-                    {post.words ? <span>{post.words} words</span> : null}
+                    {post.words ? <span>{polishWords(post.words)}</span> : null}
                   </p>
                   <h3>{post.title}</h3>
                   {post.excerpt ? <p>{post.excerpt}</p> : null}
                   {post.body ? <p>{post.body}</p> : null}
-                  {clickable ? (
-                    <p className="site-post-cta">Otwórz →</p>
-                  ) : null}
+                  {clickable ? <p className="site-post-cta">Otwórz</p> : null}
                 </>
               )
               if (!clickable) {
@@ -180,10 +176,13 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
 
         <footer className="site-foot">
           <span>
-            {SITE_NAME} · {SITE_FOOTER}
+            {SITE_NAME} · {SITE_DOMAIN}
           </span>
-          <span>{SITE_DOMAIN}</span>
-          <span>{BUILD_HINT}</span>
+          <span className="site-palette" aria-hidden>
+            {PALETTE.map((color) => (
+              <i key={color} style={{ background: color }} />
+            ))}
+          </span>
         </footer>
       </div>
     </div>

@@ -1,0 +1,592 @@
+/* BezaSpace UI v10 — graphite, warm paper, amber. Shared by the site and games. */
+:root {
+  --beza-ink: #0c0e12;
+  --beza-deep: #1b2431;
+  --beza-slate: #42566a;
+  --beza-mist: #b1c4cb;
+  --beza-paper: #e8e2d6;
+  --beza-gold: #ffba64;
+  --crt-power: 0.72;
+}
+
+html,
+body,
+#root {
+  background: var(--beza-ink);
+  color: var(--beza-paper);
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* CRT: vignette only. Scanlines stay off the letters. */
+html[data-crt] body::before {
+  display: none !important;
+}
+html[data-crt] body::after {
+  animation: none;
+  opacity: 1;
+  box-shadow: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    rgba(4, 8, 18, calc(0.34 * var(--crt-power))) 100%
+  );
+}
+html[data-crt='off'] body::before,
+html[data-crt='off'] body::after {
+  display: none !important;
+}
+html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner) {
+  filter: saturate(1.08);
+}
+
+.site-root {
+  --site-ink: var(--beza-ink);
+  --site-cream: var(--beza-paper);
+  --site-dim: var(--beza-mist);
+  --site-line: var(--beza-slate);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.site-root .site-shell {
+  width: 100%;
+  max-width: 76rem;
+  padding: 0 3% 2.5rem;
+  gap: 0;
+}
+
+.site-root .site-top {
+  border-bottom: 1px solid var(--beza-slate);
+  padding: 16px 0;
+  gap: 12px 18px;
+}
+
+.site-root .site-brand {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.site-root .site-brand-logo {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.site-root .site-nav {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  align-items: center;
+}
+
+.site-root .site-nav-link[aria-pressed='true'],
+.site-root .site-nav a[href='#wpisy'] {
+  color: var(--beza-gold);
+}
+
+.site-optics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.site-crt-range {
+  width: 85px;
+  accent-color: var(--beza-gold);
+}
+
+.site-welcome {
+  display: grid;
+  gap: 8px;
+  margin: 28px 0 16px;
+}
+
+.site-root .site-hero-kicker {
+  color: var(--beza-mist);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.site-root .site-hero-title {
+  font-size: clamp(1.375rem, 3vw, 2.25rem);
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-shadow: none;
+  font-weight: 700;
+}
+
+.site-root .site-hero-lead {
+  max-width: 51ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--beza-paper);
+}
+
+.site-root,
+.site-shell,
+.site-top,
+.site-nav,
+.site-welcome,
+.site-hero-lead,
+.bs-games,
+.site-feed {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.site-root {
+  overflow-x: hidden;
+}
+
+.site-hero-lead {
+  overflow-wrap: anywhere;
+}
+
+.site-pano,
+.bs-banner,
+.lobby-banner,
+.ps-scene-banner {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.site-cap,
+.site-root .site-feed-head h2,
+.site-root .site-about h2,
+.site-root .site-edit-form h2,
+.site-root .site-edit-form h3 {
+  margin: 28px 0 12px;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  color: var(--beza-paper);
+  font-weight: 700;
+}
+
+.bs-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.bs-games .site-cap {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.bs-games .bs-cover {
+  display: grid;
+  gap: 6px;
+  color: var(--beza-paper);
+  text-decoration: none;
+  border: 0;
+  border-bottom: 1px solid var(--beza-slate);
+  padding: 0 0 12px;
+  background: transparent;
+  text-align: left;
+  min-width: 0;
+}
+
+.bs-games .bs-cover strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.bs-games .bs-cover small {
+  color: var(--beza-mist);
+  font-size: 13px;
+}
+
+.bs-games .bs-cover:is(:hover, :focus-visible) strong {
+  color: var(--beza-gold);
+}
+
+.bs-games .bs-cover.is-soon {
+  cursor: default;
+}
+
+.site-feed {
+  gap: 0;
+}
+
+.site-feed-head {
+  align-items: baseline;
+}
+
+.site-feed-meta,
+.site-post-meta,
+.site-root .site-edit-status,
+.site-foot {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--beza-mist);
+}
+
+.site-post,
+.site-root a.site-post {
+  border: 0;
+  border-top: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 0;
+  gap: 6px;
+}
+
+.site-post:hover {
+  border-color: var(--beza-slate);
+  background: transparent;
+}
+
+.site-post h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.site-post p {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--beza-paper);
+  max-width: 68ch;
+}
+
+.site-post-cta {
+  color: var(--beza-gold) !important;
+  text-decoration: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px !important;
+}
+
+.site-about,
+.site-edit-form,
+.site-hero,
+.site-account-panel {
+  border: 0;
+  border-top: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 16px 0;
+}
+
+.site-root .site-btn,
+.site-root button.site-btn {
+  border-radius: 0;
+  border-color: var(--beza-slate);
+  min-height: 44px;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.site-root button.site-btn.filled,
+.site-btn.filled {
+  background: var(--beza-gold);
+  color: var(--beza-ink);
+  border-color: var(--beza-gold);
+}
+
+.site-account-form input,
+.site-edit-form input,
+.site-edit-form textarea,
+.site-root input,
+.site-root textarea,
+.site-root select {
+  border-radius: 0;
+  border-color: var(--beza-slate);
+  background: var(--beza-ink);
+  color: var(--beza-paper);
+  font-size: 16px;
+  min-height: 44px;
+}
+
+.site-foot {
+  margin-top: 28px;
+  border-top: 1px solid var(--beza-slate);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.site-palette {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.site-palette i {
+  width: 10px;
+  height: 10px;
+  outline: 1px solid var(--beza-slate);
+}
+
+.site-wiki-body h1,
+.site-wiki-body h2,
+.site-wiki-body h3 {
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.site-wiki-pre,
+.site-wiki-table th,
+.site-wiki-table td {
+  border-color: var(--beza-slate);
+  border-radius: 0;
+}
+
+/* Featherclaw lobby */
+.lobby-screen.tavern.v2-lobby {
+  --fc-cream: var(--beza-paper);
+  --fc-ink: var(--beza-ink);
+  --fc-accent: var(--beza-gold);
+  background: var(--beza-ink);
+  color: var(--beza-paper);
+  text-align: left;
+  justify-items: stretch;
+  width: min(76rem, 100%);
+  margin: 0 auto;
+  padding: 16px 3% 2rem;
+  gap: 14px;
+}
+
+.lobby-screen.tavern.v2-lobby::after {
+  display: none;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-back {
+  position: static;
+  border: 0;
+  background: transparent;
+  color: var(--beza-gold);
+  padding: 0;
+  min-height: 44px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 15px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-hero {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-herald {
+  display: none;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-hero h1 {
+  margin: 0;
+  font-size: clamp(1.375rem, 3vw, 2.25rem);
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-ws-banner,
+.lobby-screen.tavern.v2-lobby .room-list {
+  border-radius: 0;
+  border-color: var(--beza-slate);
+  box-shadow: none;
+  background: transparent;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-tagline,
+.lobby-screen.tavern.v2-lobby .lobby-build {
+  color: var(--beza-mist);
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-size: 13px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-panel,
+.lobby-screen.tavern.v2-lobby .lobby-player-chip,
+.lobby-screen.tavern.v2-lobby .confirm-box {
+  width: 100%;
+  max-width: 36rem;
+  border: 0;
+  border-top: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  padding-inline: 0;
+}
+
+.lobby-screen.tavern.v2-lobby button.primary,
+.lobby-screen.tavern.v2-lobby .lobby-panel .primary,
+.lobby-screen.tavern.v2-lobby .create-btn,
+.lobby-screen.tavern.v2-lobby .join-btn {
+  border-radius: 0 !important;
+  min-height: 44px;
+  background: var(--beza-deep) !important;
+  color: var(--beza-paper) !important;
+  border: 1px solid var(--beza-slate) !important;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.lobby-screen.tavern.v2-lobby button.primary:hover,
+.lobby-screen.tavern.v2-lobby .create-btn:hover,
+.lobby-screen.tavern.v2-lobby .join-btn:hover {
+  border-color: var(--beza-gold);
+  color: var(--beza-gold);
+}
+
+.lobby-banner {
+  max-width: 40rem;
+}
+
+/* Pas Snów chrome */
+.pas-snow-page,
+.pas-snow-page[data-ps-palette='roost'] {
+  --ps-bg: #0c0e12;
+  --ps-fg: #e8e2d6;
+  --ps-accent: #ffba64;
+  --ps-line: #42566a;
+  background: #0c0e12;
+}
+
+.pas-snow-chrome {
+  background: #0c0e12;
+  border-bottom: 1px solid #42566a;
+}
+
+.pas-snow-chrome-brand {
+  color: #ffba64;
+}
+
+.pas-snow-root .ps-gm-dock,
+.pas-snow-root .ps-status-bar {
+  background: #0c0e12;
+  border-color: #42566a;
+}
+
+.pas-snow-chrome-brand {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.pas-snow-root .ps-status-bar,
+.pas-snow-root main.player-layout .ps-status-bar,
+.pas-snow-root main.player-layout .ps-player-profile,
+.pas-snow-root main.player-layout .ps-player-journal,
+.pas-snow-root main.player-layout .ps-stage,
+.pas-snow-root .ps-stage-table {
+  border-color: #42566a;
+  background: #0c0e12;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.pas-snow-root .ps-stage-table {
+  background: #0c0e12;
+}
+
+.ps-scene-banner {
+  max-height: 72px;
+  object-fit: cover;
+  margin: 0 0 8px;
+}
+
+.pas-snow-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.pas-snow-root {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 780px) {
+  .ps-scene-banner,
+  .lobby-banner {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-root .site-shell {
+    padding: 0 12px 1.5rem;
+  }
+
+  .site-welcome {
+    margin: 16px 0 10px;
+  }
+
+  .site-pano {
+    max-height: 84px;
+    object-fit: cover;
+    object-position: left center;
+  }
+
+  .bs-games {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .bs-games .bs-cover {
+    grid-template-columns: 32% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 52px;
+    padding: 4px 0;
+  }
+
+  .bs-games .bs-cover .bs-banner {
+    grid-row: 1 / span 2;
+    width: 100%;
+    height: 46px;
+    object-fit: cover;
+  }
+
+  .bs-games .bs-cover strong,
+  .bs-games .bs-cover small {
+    grid-column: 2;
+  }
+
+  .site-root .site-nav {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .site-root .site-account {
+    margin-left: 0;
+  }
+
+  .site-cap,
+  .site-root .site-feed-head h2 {
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-root .site-nav {
+    gap: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-crt] body::after {
+    animation: none;
+  }
+}

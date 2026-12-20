@@ -17,7 +17,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 | Rzecz | Gdzie |
 |---|---|
-| Kod, z którego stoi żywa strona | gałąź `cursor/site-wiki-d5e3`, nie `main` |
+| Kod, z którego stoi żywa strona | gałąź `cursor/beza-ui-v10-d5e3`, nie `main` |
 | Żywa strona | `https://piotrtumilowicz.pl` |
 | Pas Snów | `/pas-snow` |
 | Featherclaw | `/play` |
@@ -27,7 +27,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 `main` na GitHubie jest starszy niż gra na żywo. Katalog `~/featherclaw` na Raspberry Pi nie ma commitów i nie jest źródłem kodu.
 
-Po wydaniu responsywnym strona główna ma logo Bezy i banery gier. Układ wąskiego ekranu jest w `web/src/responsive.css`. To warstwa wyglądu. Nie przenoś tam zasad gry.
+Po wydaniu UI v10 strona główna ma panoramę i animowane banery gier. Wspólny wygląd jest w `web/src/site/beza-v10.css`. Układ wąskiego ekranu zostaje w `web/src/responsive.css`. To warstwa wyglądu. Nie przenoś tam zasad gry.
 
 Zacznij od sprawdzenia gałęzi i od przeczytania obu dokumentów. Nie zaczynaj od przebudowy.
 
