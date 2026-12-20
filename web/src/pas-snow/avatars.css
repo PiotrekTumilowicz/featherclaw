@@ -1,7 +1,9 @@
-.ps-avatars{min-width:0;border:1px solid #66583e;color:#efe4cc;background:#16191d}
+.ps-avatars{min-width:0;border:1px solid #66583e;color:#efe4cc;background:#16191d;grid-column:1 / -1}
 .ps-avatars img{image-rendering:pixelated;width:64px;height:64px;vertical-align:middle}
 .ps-avatars button,.ps-avatars input{color:inherit;background:#262b30;border:1px solid #66716f;padding:8px;max-width:100%}
-.ps-avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr));gap:5px;max-height:42vh;overflow:auto;margin-top:8px}
-.ps-avatar-grid img{display:block;margin:auto}
-.ps-avatars button{cursor:pointer;overflow-wrap:anywhere}
+.ps-avatar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7.5rem,100%),1fr));gap:6px;max-height:42vh;overflow:auto;margin-top:8px}
+.ps-character-panel .ps-avatar-grid button,.ps-avatar-grid button{display:grid;grid-template-columns:1fr;justify-items:center;align-content:start;gap:6px;min-height:44px;width:100%;text-align:center;overflow:visible}
+.ps-avatar-grid img{display:block;margin:0}
+.ps-avatar-grid span{display:block;width:100%;line-height:1.25;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.ps-avatars button{cursor:pointer}
 .ps-avatars button[aria-pressed=true],.ps-avatars :focus-visible{outline:2px solid #ffd47c;outline-offset:-3px;background:#423720}

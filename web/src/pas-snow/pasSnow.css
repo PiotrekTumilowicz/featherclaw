@@ -334,7 +334,8 @@
 .ps-character-panel .ps-char-card > .class-picks,
 .ps-character-panel .ps-char-card > .ps-char-skills,
 .ps-character-panel .ps-char-card > .ps-char-notes,
-.ps-character-panel .ps-char-card > .computed-stats {
+.ps-character-panel .ps-char-card > .computed-stats,
+.ps-character-panel .ps-char-card > .ps-avatars {
   grid-column: 1 / -1;
 }
 

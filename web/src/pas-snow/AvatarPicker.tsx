@@ -82,7 +82,7 @@ export function AvatarPicker({
             onClick={() => onChange(a.id)}
           >
             <img alt="" src={avatarUrl(a.id, 'portrait')} />
-            {a.label}
+            <span>{a.label}</span>
           </button>
         ))}
       </div>
