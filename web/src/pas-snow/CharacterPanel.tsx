@@ -21,11 +21,14 @@ import {
   pullCharactersFromServer,
   pushCharactersToServer,
 } from './charactersApi'
+import { AvatarPicker } from './AvatarPicker'
 
 type Props = {
   hidden?: boolean
   /** Otwórz od razu kartę pionka ze stołu (tokenKey G/I/…). */
   selectTokenKey?: string | null
+  /** Nazwa z rosteru, gdy pionek nie ma jeszcze karty. */
+  selectTokenName?: string | null
   /** Po zmianie ekwipunku na karcie — rodzic loguje / syncuje sesję. */
   onInventoryChange?: (info: {
     hero: Hero
@@ -200,6 +203,7 @@ function formatAttrMods(attrs: Partial<Attributes>) {
 export function CharacterPanel({
   hidden,
   selectTokenKey,
+  selectTokenName,
   onInventoryChange,
 }: Props) {
   const [state, setState] = useState<CharactersState>(() =>
@@ -256,6 +260,31 @@ export function CharacterPanel({
       ) ?? null
     if (match) setSelectedId(match.id)
   }, [selectTokenKey, state.heroes])
+
+  function bindTokenCard() {
+    if (!selectTokenKey) return
+    const key = selectTokenKey.toUpperCase()
+    if (state.heroes.some((h) => (h.tokenKey || '').toUpperCase() === key)) {
+      return
+    }
+    const id = 'hero-bind-' + key.toLowerCase() + '-' + Date.now().toString(36)
+    const hero: Hero = {
+      id,
+      name: (selectTokenName || key).trim() || key,
+      templateId: 'human',
+      classIds: [],
+      tokenKey: key,
+      role: 'npc',
+      hp: 10,
+      hpMax: 10,
+      inventory: [],
+    }
+    const next = { ...state, heroes: [...state.heroes, hero] }
+    setState(next)
+    setSelectedId(id)
+    notifyCharactersUpdated(next)
+    setSyncMsg(`Powiązano kartę NPC z pionkiem ${key}. Zapisz na serwer.`)
+  }
 
   const selected = state.heroes.find((h) => h.id === selectedId) ?? null
   const stats = selected
@@ -651,6 +680,19 @@ export function CharacterPanel({
         Rasa (nie tylko człowiek) + klasy + karty. Umiejętności lecą na serwer
         od razu; resztę zapisz przyciskiem poniżej.
       </p>
+      {selectTokenKey &&
+      !state.heroes.some(
+        (h) =>
+          (h.tokenKey || '').toUpperCase() === selectTokenKey.toUpperCase(),
+      ) ? (
+        <p className="hint">
+          Pionek {selectTokenKey}
+          {selectTokenName ? ` · ${selectTokenName}` : ''} nie ma karty.{' '}
+          <button type="button" onClick={bindTokenCard}>
+            Powiąż kartę NPC
+          </button>
+        </p>
+      ) : null}
 
       <div className="ps-char-toolbar">
         <label className="ps-char-toolbar-pick">
@@ -737,6 +779,14 @@ export function CharacterPanel({
               <option value="monster">Potwór</option>
             </select>
           </label>
+          <AvatarPicker
+            value={selected.avatarId}
+            onChange={(avatarId) =>
+              patchSelected(
+                avatarId ? { avatarId } : { avatarId: undefined },
+              )
+            }
+          />
           <label>
             Rasa
             <select

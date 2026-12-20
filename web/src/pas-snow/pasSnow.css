@@ -4420,6 +4420,86 @@ body.ps-panel-dragging * {
   }
 }
 
+.pas-snow-root .pixel-board .tile .tile-object {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: center;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pas-snow-root .pixel-board .tile.fog-hidden .tile-object {
+  display: none;
+}
+
+.pas-snow-root .token:has(.ps-token-art) {
+  background: transparent;
+  border-color: transparent;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+
+.pas-snow-root .ps-token-art,
+.pas-snow-root .ps-table-card-mark .ps-token-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.pas-snow-root .ps-map-motion {
+  margin-top: 8px;
+}
+
+.pas-snow-root .pixel-board[data-ps-map-playing='true'] .tile.is-water .tile-face {
+  animation: ps-water-shift 1.6s steps(4) infinite;
+}
+
+.pas-snow-root .pixel-board[data-ps-map-playing='true'] .tile.is-fire .tile-face,
+.pas-snow-root .pixel-board[data-ps-map-playing='true'] .tile-object.is-fire {
+  animation: ps-fire-flicker 0.7s steps(3) infinite;
+}
+
+.pas-snow-root .pixel-board[data-ps-map-playing='true'] .tile-object.is-glow {
+  animation: ps-glow-pulse 1.8s ease-in-out infinite;
+}
+
+.pas-snow-root .pixel-board[data-ps-map-playing='false'] .tile-face,
+.pas-snow-root .pixel-board[data-ps-map-playing='false'] .tile-object,
+.pas-snow-root .pixel-board[data-ps-map-playing='false'] .token {
+  animation-play-state: paused !important;
+}
+
+@keyframes ps-water-shift {
+  from { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+  to { filter: brightness(1); }
+}
+
+@keyframes ps-fire-flicker {
+  from { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+  to { filter: brightness(0.95); }
+}
+
+@keyframes ps-glow-pulse {
+  from { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 4px #66e2f5); }
+  to { filter: drop-shadow(0 0 0 transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pas-snow-root .pixel-board .tile-face,
+  .pas-snow-root .pixel-board .tile-object {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 600px) {
   .pas-snow-root .gm-tools {
     grid-template-columns: 1fr;

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "gustaw",
+    "label": "Gustaw",
+    "category": "Gracze"
+  },
+  {
+    "id": "imogen",
+    "label": "Imogen",
+    "category": "Gracze"
+  },
+  {
+    "id": "cultist",
+    "label": "Wyznawca",
+    "category": "NPC"
+  },
+  {
+    "id": "captain",
+    "label": "Kapitan",
+    "category": "NPC"
+  },
+  {
+    "id": "guard",
+    "label": "Strażnik",
+    "category": "NPC"
+  },
+  {
+    "id": "herbalist",
+    "label": "Zielarka",
+    "category": "NPC"
+  },
+  {
+    "id": "smith",
+    "label": "Kowal",
+    "category": "NPC"
+  },
+  {
+    "id": "innkeeper",
+    "label": "Karczmarka",
+    "category": "NPC"
+  },
+  {
+    "id": "merchant",
+    "label": "Kupiec",
+    "category": "NPC"
+  },
+  {
+    "id": "witch",
+    "label": "Wiedźma",
+    "category": "NPC"
+  },
+  {
+    "id": "hunter",
+    "label": "Łowca",
+    "category": "NPC"
+  },
+  {
+    "id": "priestess",
+    "label": "Kapłanka",
+    "category": "NPC"
+  },
+  {
+    "id": "pirate",
+    "label": "Pirat",
+    "category": "NPC"
+  },
+  {
+    "id": "alchemist",
+    "label": "Alchemiczka",
+    "category": "NPC"
+  },
+  {
+    "id": "dwarf",
+    "label": "Krasnolud",
+    "category": "NPC"
+  },
+  {
+    "id": "elf",
+    "label": "Elfka",
+    "category": "NPC"
+  },
+  {
+    "id": "knight",
+    "label": "Rycerz",
+    "category": "NPC"
+  },
+  {
+    "id": "queen",
+    "label": "Królowa",
+    "category": "NPC"
+  },
+  {
+    "id": "monk",
+    "label": "Mnich",
+    "category": "NPC"
+  },
+  {
+    "id": "bard",
+    "label": "Bardka",
+    "category": "NPC"
+  },
+  {
+    "id": "necromancer",
+    "label": "Nekromanta",
+    "category": "NPC"
+  },
+  {
+    "id": "oracle",
+    "label": "Wyrocznia",
+    "category": "NPC"
+  },
+  {
+    "id": "bandit",
+    "label": "Bandyta",
+    "category": "NPC"
+  },
+  {
+    "id": "druid",
+    "label": "Druidka",
+    "category": "NPC"
+  },
+  {
+    "id": "wolf",
+    "label": "Wilk",
+    "category": "Potwory"
+  },
+  {
+    "id": "spider",
+    "label": "Pająk",
+    "category": "Potwory"
+  },
+  {
+    "id": "ghost",
+    "label": "Duch",
+    "category": "Potwory"
+  },
+  {
+    "id": "slime",
+    "label": "Szlam",
+    "category": "Potwory"
+  },
+  {
+    "id": "bat",
+    "label": "Nietoperz",
+    "category": "Potwory"
+  },
+  {
+    "id": "skeleton",
+    "label": "Szkielet",
+    "category": "Potwory"
+  },
+  {
+    "id": "goblin",
+    "label": "Goblin",
+    "category": "Potwory"
+  },
+  {
+    "id": "dragon",
+    "label": "Smok",
+    "category": "Potwory"
+  }
+]

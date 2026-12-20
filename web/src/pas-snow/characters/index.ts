@@ -12,6 +12,7 @@ export {
   loadCharactersState,
   saveCharactersState,
   defaultCharactersState,
+  mergeCharactersWithDefaults,
   heroForAccount,
   type CharactersState,
 } from './storage'

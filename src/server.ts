@@ -31,6 +31,15 @@ import {
   type StatsPatch,
 } from "./auth.js";
 import { dbPath } from "./db.js";
+import { assertPasSnowAvatarIds } from "./pasSnowAvatarCatalog.js";
+import {
+  addCustomTile,
+  deleteCustomTile,
+  hideBuiltinTile,
+  loadMapLibrary,
+  readCustomTilePng,
+  restoreBuiltinTiles,
+} from "./pasSnowMapAssets.js";
 import {
   createPost,
   deletePost,
@@ -653,8 +662,11 @@ const server = http.createServer((req, res) => {
         }
         try {
           JSON.parse(jsonText);
-        } catch {
-          json(res, 400, { error: "zły JSON postaci" });
+          assertPasSnowAvatarIds(jsonText);
+        } catch (err) {
+          json(res, 400, {
+            error: err instanceof Error ? err.message : "zły JSON postaci",
+          });
           return;
         }
         const saved = savePasSnowCharactersJson(jsonText);
@@ -663,6 +675,122 @@ const server = http.createServer((req, res) => {
       }
 
       // Pas Snów — sesja / sceny / pionki (makieta)
+      if (pathname === "/api/pas-snow/map-assets" && req.method === "GET") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        json(res, 200, loadMapLibrary());
+        return;
+      }
+
+      if (
+        pathname.startsWith("/api/pas-snow/map-assets/file/") &&
+        req.method === "GET"
+      ) {
+        const file = pathname.slice("/api/pas-snow/map-assets/file/".length);
+        const id = file.endsWith(".png") ? file.slice(0, -4) : file;
+        const png = readCustomTilePng(decodeURIComponent(id));
+        if (!png) {
+          res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end("brak kafelka\n");
+          return;
+        }
+        res.writeHead(200, {
+          "Content-Type": "image/png",
+          "Cache-Control": "no-store",
+        });
+        res.end(png);
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/map-assets" && req.method === "POST") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
+        const b64 = typeof body.pngBase64 === "string" ? body.pngBase64 : "";
+        const name = typeof body.name === "string" ? body.name : "Własny";
+        const layer = body.layer === "terrain" ? "terrain" : "object";
+        try {
+          const png = Buffer.from(b64, "base64");
+          const saved = addCustomTile({ name, layer, png });
+          json(res, 200, saved.library);
+        } catch (err) {
+          json(res, 400, {
+            error: err instanceof Error ? err.message : "zły PNG",
+          });
+        }
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/map-assets/hide" && req.method === "POST") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJson(req);
+        } catch {
+          json(res, 400, { error: "zły JSON" });
+          return;
+        }
+        try {
+          json(res, 200, hideBuiltinTile(String(body.id ?? "")));
+        } catch (err) {
+          json(res, 400, {
+            error: err instanceof Error ? err.message : "nie ukryto",
+          });
+        }
+        return;
+      }
+
+      if (
+        pathname === "/api/pas-snow/map-assets/restore" &&
+        req.method === "POST"
+      ) {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        json(res, 200, restoreBuiltinTiles());
+        return;
+      }
+
+      if (
+        pathname.startsWith("/api/pas-snow/map-assets/") &&
+        req.method === "DELETE"
+      ) {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        const id = decodeURIComponent(
+          pathname.slice("/api/pas-snow/map-assets/".length),
+        );
+        try {
+          json(res, 200, deleteCustomTile(id));
+        } catch (err) {
+          json(res, 400, {
+            error: err instanceof Error ? err.message : "nie usunięto",
+          });
+        }
+        return;
+      }
+
       if (pathname === "/api/pas-snow/session" && req.method === "GET") {
         const user = userFromToken(bearerToken(req));
         if (!user) {

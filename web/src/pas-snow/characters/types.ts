@@ -68,6 +68,8 @@ export type Hero = {
   inventory?: string[]
   /** player | npc | monster — karta w zeszycie postaci. */
   role?: 'player' | 'npc' | 'monster'
+  /** Stałe ID z catalog.json — portret i pionek. Brak = domyślny wygląd. */
+  avatarId?: string
 }
 
 export type ComputedStats = {

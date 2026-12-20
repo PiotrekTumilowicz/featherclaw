@@ -1,0 +1,338 @@
+[
+  {
+    "id": "ps-101",
+    "file": "tiles/ps-101.png",
+    "name": "Śnieg",
+    "group": "Zima",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-102",
+    "file": "tiles/ps-102.png",
+    "name": "Lód",
+    "group": "Zima",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-103",
+    "file": "tiles/ps-103.png",
+    "name": "Świerk w śniegu",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-104",
+    "file": "tiles/ps-104.png",
+    "name": "Zaspa",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-105",
+    "file": "tiles/ps-105.png",
+    "name": "Sople",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-106",
+    "file": "tiles/ps-106.png",
+    "name": "Igloo",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-107",
+    "file": "tiles/ps-107.png",
+    "name": "Bałwan",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-108",
+    "file": "tiles/ps-108.png",
+    "name": "Chata zimowa",
+    "group": "Zima",
+    "layer": "object"
+  },
+  {
+    "id": "ps-109",
+    "file": "tiles/ps-109.png",
+    "name": "Piasek",
+    "group": "Pustynia",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-110",
+    "file": "tiles/ps-110.png",
+    "name": "Wydmy",
+    "group": "Pustynia",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-111",
+    "file": "tiles/ps-111.png",
+    "name": "Kaktus",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-112",
+    "file": "tiles/ps-112.png",
+    "name": "Palma",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-113",
+    "file": "tiles/ps-113.png",
+    "name": "Oaza",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-114",
+    "file": "tiles/ps-114.png",
+    "name": "Piramida",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-115",
+    "file": "tiles/ps-115.png",
+    "name": "Kości",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-116",
+    "file": "tiles/ps-116.png",
+    "name": "Namiot kupca",
+    "group": "Pustynia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-117",
+    "file": "tiles/ps-117.png",
+    "name": "Bruk",
+    "group": "Miasto",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-118",
+    "file": "tiles/ps-118.png",
+    "name": "Cegła",
+    "group": "Miasto",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-119",
+    "file": "tiles/ps-119.png",
+    "name": "Kamienica",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-120",
+    "file": "tiles/ps-120.png",
+    "name": "Wieża",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-121",
+    "file": "tiles/ps-121.png",
+    "name": "Karczma",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-122",
+    "file": "tiles/ps-122.png",
+    "name": "Stragan",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-123",
+    "file": "tiles/ps-123.png",
+    "name": "Brama",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-124",
+    "file": "tiles/ps-124.png",
+    "name": "Fontanna",
+    "group": "Miasto",
+    "layer": "object"
+  },
+  {
+    "id": "ps-125",
+    "file": "tiles/ps-125.png",
+    "name": "Skała",
+    "group": "Jaskinia",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-126",
+    "file": "tiles/ps-126.png",
+    "name": "Lawa",
+    "group": "Jaskinia",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-127",
+    "file": "tiles/ps-127.png",
+    "name": "Wejście do groty",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-128",
+    "file": "tiles/ps-128.png",
+    "name": "Stalagmity",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-129",
+    "file": "tiles/ps-129.png",
+    "name": "Kryształy",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-130",
+    "file": "tiles/ps-130.png",
+    "name": "Wagonik",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-131",
+    "file": "tiles/ps-131.png",
+    "name": "Ruda złota",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-132",
+    "file": "tiles/ps-132.png",
+    "name": "Most linowy",
+    "group": "Jaskinia",
+    "layer": "object"
+  },
+  {
+    "id": "ps-133",
+    "file": "tiles/ps-133.png",
+    "name": "Mech",
+    "group": "Las",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-134",
+    "file": "tiles/ps-134.png",
+    "name": "Błoto",
+    "group": "Las",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-135",
+    "file": "tiles/ps-135.png",
+    "name": "Dąb",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-136",
+    "file": "tiles/ps-136.png",
+    "name": "Brzoza",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-137",
+    "file": "tiles/ps-137.png",
+    "name": "Sosna",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-138",
+    "file": "tiles/ps-138.png",
+    "name": "Pień",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-139",
+    "file": "tiles/ps-139.png",
+    "name": "Paproć",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-140",
+    "file": "tiles/ps-140.png",
+    "name": "Muchomory",
+    "group": "Las",
+    "layer": "object"
+  },
+  {
+    "id": "ps-141",
+    "file": "tiles/ps-141.png",
+    "name": "Deski",
+    "group": "Wnętrza",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-142",
+    "file": "tiles/ps-142.png",
+    "name": "Posadzka",
+    "group": "Wnętrza",
+    "layer": "terrain"
+  },
+  {
+    "id": "ps-143",
+    "file": "tiles/ps-143.png",
+    "name": "Łóżko",
+    "group": "Wnętrza",
+    "layer": "object"
+  },
+  {
+    "id": "ps-144",
+    "file": "tiles/ps-144.png",
+    "name": "Stół",
+    "group": "Wnętrza",
+    "layer": "object"
+  },
+  {
+    "id": "ps-145",
+    "file": "tiles/ps-145.png",
+    "name": "Biblioteczka",
+    "group": "Wnętrza",
+    "layer": "object"
+  },
+  {
+    "id": "ps-146",
+    "file": "tiles/ps-146.png",
+    "name": "Kominek",
+    "group": "Wnętrza",
+    "layer": "object"
+  },
+  {
+    "id": "ps-147",
+    "file": "tiles/ps-147.png",
+    "name": "Drzwi",
+    "group": "Wnętrza",
+    "layer": "object"
+  },
+  {
+    "id": "ps-148",
+    "file": "tiles/ps-148.png",
+    "name": "Tron",
+    "group": "Wnętrza",
+    "layer": "object"
+  }
+]

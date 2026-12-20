@@ -6,6 +6,8 @@
  * a pędzel może odbić / obrócić kafelek bez osobnych assetów.
  */
 
+import v4Manifest from './tiles.json'
+
 export type TerrainId = string
 
 export type TileDef = {
@@ -55,6 +57,70 @@ export const DEFAULT_MAP_MOOD: MapMood = 'day'
 
 /** Płaskie top-down 16×16 — organiczne (nie paski H/V); joins = ramka jak dywan. */
 const T = (file: string) => `/tiles/${file}.png?v=td4`
+
+type V4Tile = {
+  id: string
+  file: string
+  name: string
+  group: string
+  layer: 'terrain' | 'object'
+}
+
+const V4_BLOCK = new Set([
+  'ps-102',
+  'ps-103',
+  'ps-106',
+  'ps-108',
+  'ps-111',
+  'ps-112',
+  'ps-114',
+  'ps-119',
+  'ps-120',
+  'ps-121',
+  'ps-123',
+  'ps-126',
+  'ps-127',
+  'ps-128',
+  'ps-130',
+  'ps-134',
+  'ps-135',
+  'ps-136',
+  'ps-137',
+  'ps-143',
+  'ps-144',
+  'ps-145',
+  'ps-146',
+  'ps-148',
+])
+
+function v4Categories(): TileCategory[] {
+  const manifest = v4Manifest as V4Tile[]
+  const groups = new Map<string, TileDef[]>()
+  for (const entry of manifest) {
+    const tile: TileDef = {
+      id: entry.id,
+      label: entry.name,
+      src: '/pas-snow-tiles/' + entry.id + '.png',
+      color: '#3f4a3c',
+      blocksMove: V4_BLOCK.has(entry.id),
+    }
+    const list = groups.get(entry.group) ?? []
+    list.push(tile)
+    groups.set(entry.group, list)
+  }
+  return [...groups.entries()].map(([label, tiles]) => ({
+    id: 'v4-' + label,
+    label,
+    tiles,
+  }))
+}
+
+const V4_TILE_CATEGORIES = v4Categories()
+
+export function tileLayerOf(id: string): 'terrain' | 'object' {
+  const entry = (v4Manifest as V4Tile[]).find((t) => t.id === id)
+  return entry?.layer ?? 'terrain'
+}
 
 export const TILE_CATEGORIES: TileCategory[] = [
   {
@@ -135,6 +201,7 @@ export const TILE_CATEGORIES: TileCategory[] = [
       { id: 'anchor', label: 'Kotwica', src: T('anchor'), color: '#646a72', blocksMove: true, vary: 'flip' },
     ],
   },
+  ...V4_TILE_CATEGORIES,
 ]
 
 const TILE_BY_ID: Record<string, TileDef> = {}
@@ -195,6 +262,14 @@ export function terrainEquals(a: TerrainValue, b: TerrainValue): boolean {
 
 export function getTile(id: string | undefined | null, custom: TileDef[] = []): TileDef {
   return TILE_BY_ID[id || ''] ?? custom.find((t) => t.id === id) ?? TILE_BY_ID.ground
+}
+
+export function findTile(
+  id: string | undefined | null,
+  custom: TileDef[] = [],
+): TileDef | null {
+  if (!id) return null
+  return TILE_BY_ID[id] ?? custom.find((t) => t.id === id) ?? null
 }
 
 export function isTerrainTool(toolId: string, custom: TileDef[] = []): boolean {

@@ -5,6 +5,7 @@
 import { authHeaders } from '../site/authSession'
 import {
   loadCharactersState,
+  mergeCharactersWithDefaults,
   saveCharactersState,
   type CharactersState,
 } from './characters'
@@ -34,13 +35,14 @@ export async function pullCharactersFromServer(opts?: {
     if (!data.charactersJson) return null
     const parsed = JSON.parse(data.charactersJson) as CharactersState
     if (!parsed?.heroes || !parsed.templates) return null
+    const merged = mergeCharactersWithDefaults(parsed)
     const prevFp = charactersFingerprint(loadCharactersState())
-    const nextFp = charactersFingerprint(parsed)
-    saveCharactersState(parsed)
+    const nextFp = charactersFingerprint(merged)
+    saveCharactersState(merged)
     if (!(opts?.quietIfUnchanged && prevFp === nextFp)) {
-      notifyCharactersUpdated(parsed)
+      notifyCharactersUpdated(merged)
     }
-    return parsed
+    return merged
   } catch {
     return null
   }

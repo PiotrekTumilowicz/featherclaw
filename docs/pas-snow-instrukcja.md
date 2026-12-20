@@ -14,7 +14,7 @@ Lekki stół RPG w przeglądarce:
 
 - Mistrz gry (MG) przygotowuje sceny, mapę, obsadę, mgłę i zleca rzuty.
 - Gracze widzą **scenę na żywo**, ruszają własnym pionkiem (dopóki MG nie zablokuje), rzucają gdy mają turę, czytają kartę postaci, dziennik i wspólne notatki.
-- Plansza to siatka **12×8** kafelków 16×16 (widok z góry). Pola na ekranie są kwadratowe.
+- Plansza to siatka **12×8** (widok z góry). Starsze kafelki są 16×16, zestaw v4 i własne PNG mają dokładnie 32×32. Pola na ekranie są kwadratowe.
 - Stan sesji i kart postaci jest na serwerze (SQLite), nie w localStorage makiety.
 
 Kod UI: `web/src/pas-snow/`. API: `src/server.ts`, `src/pasSnowSession.ts`.
@@ -52,7 +52,7 @@ Te punkty to kontrakt gry. Zmiana wymaga aktualizacji tego dokumentu.
 | Notatki stołu | Każdy zalogowany może dodać / edytować / usunąć. |
 | Dziennik | Wpisy publiczne widzą wszyscy. Wpisy **Tylko dla prowadzącego** widzi MG. |
 | Kości | System wybiera wyłącznie MG. Gracz widzi etykietę i przycisk. |
-| Portret | Wgrany lokalnie na koncie/przeglądarce; nie jedzie z sesją do innych. |
+| Portret | Priorytet: przypisanie MG (`avatarId`) → lokalny portret konta → domyślna grafika G/I → litera. Lokalny portret nadal zostaje w tej przeglądarce i nie jedzie z sesją. |
 
 ---
 
@@ -64,12 +64,13 @@ Zakładki (telefon: talia; desktop: układ stołu): **Plansza · Postać · Nota
 
 - Widać scenę na żywo: miejscowość, tytuł, opis (akapity rozdzielone **pustą linią**).
 - Pola w mgle są czarne. Ukryty przez MG pionek jest niewidoczny.
-- **Ruch:** kliknij swój pionek, potem wolne pole. Woda, ściana i inne przeszkody blokują. Jeśli MG zablokował ruch, pojawia się komunikat.
+- **Ruch:** kliknij swój pionek, potem wolne pole. Woda, ściana, obiekty blokujące i inne przeszkody zatrzymują. Jeśli MG zablokował ruch, pojawia się komunikat.
+- Pod mapą: **Zatrzymaj animacje** / **Wznów animacje**. To ustawienie tylko w tej przeglądarce.
 - Nie ruszasz cudzych pionków ani nie malujesz mapy.
 
 ### Postać
 
-- Portret (wgraj / zmień), imię, HP, rasa, klasy, atrybuty, umiejętności, ekwipunek.
+- Portret: najpierw wygląd przypisany przez MG, potem lokalne wgranie, potem domyślna grafika Gustawa albo Imogen. Przycisk wgraj / zmień zostaje. Imię, HP, rasa, klasy, atrybuty, umiejętności, ekwipunek. Karta gracza jest tylko do odczytu poza lokalnym portretem.
 - Ekwipunek i HP edytuje MG. Gracz czyta.
 - Gdy nick nie jest związany z kartą, widać listę „Grasz jako” bez pełnej karty.
 
@@ -139,6 +140,7 @@ Zapis sesji MG: automatycznie ok. 1,2 s po zmianie. Gracze dociągają sesję co
 
 1. **Sceny** → wybierz **Scena do edycji**. Scena live jest oznaczona „(na żywo)”. Sam wybór **nie** zmienia tego, co widzą gracze.
 2. **Dodaj scenę** — nowa scena z graczami w obsadzie, mgła na start odsłonięta, pusta mapa (ziemia).
+2a. **Szablon v4** dodaje nową scenę (Zimowa osada, Szlak karawany, Rynek, Grota lawy, Leśna polana, Sala tronowa) i nie nadpisuje istniejących map.
 3. Uzupełnij miejscowość, nazwę, opis, nazwę testu.
 4. **Opis:** pusta linia = nowy akapit. Pojedynczy enter zostaje w tym samym akapicie.
 5. **Obsada sceny**
@@ -172,7 +174,11 @@ Kategorie kafelków:
 - **Budowle:** most, drzwi, schody, dach, dom, zamek, studnia.
 - **Natura:** krzak, drzewo (blokuje), kwiat.
 - **Rekwizyty:** skrzynia, beczka, skrzynka, półka, pochodnia, znak, nagrobek, kotwica.
-- **Własne:** wgraj PNG/WebP/GIF; kafelek skalowany do 16×16 i zapisany w sesji.
+- **Zima, Pustynia, Miasto, Jaskinia, Las, Wnętrza:** zestaw v4. W każdej kategorii pierwsze dwa kafelki to teren, sześć kolejnych to obiekty na warstwie nad terenem. Identyfikatory są stałe (`ps-101` … `ps-148`), nie numery pędzli z makiety.
+- **Własne:** MG wgrywa wyłącznie statyczny PNG **dokładnie 32×32**, do 256 KiB. Aplikacja nie skaluje, nie kadruje i nie rozciąga. Warstwa: obiekt albo teren. Plik trafia na serwer pod ID nadanym przez serwer.
+- **Usuń z biblioteki:** ukrywa wbudowany kafelek v4 (zostaje na mapach) albo kasuje własny, jeśli nie jest używany w scenach. **Przywróć zestaw** pokazuje ukryte kafelki v4.
+- **Cofnij** w edytorze cofa ostatnią zmianę terenu albo obiektów w szkicu. Publikacja nadal idzie przez **Pokaż graczom**.
+- Istniejące mapy i stare klucze terenu zostają. Brak pola `objects` w starej sesji oznacza pustą warstwę obiektów.
 
 Kafelki z ramką (m.in. deski, pokład, dywan, ściana, jaskinia) łączą krawędzie z sąsiadami. Część podłoży losowo odbija/obraca kafelek, żeby nie było kratki.
 
@@ -209,9 +215,11 @@ Wybór sceny i postaci, zmiana nazwy, podpisu, rodzaju, ekwipunku (jeden przedmi
 
 ### Bohaterowie
 
-Karty z kompozycją: rasa (szablon) + klasy (modyfikatory) + zawsze wpływ „Nowoprzybyły” w modelu statystyk. Pola: imię, **konto (nick)**, podpis na mapie, rola, rasa, klasy, HP, umiejętności, ekwipunek. **Zapisz na serwer** — gracze zobaczą kartę po odświeżeniu.
+Karty z kompozycją: rasa (szablon) + klasy (modyfikatory) + zawsze wpływ „Nowoprzybyły” w modelu statystyk. Pola: imię, **konto (nick)**, podpis na mapie, rola, rasa, klasy, HP, umiejętności, ekwipunek, **Portret i pionek** (galeria 32 wyglądów). Wybór wyglądu nie zmienia statystyk ani roli. **Przywróć domyślny** cofa przypisanie. **Zapisz na serwer** — gracze zobaczą kartę po odświeżeniu. Nieznane ID wyglądu serwer odrzuca.
 
-NPC z kart Bohaterów i markery z docka Postać to dwa źródła obsady. Na mapie liczy się klucz pionka (`G`, `I`, `marker-…`, kopia `X~N`).
+Katalog v4 dokłada karty NPC i potworów. Nie stawia ich automatycznie na bieżącej scenie. NPC z kart Bohaterów i markery z docka Postać to dwa źródła obsady. Na mapie liczy się klucz pionka (`G`, `I`, `marker-…`, kopia `X~N`). Pionek bez karty można powiązać przyciskiem **Powiąż kartę NPC**. Kopie `X~N` biorą wygląd karty źródłowej.
+
+Na mapie pionek pokazuje grafikę dopiero po sprawdzeniu obsady, widoczności i mgły. Brak grafiki = litera.
 
 ---
 
@@ -262,7 +270,8 @@ Przygotowanie kolejnej sceny w edytorze nie psuje sceny live, dopóki nie klikni
 ## 13. Znane ograniczenia (stan na 2026-12-20)
 
 - Auto-zapis MG całej sesji może, w krótkim oknie, nadpisać świeży ruch albo rzut gracza, jeśli MG w tym czasie zmieni sesję, zanim jego poll scali stan z serwera.
-- Portrety nie są wspólne między graczami.
+- Lokalny portret konta nadal nie jest wspólny między graczami. Przypisanie MG z galerii jest wspólne, bo jedzie z kartą.
+- Pauza animacji mapy jest lokalna: nie zatrzymuje odpytywania serwera, tur, zegara ani kości.
 - Plansza ma stały rozmiar 12×8.
 - Starsze dokumenty z 9 grudnia nie opisują kont, serwera, kafelków, obsady ani notatek stołu.
 
@@ -282,3 +291,4 @@ Przy zmianie UI albo zasad:
 | Data | Zmiana |
 |---|---|
 | 2026-12-20 | Pierwsza instrukcja live: konta, stół MG, sceny, edytor mapy z kafelkami, obsada i duplikaty, ruch gracza, rzut serwerowy, notatki, zeszyt. |
+| 2026-12-20 | v4: galeria 32 wyglądów, warstwa obiektów, 48 kafelków, szablony scen, biblioteka PNG 32×32, pauza animacji. Stare sesje bez `objects` i karty bez `avatarId` czytają się bez migracji tabel. |

@@ -129,12 +129,30 @@ import {
   tileFaceStyle,
   cellVariation,
   getTile,
-  rasterizeTileUpload,
+  findTile,
   type TerrainId,
   type TerrainValue,
   type TileDef,
   type MapMood,
 } from './mapTiles'
+import { tileLayerOf } from './mapTiles'
+import { SCENE_TEMPLATES } from './sceneTemplates'
+import { useMapMotion } from './useMapMotion'
+import {
+  resolveHeroPortraitSrc,
+  resolveHeroTokenSrc,
+} from './AvatarPicker'
+import {
+  customTileSrc,
+  deleteMapTile,
+  fetchMapLibrary,
+  hideMapTile,
+  restoreMapTiles,
+  uploadMapTile,
+  type MapLibraryState,
+} from './mapAssetsApi'
+import { checkTile } from './validateTile'
+import './avatars.css'
 import './pasSnow.css'
 
 type Terrain = TerrainValue
@@ -147,6 +165,8 @@ function layerForTool(toolId: string, custom: TileDef[] = []): MapLayer {
   if (isTerrainTool(toolId, custom)) return 'terrain'
   return 'tokens'
 }
+
+const GLOW_OBJECTS = new Set(['ps-129', 'crystal', 'ps-146', 'torch'])
 
 const FONT_SCALE_KEY = 'pas-snow-font-scale'
 const FONT_SCALES = [0.9, 1, 1.1, 1.25, 1.4] as const
@@ -189,6 +209,8 @@ type Scene = {
   cast: string[]
   /** Klimat kolorów planszy (filtr), domyślnie zima. */
   mapMood?: MapMood
+  /** Warstwa obiektów v4: pole → ID kafelka. Brak w starych sesjach = pusto. */
+  objects?: Record<string, string>
 }
 
 const BOARD_W = 12
@@ -329,6 +351,10 @@ function firstFreeCell(
     if (terrainBlocksMove(terrainIdOf(cellTerrain(scene, x, y)), customTiles)) {
       continue
     }
+    const overlay = scene.objects?.[key]
+    if (overlay && terrainBlocksMove(overlay, customTiles)) {
+      continue
+    }
     return key
   }
   return null
@@ -424,6 +450,7 @@ function defaultScenes(): Scene[] {
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
       cast: ['G', 'I'],
+      objects: {},
     },
     {
       info: {
@@ -444,6 +471,7 @@ function defaultScenes(): Scene[] {
       fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
       cast: ['G', 'I'],
+      objects: {},
     },
   ]
 }
@@ -540,6 +568,17 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   const [mapLayer, setMapLayer] = useState<MapLayer>('tokens')
   const [mapHint, setMapHint] = useState('')
   const [customTiles, setCustomTiles] = useState<TileDef[]>([])
+  const [mapLibrary, setMapLibrary] = useState<MapLibraryState>({
+    hidden: [],
+    custom: [],
+  })
+  const [uploadLayer, setUploadLayer] = useState<'terrain' | 'object'>('object')
+  const mapMotion = useMapMotion()
+  const mapLibraryRef = useRef(mapLibrary)
+  mapLibraryRef.current = mapLibrary
+  const [mapUndo, setMapUndo] = useState<
+    Array<{ scene: number; terrain: Map<string, Terrain>; objects: Record<string, string> }>
+  >([])
   const tileJoin = true
   const [mapEditMode, setMapEditMode] = useState<
     'paint' | 'erase' | 'select' | 'fill' | 'eyedrop'
@@ -645,23 +684,104 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
 
   function eraseSelectedCells() {
     if (!cellSelection.size) return
+    rememberMapEdit()
+    updateScene(activeSceneIndex, (s) => {
+      const objects = { ...(s.objects ?? {}) }
+      for (const key of cellSelection) delete objects[key]
+      return { ...s, objects }
+    })
     applyTerrainKeys([...cellSelection], (map, key) => map.delete(key), true)
     setCellSelection(new Set())
   }
 
+  function libraryCustomTiles(lib: MapLibraryState): TileDef[] {
+    return lib.custom.map((asset) => ({
+      id: asset.id,
+      label: asset.name,
+      src: customTileSrc(asset.id),
+      color: '#3f4a3c',
+    }))
+  }
+
+  useEffect(() => {
+    if (!account) return
+    const pull = () => {
+      void fetchMapLibrary()
+        .then((lib) => {
+          setMapLibrary(lib)
+          setCustomTiles((prev) => {
+            const libraryIds = new Set(lib.custom.map((c) => c.id))
+            const previousLibrary = new Set(
+              mapLibraryRef.current.custom.map((c) => c.id),
+            )
+            const legacy = prev.filter(
+              (t) => !libraryIds.has(t.id) && !previousLibrary.has(t.id),
+            )
+            return [...legacy, ...libraryCustomTiles(lib)]
+          })
+        })
+        .catch(() => {
+          /* biblioteka opcjonalna przy starcie */
+        })
+    }
+    pull()
+    const id = window.setInterval(pull, 8000)
+    return () => window.clearInterval(id)
+  }, [account])
+
+  function rememberMapEdit() {
+    setMapUndo((prev) => [
+      ...prev.slice(-19),
+      {
+        scene: activeSceneIndex,
+        terrain: new Map(scene.terrain),
+        objects: { ...(scene.objects ?? {}) },
+      },
+    ])
+  }
+
+  function undoMapEdit() {
+    const last = mapUndo[mapUndo.length - 1]
+    if (!last) return
+    setMapUndo((prev) => prev.slice(0, -1))
+    updateScene(last.scene, (s) => ({
+      ...s,
+      terrain: new Map(last.terrain),
+      objects: { ...last.objects },
+    }))
+  }
+
   async function onCustomTileFile(file: File | null) {
     if (!file) return
-    if (!file.type.startsWith('image/')) return
     try {
-      const { src, color } = await rasterizeTileUpload(file)
-      const id = `custom-${Date.now().toString(36)}`
-      const label = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Własny'
-      const tile: TileDef = { id, label, src, color }
-      setCustomTiles((prev) => [...prev, tile])
+      const buf = await file.arrayBuffer()
+      checkTile(buf)
+      const img = await createImageBitmap(file)
+      if (img.width !== 32 || img.height !== 32) {
+        img.close()
+        throw new Error('Wymagane dokładnie 32 × 32 px.')
+      }
+      img.close()
+      const bytes = new Uint8Array(buf)
+      let bin = ''
+      for (const b of bytes) bin += String.fromCharCode(b)
+      const lib = await uploadMapTile({
+        name: file.name.replace(/\.[^.]+$/, '').slice(0, 30) || 'Własny',
+        layer: uploadLayer,
+        pngBase64: btoa(bin),
+      })
+      setMapLibrary(lib)
+      setCustomTiles((prev) => {
+        const libraryIds = new Set(lib.custom.map((c) => c.id))
+        const legacy = prev.filter((t) => !libraryIds.has(t.id))
+        return [...legacy, ...libraryCustomTiles(lib)]
+      })
       setTileCategory('custom')
-      pickMapTool(id)
-    } catch {
-      /* ignore */
+      const last = lib.custom[lib.custom.length - 1]
+      if (last) pickMapTool(last.id)
+      setMapHint('Dodano PNG 32 × 32.')
+    } catch (err) {
+      setMapHint(err instanceof Error ? err.message : 'Nie można odczytać PNG.')
     }
   }
   const [characterKey, setCharacterKey] = useState('G')
@@ -1270,7 +1390,10 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     const freshNpcKeys = Object.keys(next.names).filter(
       (k) =>
         (next.kinds[k] === 'npc' || next.kinds[k] === 'monster') &&
-        !(k in names),
+        !(k in names) &&
+        !sheetHeroes.some(
+          (h) => h.id.startsWith('hero-v4-') && heroTokenKey(h) === k,
+        ),
     )
     setScenes((prev) =>
       prev.map((s, i) => {
@@ -1372,12 +1495,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     } | null
 
     if (Array.isArray(data?.customTiles)) {
-      setCustomTiles(
-        data.customTiles.filter(
-          (t): t is TileDef =>
-            Boolean(t && typeof t.id === 'string' && typeof t.src === 'string'),
-        ),
+      const sessionTiles = data.customTiles.filter(
+        (t): t is TileDef =>
+          Boolean(t && typeof t.id === 'string' && typeof t.src === 'string'),
       )
+      const libraryTiles = libraryCustomTiles(mapLibraryRef.current)
+      const libraryIds = new Set(libraryTiles.map((t) => t.id))
+      setCustomTiles([
+        ...sessionTiles.filter((t) => !libraryIds.has(t.id)),
+        ...libraryTiles,
+      ])
     }
 
     if (!data?.scenes?.length) {
@@ -1472,6 +1599,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       const mapMood = MAP_MOODS.some((m) => m.id === mapped)
         ? (mapped as MapMood)
         : DEFAULT_MAP_MOOD
+      const objectsRaw = (item as { objects?: Record<string, string> }).objects
+      const objects: Record<string, string> = {}
+      if (objectsRaw && typeof objectsRaw === 'object') {
+        for (const [cell, id] of Object.entries(objectsRaw)) {
+          if (typeof id === 'string' && id) objects[cell] = id
+        }
+      }
       const cast = normalizeCast(castRaw, positions, playerKeys)
       // Obsada bez pozycji (stary bug: chip ON, brak pionka) → dobierz wolne pole.
       let nextPositions = prunePositionsToCast(positions, cast)
@@ -1485,6 +1619,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         hiddenTokens,
         cast,
         mapMood,
+        objects,
       }
       for (const key of cast) {
         if (key in nextPositions) continue
@@ -1612,6 +1747,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
         fogRevealed: [...item.fogRevealed],
         hiddenTokens: [...(item.hiddenTokens ?? [])],
         mapMood: item.mapMood ?? DEFAULT_MAP_MOOD,
+        objects: item.objects ?? {},
       })),
       editingScene,
       liveScene,
@@ -1623,7 +1759,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       markerId,
       moveBlocked,
       movePermit,
-      customTiles,
+      customTiles: customTiles.filter(
+        (t) => !mapLibrary.custom.some((c) => c.id === t.id),
+      ),
       roll: { order, request, recipe, result },
     }
   }
@@ -2024,12 +2162,38 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       terrain: new Map(),
       river: false,
       revealed: false,
-      fogRevealed: fullFogRevealed(),
+        fogRevealed: fullFogRevealed(),
       hiddenTokens: new Set(),
       cast: [...players],
+      objects: {},
     }
     setScenes((prev) => [...prev, next])
     setEditingScene(scenes.length)
+  }
+
+  function addSceneFromTemplate(templateId: string) {
+    const tpl = SCENE_TEMPLATES.find((item) => item.id === templateId)
+    if (!tpl) return
+    const next: Scene = {
+      info: {
+        town: scene.info.town,
+        sceneTitle: tpl.title,
+        description: tpl.description,
+        rollTitle: 'Test',
+      },
+      positions: {},
+      terrain: new Map(Object.entries(tpl.terrain)),
+      river: false,
+      revealed: false,
+      fogRevealed: fullFogRevealed(),
+      hiddenTokens: new Set(),
+      cast: [...players],
+      mapMood: tpl.mapMood,
+      objects: { ...tpl.objects },
+    }
+    setScenes((prev) => [...prev, next])
+    setEditingScene(scenes.length)
+    setMapHint('Dodano szablon „' + tpl.title + '”. Istniejące mapy zostały.')
   }
 
   function toggleSceneCast(tokenKey: string) {
@@ -2299,7 +2463,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
   function placePiece(piece: string, key: string, terrain: Terrain, marker?: string) {
     if (
       (marker && marker !== piece) ||
-      terrainBlocksMove(terrainIdOf(terrain), customTiles)
+      terrainBlocksMove(terrainIdOf(terrain), customTiles) ||
+      (scene.objects?.[key] &&
+        terrainBlocksMove(scene.objects[key]!, customTiles))
     ) {
       setMapHint('Wybierz wolne pole (nie woda / ściana / przeszkoda).')
       return false
@@ -2444,11 +2610,37 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       }
       if (mapEditMode === 'erase') {
         const keys = cellsInBrush(parsed.x, parsed.y, brushSize)
+        updateScene(activeSceneIndex, (s) => {
+          const objects = { ...(s.objects ?? {}) }
+          let cleared = false
+          for (const k of keys) {
+            if (objects[k]) {
+              delete objects[k]
+              cleared = true
+            }
+          }
+          return cleared ? { ...s, objects } : s
+        })
         applyTerrainKeys(keys, (map, k) => map.delete(k), true)
         return
       }
       if (mapEditMode === 'fill') {
         if (!isTerrainTool(action, customTiles)) return
+        const customLayer = mapLibrary.custom.find((a) => a.id === action)?.layer
+        const fillObject =
+          tileLayerOf(action) === 'object' || customLayer === 'object'
+        if (fillObject) {
+          const match = scene.objects?.[key] ?? ''
+          const keys = allCellKeys().filter(
+            (k) => (scene.objects?.[k] ?? '') === match,
+          )
+          updateScene(activeSceneIndex, (s) => {
+            const objects = { ...(s.objects ?? {}) }
+            for (const k of keys) objects[k] = action
+            return { ...s, objects }
+          })
+          return
+        }
         const keys = floodFillKeys(key, terrainIdOf(terrain))
         applyTerrainKeys(keys, (map, k) => {
           const p = parseCellKey(k)
@@ -2458,6 +2650,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       }
       // paint
       if (!isTerrainTool(action, customTiles)) return
+      const customLayer = mapLibrary.custom.find((a) => a.id === action)?.layer
+      const paintObject =
+        tileLayerOf(action) === 'object' || customLayer === 'object'
+      if (paintObject) {
+        const keys = cellsInBrush(parsed.x, parsed.y, brushSize)
+        updateScene(activeSceneIndex, (s) => {
+          const objects = { ...(s.objects ?? {}) }
+          for (const k of keys) objects[k] = action
+          return { ...s, objects }
+        })
+        return
+      }
       if (marker && terrainBlocksMove(action, customTiles) && brushSize === 1) {
         return
       }
@@ -2611,6 +2815,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
       const fogClass =
         (playerHidden ? ' fog-hidden' : '') +
         (showFogOverlay ? ' fog-gm' : '')
+      const tokenRoot = marker?.includes('~')
+        ? marker.slice(0, marker.indexOf('~'))
+        : marker
+      const tokenHero = tokenRoot
+        ? sheetHeroes.find((h) => heroTokenKey(h) === tokenRoot)
+        : undefined
+      const tokenSrc = showMarker
+        ? resolveHeroTokenSrc({
+            avatarId: tokenHero?.avatarId,
+            tokenKey: tokenRoot,
+          })
+        : undefined
       const inner = showMarker ? (
         <span
           className={
@@ -2631,12 +2847,35 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                 : undefined,
           }}
         >
-          {labels[marker!]}
+          {tokenSrc ? (
+            <img className="ps-token-art" src={tokenSrc} alt="" />
+          ) : (
+            labels[marker!]
+          )}
         </span>
       ) : (
-        // Teren = sprite 16×16; bez ASCII na polu (design book player).
+        // Teren = sprite; bez ASCII na polu (design book player).
         null
       )
+      const overlayId = !playerHidden ? scene.objects?.[key] : undefined
+      const overlayTile = overlayId ? findTile(overlayId, customTiles) : null
+      const overlayFace =
+        overlayTile && overlayId ? (
+          <span
+            className={
+              'tile-object' +
+              (GLOW_OBJECTS.has(overlayId) ? ' is-glow' : '') +
+              (overlayId === 'torch' || overlayId === 'ps-146'
+                ? ' is-fire'
+                : '')
+            }
+            data-object={overlayId}
+            aria-hidden
+            style={{
+              backgroundImage: `url(${overlayTile.src})`,
+            }}
+          />
+        ) : null
       const label =
         'Pole ' +
         (x + 1) +
@@ -2691,6 +2930,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           }
         : {}
       const tid = terrainIdOf(terrain)
+      const motionClass =
+        tid === 'water' || tid === 'deepwater' || tid === 'ps-102'
+          ? ' is-water'
+          : tid === 'torch'
+            ? ' is-fire'
+            : ''
       const tileDef = playerHidden ? null : getTile(tid, customTiles)
       let faceTerrain = terrain
       if (
@@ -2734,12 +2979,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             key={key}
             type="button"
             className={
-              'tile tile-sprite ' + tid + fogClass + joinClass + selectedCell
+              'tile tile-sprite ' +
+              tid +
+              fogClass +
+              joinClass +
+              selectedCell +
+              motionClass
             }
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             data-action=""
             data-join={joinMask || undefined}
+            data-object={overlayId || undefined}
             aria-label={label}
             onClick={(e) => {
               if (
@@ -2752,10 +3003,18 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               }
               onGmPaint()
             }}
-            onPointerDown={(e) => {
+                  onPointerDown={(e) => {
               if (e.button !== 0) return
               if (gmPanel === 'map') {
                 if (mapLayer === 'terrain' || mapLayer === 'fog') {
+                  if (
+                    mapLayer === 'terrain' &&
+                    (mapEditMode === 'paint' ||
+                      mapEditMode === 'erase' ||
+                      mapEditMode === 'fill')
+                  ) {
+                    rememberMapEdit()
+                  }
                   if (
                     mapEditMode === 'paint' ||
                     mapEditMode === 'erase' ||
@@ -2777,6 +3036,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             {...gmTokenHandlers}
           >
             {face}
+            {overlayFace}
             {fogVeil}
             {inner}
           </button>
@@ -2789,6 +3049,7 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               tid +
               fogClass +
               joinClass +
+              motionClass +
               (marker === playerKey ? ' is-mine' : '') +
               (selected === playerKey && marker === playerKey
                 ? ' is-selected'
@@ -2797,10 +3058,12 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             data-join={joinMask || undefined}
+            data-object={overlayId || undefined}
             aria-label={label}
             onClick={() => onPlayerCellClick(key, marker, terrain)}
           >
             {face}
+            {overlayFace}
             {inner}
           </button>
         ) : (
@@ -2810,13 +3073,16 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               'tile tile-sprite ' +
               (playerHidden ? 'fog-hidden' : tid) +
               fogClass +
-              (playerHidden ? '' : joinClass)
+              (playerHidden ? '' : joinClass) +
+              (playerHidden ? '' : motionClass)
             }
             data-cell={key}
             data-fog={fogClear ? 'clear' : 'fog'}
             data-join={playerHidden ? undefined : joinMask || undefined}
+            data-object={playerHidden ? undefined : overlayId || undefined}
           >
             {face}
+            {overlayFace}
             {inner}
           </div>
         ),
@@ -3251,7 +3517,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       role="tablist"
                       aria-label="Kategorie terenu"
                     >
-                      {TILE_CATEGORIES.map((cat) => (
+                      {TILE_CATEGORIES.map((cat) => {
+                        const visible = cat.tiles.filter(
+                          (t) => !mapLibrary.hidden.includes(t.id),
+                        )
+                        if (!visible.length && cat.id.startsWith('v4-')) {
+                          return null
+                        }
+                        return (
                         <button
                           key={cat.id}
                           type="button"
@@ -3263,13 +3536,14 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                           }
                           onClick={() => {
                             setTileCategory(cat.id)
-                            const first = cat.tiles[0]
+                            const first = visible[0]
                             if (first) pickMapTool(first.id)
                           }}
                         >
                           {cat.label}
                         </button>
-                      ))}
+                        )
+                      })}
                       <button
                         type="button"
                         role="tab"
@@ -3308,18 +3582,34 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                               <span>{asset.label}</span>
                             </button>
                           ))}
+                          <label className="ps-map-field">
+                            Warstwa
+                            <select
+                              value={uploadLayer}
+                              onChange={(e) =>
+                                setUploadLayer(
+                                  e.target.value === 'terrain'
+                                    ? 'terrain'
+                                    : 'object',
+                                )
+                              }
+                            >
+                              <option value="object">Obiekt</option>
+                              <option value="terrain">Teren</option>
+                            </select>
+                          </label>
                           <button
                             type="button"
                             className="ps-asset-btn ps-asset-upload"
                             onClick={() => customTileInputRef.current?.click()}
                           >
                             <span aria-hidden>+</span>
-                            <span>Wgraj PNG</span>
+                            <span>Wgraj PNG 32×32</span>
                           </button>
                           <input
                             ref={customTileInputRef}
                             type="file"
-                            accept="image/png,image/webp,image/gif"
+                            accept="image/png"
                             hidden
                             onChange={(e) => {
                               const f = e.target.files?.[0] ?? null
@@ -3334,7 +3624,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                             ?.tiles ??
                           TILE_CATEGORIES[0]?.tiles ??
                           []
-                        ).map((asset) => (
+                        )
+                          .filter((asset) => !mapLibrary.hidden.includes(asset.id))
+                          .map((asset) => (
                           <button
                             key={asset.id}
                             type="button"
@@ -3358,6 +3650,98 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                         ))
                       )}
                     </div>
+                    {tool.startsWith('ps-') ||
+                    mapLibrary.custom.some((a) => a.id === tool) ? (
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        onClick={() => {
+                          const custom = mapLibrary.custom.find(
+                            (a) => a.id === tool,
+                          )
+                          const label = custom
+                            ? custom.name
+                            : findTile(tool, customTiles)?.label || tool
+                          if (
+                            !window.confirm(
+                              (custom
+                                ? 'Usunąć z biblioteki: '
+                                : 'Ukryć w bibliotece (zostanie na mapach): ') +
+                                label +
+                                '?',
+                            )
+                          ) {
+                            return
+                          }
+                          const run = custom
+                            ? deleteMapTile(tool)
+                            : hideMapTile(tool)
+                          void run
+                            .then((lib) => {
+                              setMapLibrary(lib)
+                              setCustomTiles((prev) => {
+                                const libraryIds = new Set(
+                                  lib.custom.map((c) => c.id),
+                                )
+                                const previousLibrary = new Set(
+                                  mapLibrary.custom.map((c) => c.id),
+                                )
+                                const legacy = prev.filter(
+                                  (t) =>
+                                    !libraryIds.has(t.id) &&
+                                    !previousLibrary.has(t.id),
+                                )
+                                return [...legacy, ...libraryCustomTiles(lib)]
+                              })
+                              pickMapTool('ground')
+                              setMapHint(
+                                custom
+                                  ? 'Usunięto z biblioteki.'
+                                  : 'Ukryto w bibliotece.',
+                              )
+                            })
+                            .catch((err: unknown) => {
+                              setMapHint(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Nie udało się usunąć grafiki.',
+                              )
+                            })
+                        }}
+                      >
+                        Usuń z biblioteki
+                      </button>
+                    ) : null}
+                    {mapLibrary.hidden.length ? (
+                      <button
+                        type="button"
+                        className="ps-map-aux-btn"
+                        onClick={() => {
+                          void restoreMapTiles()
+                            .then((lib) => {
+                              setMapLibrary(lib)
+                              setMapHint('Przywrócono zestaw.')
+                            })
+                            .catch((err: unknown) => {
+                              setMapHint(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Nie przywrócono zestawu.',
+                              )
+                            })
+                        }}
+                      >
+                        Przywróć zestaw
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="ps-map-aux-btn"
+                      disabled={!mapUndo.length}
+                      onClick={undoMapEdit}
+                    >
+                      Cofnij
+                    </button>
                     <label className="ps-map-field">
                       Klimat
                       <select
@@ -3541,8 +3925,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
+                    <div
+                      className="board pixel-board"
+                      data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                      data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                    >
+                      {boardCells}
+                    </div>
                   </BoardViewport>
+                  <button
+                    type="button"
+                    className="ps-map-motion"
+                    aria-pressed={!mapMotion.playing}
+                    onClick={mapMotion.toggle}
+                  >
+                    {mapMotion.playing
+                      ? 'Zatrzymaj animacje'
+                      : 'Wznów animacje'}
+                  </button>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </div>
               </div>
@@ -3574,6 +3974,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       <button type="button" onClick={addScene}>
                         Dodaj scenę
                       </button>
+                      <label className="ps-map-field">
+                        Szablon v4
+                        <select
+                          defaultValue=""
+                          onChange={(e) => {
+                            const id = e.target.value
+                            e.target.value = ''
+                            if (id) addSceneFromTemplate(id)
+                          }}
+                        >
+                          <option value="">Dodaj z szablonu…</option>
+                          {SCENE_TEMPLATES.map((tpl) => (
+                            <option key={tpl.id} value={tpl.id}>
+                              {tpl.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       <button
                         type="button"
                         className="ps-scene-edit-map"
@@ -3833,7 +4251,13 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                       aria-label="Edytuj mapę tej sceny"
                     >
                       <div className="ps-board-host ps-board-host-preview">
-                        <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
+                        <div
+                          className="board pixel-board"
+                          data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                          data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                        >
+                          {boardCells}
+                        </div>
                       </div>
                       <span className="ps-scene-map-preview-label">
                         Kliknij podgląd → edytor mapy
@@ -3928,6 +4352,9 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               >
                 <CharacterPanel
                   selectTokenKey={heroesSelectToken}
+                  selectTokenName={
+                    heroesSelectToken ? names[heroesSelectToken] : null
+                  }
                   onInventoryChange={onHeroInventoryChange}
                 />
               </GmWorkspace>
@@ -4571,8 +4998,24 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                     scale={mapScale}
                     onScale={setMapScale}
                   >
-                    <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
+                    <div
+                      className="board pixel-board"
+                      data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                      data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                    >
+                      {boardCells}
+                    </div>
                   </BoardViewport>
+                  <button
+                    type="button"
+                    className="ps-map-motion"
+                    aria-pressed={!mapMotion.playing}
+                    onClick={mapMotion.toggle}
+                  >
+                    {mapMotion.playing
+                      ? 'Zatrzymaj animacje'
+                      : 'Wznów animacje'}
+                  </button>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </FloatingPanel>
                 </div>
@@ -4766,7 +5209,23 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                             className="ps-table-card-mark"
                             aria-hidden
                           >
-                            {labels[focus] || '?'}
+                            {(() => {
+                              const root = focus.includes('~')
+                                ? focus.slice(0, focus.indexOf('~'))
+                                : focus
+                              const hero = sheetHeroes.find(
+                                (h) => heroTokenKey(h) === root,
+                              )
+                              const src = resolveHeroPortraitSrc({
+                                avatarId: hero?.avatarId,
+                                tokenKey: root,
+                              })
+                              return src ? (
+                                <img className="ps-token-art" src={src} alt="" />
+                              ) : (
+                                labels[focus] || '?'
+                              )
+                            })()}
                           </span>
                           <div className="ps-table-card-who">
                             <strong className="ps-hero-name">
@@ -4959,8 +5418,22 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   scale={mapScale}
                   onScale={setMapScale}
                 >
-                  <div className="board pixel-board" data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}>{boardCells}</div>
+                  <div
+                    className="board pixel-board"
+                    data-ps-map-mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    data-ps-map-playing={mapMotion.playing ? 'true' : 'false'}
+                  >
+                    {boardCells}
+                  </div>
                 </BoardViewport>
+                <button
+                  type="button"
+                  className="ps-map-motion"
+                  aria-pressed={!mapMotion.playing}
+                  onClick={mapMotion.toggle}
+                >
+                  {mapMotion.playing ? 'Zatrzymaj animacje' : 'Wznów animacje'}
+                </button>
                 <p className="ps-scene-where" aria-live="polite">
                   <strong>
                     {scene.info.town} · {scene.info.sceneTitle}
@@ -4983,14 +5456,21 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
                   <div className="ps-avatar-frame ps-avatar-frame-compact">
                     <img
                       className="ps-avatar-img"
-                      src={resolveAvatarSrc(
-                        avatars,
-                        playerKey,
-                        playerHeroStats?.name ||
-                          names[playerKey] ||
-                          labels[playerKey] ||
-                          'G',
-                      )}
+                      src={
+                        resolveHeroPortraitSrc({
+                          avatarId: playerHeroStats?.avatarId,
+                          localSrc: avatars[playerKey],
+                          tokenKey: playerKey,
+                        }) ||
+                        resolveAvatarSrc(
+                          avatars,
+                          playerKey,
+                          playerHeroStats?.name ||
+                            names[playerKey] ||
+                            labels[playerKey] ||
+                            'G',
+                        )
+                      }
                       alt=""
                     />
                     <span className="ps-avatar-mark" aria-hidden>

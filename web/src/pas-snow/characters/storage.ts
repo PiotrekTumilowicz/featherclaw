@@ -35,17 +35,26 @@ export function defaultCharactersState(): CharactersState {
   }
 }
 
+/** Stare karty bez avatarId zostają; brakujące karty katalogu v4 dochodzą po id. */
+export function mergeCharactersWithDefaults(
+  parsed: Partial<CharactersState> | null | undefined,
+): CharactersState {
+  const base = defaultCharactersState()
+  if (!parsed) return base
+  return {
+    templates: mergeById(parsed.templates ?? [], base.templates),
+    classes: mergeById(parsed.classes ?? [], base.classes),
+    heroes: mergeById(parsed.heroes ?? [], base.heroes),
+  }
+}
+
 export function loadCharactersState(): CharactersState {
   try {
     const raw = localStorage.getItem(CHARACTERS_STORAGE_KEY)
     if (!raw) return defaultCharactersState()
-    const parsed = JSON.parse(raw) as Partial<CharactersState>
-    const base = defaultCharactersState()
-    return {
-      templates: mergeById(parsed.templates ?? [], base.templates),
-      classes: mergeById(parsed.classes ?? [], base.classes),
-      heroes: mergeById(parsed.heroes ?? [], base.heroes),
-    }
+    return mergeCharactersWithDefaults(
+      JSON.parse(raw) as Partial<CharactersState>,
+    )
   } catch {
     return defaultCharactersState()
   }

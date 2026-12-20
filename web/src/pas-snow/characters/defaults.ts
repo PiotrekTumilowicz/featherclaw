@@ -94,8 +94,8 @@ export const DEFAULT_CLASSES: ClassModifier[] = [
   },
 ]
 
-/** Bohaterowie sesji — Gustaw (Piter) i Imogen. */
-export const DEFAULT_HEROES: Hero[] = [
+/** Bohaterowie sesji — Gustaw (Piter) i Imogen. Katalog v4 dopisywany niżej. */
+const SESSION_HEROES: Hero[] = [
   {
     id: 'hero-gustaw',
     name: 'Gustaw',
@@ -127,3 +127,50 @@ export const DEFAULT_HEROES: Hero[] = [
     skillOverrides: {},
   },
 ]
+
+/** Katalog v4: NPC i potwory jako karty, bez fikcyjnych statystyk makiety. */
+const V4_CAST_HEROES: Hero[] = [
+  ['cultist', 'Wyznawca', 'CU', 'npc', 'human'],
+  ['captain', 'Kapitan', 'CP', 'npc', 'human'],
+  ['guard', 'Strażnik', 'GD', 'npc', 'human'],
+  ['herbalist', 'Zielarka', 'ZL', 'npc', 'human'],
+  ['smith', 'Kowal', 'KW', 'npc', 'human'],
+  ['innkeeper', 'Karczmarka', 'KR', 'npc', 'human'],
+  ['merchant', 'Kupiec', 'KC', 'npc', 'human'],
+  ['witch', 'Wiedźma', 'WD', 'npc', 'human'],
+  ['hunter', 'Łowca', 'LW', 'npc', 'human'],
+  ['priestess', 'Kapłanka', 'KP', 'npc', 'human'],
+  ['pirate', 'Pirat', 'PR', 'npc', 'human'],
+  ['alchemist', 'Alchemiczka', 'AL', 'npc', 'human'],
+  ['dwarf', 'Krasnolud', 'DZ', 'npc', 'krasnolud'],
+  ['elf', 'Elfka', 'EL', 'npc', 'elf'],
+  ['knight', 'Rycerz', 'RY', 'npc', 'human'],
+  ['queen', 'Królowa', 'QN', 'npc', 'human'],
+  ['monk', 'Mnich', 'MN', 'npc', 'human'],
+  ['bard', 'Bardka', 'BA', 'npc', 'human'],
+  ['necromancer', 'Nekromanta', 'NK', 'npc', 'human'],
+  ['oracle', 'Wyrocznia', 'OR', 'npc', 'human'],
+  ['bandit', 'Bandyta', 'BD', 'npc', 'bandyta'],
+  ['druid', 'Druidka', 'DR', 'npc', 'human'],
+  ['wolf', 'Wilk', 'WF', 'monster', 'wilk'],
+  ['spider', 'Pająk', 'PJ', 'monster', 'human'],
+  ['ghost', 'Duch', 'DH', 'monster', 'human'],
+  ['slime', 'Szlam', 'SZ', 'monster', 'human'],
+  ['bat', 'Nietoperz', 'NT', 'monster', 'human'],
+  ['skeleton', 'Szkielet', 'SK', 'monster', 'human'],
+  ['goblin', 'Goblin', 'GB', 'monster', 'human'],
+  ['dragon', 'Smok', 'SM', 'monster', 'human'],
+].map(([avatarId, name, tokenKey, role, templateId]) => ({
+  id: 'hero-v4-' + avatarId,
+  name,
+  templateId,
+  classIds: [],
+  tokenKey,
+  role: role as 'npc' | 'monster',
+  avatarId,
+  hp: 10,
+  hpMax: 10,
+  inventory: [],
+}))
+
+export const DEFAULT_HEROES: Hero[] = [...SESSION_HEROES, ...V4_CAST_HEROES]
