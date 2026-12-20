@@ -8,6 +8,9 @@ export const PANELS_LOCKED_KEY = 'pas-snow-panels-locked'
 
 export function loadCrtOn(): boolean {
   try {
+    const site = localStorage.getItem('fc-crt')
+    if (site === 'on') return true
+    if (site === 'off') return false
     const v = localStorage.getItem(CRT_KEY)
     if (v === 'on') return true
     if (v === 'off') return false

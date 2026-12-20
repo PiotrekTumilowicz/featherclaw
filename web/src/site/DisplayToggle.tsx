@@ -43,23 +43,26 @@ export function DisplayToggle() {
           setOn(next)
         }}
       >
-        CRT {on ? '●' : '○'}
+        CRT {on ? 'włączony' : 'wyłączony'}
       </button>
-      <input
-        className="site-crt-range"
-        type="range"
-        min={1}
-        max={100}
-        value={power}
-        aria-label="Intensywność CRT"
-        onChange={(event) => {
-          const next = event.target.valueAsNumber
-          localStorage.setItem('fc-crt-power', String(next))
-          localStorage.setItem('fc-crt', 'on')
-          setPower(next)
-          setOn(true)
-        }}
-      />
+      <label className="site-crt-label">
+        Siła
+        <input
+          className="site-crt-range"
+          type="range"
+          min={1}
+          max={100}
+          value={power}
+          aria-label="Intensywność CRT"
+          onChange={(event) => {
+            const next = event.target.valueAsNumber
+            localStorage.setItem('fc-crt-power', String(next))
+            localStorage.setItem('fc-crt', 'on')
+            setPower(next)
+            setOn(true)
+          }}
+        />
+      </label>
       <button
         type="button"
         className="site-nav-link site-motion-toggle"

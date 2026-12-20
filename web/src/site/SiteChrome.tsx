@@ -49,15 +49,6 @@ export function SiteChrome({ current, onNavigate, extra }: Props) {
         <BezaMark />
         <span>{SITE_NAME}</span>
       </a>
-      <button
-        type="button"
-        className="beza-chrome-menu"
-        aria-expanded={open}
-        aria-controls="beza-chrome-links"
-        onClick={() => setOpen((v) => !v)}
-      >
-        Menu
-      </button>
       <nav
         id="beza-chrome-links"
         className={'beza-chrome-links' + (open ? ' is-open' : '')}
@@ -77,7 +68,19 @@ export function SiteChrome({ current, onNavigate, extra }: Props) {
           </a>
         ))}
       </nav>
-      <div className="beza-chrome-optics">
+      <button
+        type="button"
+        className="beza-chrome-menu"
+        aria-expanded={open}
+        aria-controls="beza-chrome-menu"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Menu
+      </button>
+      <div
+        id="beza-chrome-menu"
+        className={'beza-chrome-panel' + (open ? ' is-open' : '')}
+      >
         {extra}
         <DisplayToggle />
       </div>

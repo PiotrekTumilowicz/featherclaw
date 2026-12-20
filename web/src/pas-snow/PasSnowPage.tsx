@@ -894,6 +894,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   useEffect(() => {
     const root = document.documentElement
     const prev = root.dataset.crt
+    localStorage.setItem('fc-crt', crtOn ? 'on' : 'off')
     root.dataset.crt = crtOn ? 'on' : 'off'
     saveCrtOn(crtOn)
     return () => {
