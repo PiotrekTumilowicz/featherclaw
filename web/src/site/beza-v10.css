@@ -358,11 +358,22 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
   background: var(--beza-ink);
   color: var(--beza-paper);
   text-align: left;
-  justify-items: stretch;
+  justify-items: center;
   width: min(76rem, 100%);
   margin: 0 auto;
   padding: 16px 3% 2rem;
   gap: 14px;
+}
+
+.lobby-screen.tavern.v2-lobby > .lobby-bar {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.lobby-screen.tavern.v2-lobby > :is(.lobby-banner, .lobby-hero, .lobby-panel, .lobby-player-chip, .lobby-ws-banner, .lobby-toast) {
+  width: min(40rem, 100%);
+  max-width: 40rem;
+  justify-self: center;
 }
 
 .lobby-screen.tavern.v2-lobby::after {
@@ -463,7 +474,7 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
 .lobby-screen.tavern.v2-lobby .lobby-player-chip,
 .lobby-screen.tavern.v2-lobby .confirm-box {
   width: 100%;
-  max-width: 36rem;
+  max-width: 40rem;
   border: 0;
   border-top: 1px solid var(--beza-slate);
   border-radius: 0;
@@ -725,6 +736,148 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
   .site-root .site-nav {
     gap: 0 10px;
   }
+}
+
+/* Pas Snów — ten sam grafit i bursztyn co reszta strony. Plansza zostaje największa. */
+.pas-snow-page,
+.pas-snow-root {
+  color: var(--beza-paper);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.pas-snow-root .ps-status-bar,
+.pas-snow-root main.player-layout .ps-status-bar,
+.pas-snow-root main.gm-layout .ps-status-bar {
+  border: 0;
+  border-bottom: 1px solid var(--beza-slate);
+  background: transparent;
+  box-shadow: none;
+  color: var(--beza-mist);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 8px 0;
+}
+
+.pas-snow-root .ps-status-primary,
+.pas-snow-root .ps-status-primary strong {
+  color: var(--beza-paper);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+.pas-snow-root .ps-status-turn.is-hot,
+.pas-snow-root .ps-status-permit,
+.pas-snow-root .ps-status-result {
+  color: var(--beza-gold);
+}
+
+.pas-snow-root main.player-layout .ps-player-profile,
+.pas-snow-root main.player-layout .ps-player-journal,
+.pas-snow-root main.player-layout .ps-stage,
+.pas-snow-root .ps-stage-table {
+  border: 0;
+  border-top: 1px solid var(--beza-slate);
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.pas-snow-root main.player-layout .ps-stage,
+.pas-snow-root .ps-stage-table,
+.pas-snow-root .ps-float-stage {
+  border-top: 0;
+  background: var(--beza-ink);
+}
+
+.pas-snow-root .ps-float-stage::before {
+  display: none;
+}
+
+.pas-snow-root .ps-hero-kicker,
+.pas-snow-root .ps-player-journal .ps-hero-kicker,
+.pas-snow-root h2,
+.pas-snow-root h3 {
+  color: var(--beza-mist);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.pas-snow-root button:not(.tile),
+.pas-snow-root .ps-table-cmd-btn,
+.pas-snow-root .ps-dock-btn {
+  border: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: var(--beza-ink);
+  color: var(--beza-paper);
+  box-shadow: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pas-snow-root button:not(.tile):hover:not(:disabled),
+.pas-snow-root .ps-table-cmd-btn:hover,
+.pas-snow-root .ps-dock-btn:hover {
+  border-color: var(--beza-gold);
+  color: var(--beza-gold);
+  background: var(--beza-deep);
+}
+
+.pas-snow-root button.ps-btn-primary,
+.pas-snow-root .ps-table-cmd-btn.is-on,
+.pas-snow-root .ps-table-cmd-btn[aria-pressed='true'] {
+  background: var(--beza-gold);
+  border-color: var(--beza-gold);
+  color: var(--beza-ink);
+}
+
+.pas-snow-root .ps-mobile-tabs {
+  gap: 0;
+  border: 0;
+  border-bottom: 1px solid var(--beza-slate);
+  background: transparent;
+}
+
+.pas-snow-root .ps-mobile-tabs button {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--beza-mist);
+}
+
+.pas-snow-root .ps-mobile-tabs button.is-active {
+  color: var(--beza-gold);
+  border-bottom-color: var(--beza-gold);
+  background: transparent;
+}
+
+.pas-snow-root main.player-layout .ps-player-deck.is-mobile {
+  border: 0;
+  background: var(--beza-ink);
+}
+
+.pas-snow-root .ps-character-panel,
+.pas-snow-root .ps-char-card,
+.pas-snow-root .journal,
+.pas-snow-root .ps-float-panel,
+.pas-snow-root .ps-drawer {
+  border-color: var(--beza-slate);
+  border-radius: 0;
+  background: var(--beza-ink);
+  box-shadow: none;
+}
+
+.pas-snow-root input,
+.pas-snow-root select,
+.pas-snow-root textarea {
+  border: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: var(--beza-ink);
+  color: var(--beza-paper);
 }
 
 @media (prefers-reduced-motion: reduce) {
