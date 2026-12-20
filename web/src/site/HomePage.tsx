@@ -1,27 +1,24 @@
-import { DisplayToggle } from './DisplayToggle'
-import { BezaMark, SceneCanvas } from './SceneCanvas'
-import { useEffect, useState, type MouseEvent } from 'react'
+import { SceneCanvas } from './SceneCanvas'
+import { useEffect, useState } from 'react'
 import { SITE_BLURB, SITE_DOMAIN, SITE_NAME, SITE_TAGLINE } from './brand'
 import { PALETTE } from './pixel/scenes'
 import { SEED_POSTS, type SitePost } from './posts'
-import { SiteAccountChrome } from './SiteAccountChrome'
+import { SiteChrome } from './SiteChrome'
 import './home.css'
 
 type Props = {
-  onOpenPlay?: () => void
-  onOpenPasSnow?: () => void
-  onOpenEdit?: () => void
+  onNavigate?: (path: string) => void
 }
 
-function polishWords(count: number) {
-  const mod10 = count % 10
-  const mod100 = count % 100
-  if (count === 1) return '1 słowo'
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} słowa`
-  return `${count} słów`
+function postTag(post: SitePost) {
+  const href = post.href || ''
+  if (href === '/play' || href.startsWith('/play/')) return 'Gry'
+  if (href === '/pas-snow' || href.startsWith('/pas-snow/')) return 'Gry'
+  if (href === '/tap-tap' || href.startsWith('/tap-tap/')) return 'Gry'
+  return 'Technologia'
 }
 
-export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
+export function HomePage({ onNavigate }: Props) {
   const [posts, setPosts] = useState<SitePost[]>(SEED_POSTS)
   const [loadState, setLoadState] = useState<'loading' | 'live' | 'seed'>('loading')
 
@@ -47,79 +44,71 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
     }
   }, [])
 
-  function goPlay(e: MouseEvent) {
-    if (!onOpenPlay) return
-    e.preventDefault()
-    onOpenPlay()
-  }
-
-  function goPasSnow(e: MouseEvent) {
-    if (!onOpenPasSnow) return
-    e.preventDefault()
-    onOpenPasSnow()
-  }
-
-  function goEdit(e: MouseEvent) {
-    if (!onOpenEdit) return
-    e.preventDefault()
-    onOpenEdit()
+  function go(path: string) {
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
   }
 
   return (
     <div className="site-root">
       <div className="site-shell">
-        <header className="site-top">
-          <p className="site-brand" aria-label={SITE_NAME}>
-            <BezaMark />
-            {SITE_NAME}
-          </p>
-          <nav className="site-nav" aria-label="Nawigacja">
-            <a className="site-nav-link" href="#wpisy">
-              Blog
-            </a>
-            <a className="site-nav-link" href="/play" onClick={goPlay}>
-              Featherclaw
-            </a>
-            <a className="site-nav-link" href="/pas-snow" onClick={goPasSnow}>
-              Pas Snów
-            </a>
-            <a className="site-nav-link" href="/edit" onClick={goEdit}>
-              Edit
-            </a>
-            <SiteAccountChrome onOpenEdit={onOpenEdit} />
-            <DisplayToggle />
-          </nav>
-        </header>
+        <SiteChrome current="blog" onNavigate={onNavigate} />
 
-        <section className="site-welcome" aria-labelledby="site-hero-title">
-          <p className="site-hero-kicker">{SITE_TAGLINE}</p>
-          <h1 id="site-hero-title" className="site-hero-title">
-            {SITE_NAME}
-          </h1>
-          <p className="site-hero-lead">{SITE_BLURB}</p>
-        </section>
-
-        <SceneCanvas kind="pano" label="Nocna panorama BezaSpace" className="site-pano" />
+        <div className="site-landing">
+          <section className="site-welcome" aria-labelledby="site-hero-title">
+            <p className="site-hero-kicker">{SITE_TAGLINE}</p>
+            <h1 id="site-hero-title" className="site-hero-title">
+              {SITE_NAME}
+            </h1>
+            <p className="site-hero-lead">{SITE_BLURB}</p>
+          </section>
+          <SceneCanvas
+            kind="pano"
+            label="Nocna panorama BezaSpace"
+            className="site-pano"
+          />
+        </div>
 
         <section className="bs-games" aria-labelledby="games-title">
           <h2 id="games-title" className="site-cap">
             Gry
           </h2>
-          <a className="bs-cover" href="/play" onClick={goPlay}>
+          <a
+            className="bs-cover"
+            href="/play"
+            onClick={(e) => {
+              e.preventDefault()
+              go('/play')
+            }}
+          >
             <SceneCanvas kind={1} label="Featherclaw, zachód słońca" className="bs-banner" />
-            <strong>Featherclaw</strong>
+            <strong>Featherclaw ↗</strong>
             <small>Dedukcja społeczna</small>
           </a>
-          <a className="bs-cover" href="/pas-snow" onClick={goPasSnow}>
+          <a
+            className="bs-cover"
+            href="/pas-snow"
+            onClick={(e) => {
+              e.preventDefault()
+              go('/pas-snow')
+            }}
+          >
             <SceneCanvas kind={2} label="Pas Snów, drużyna w kamiennej sali" className="bs-banner" />
-            <strong>Pas Snów</strong>
+            <strong>Pas Snów ↗</strong>
             <small>Sesje RPG</small>
           </a>
-          <div className="bs-cover is-soon">
+          <a
+            className="bs-cover"
+            href="/tap-tap"
+            onClick={(e) => {
+              e.preventDefault()
+              go('/tap-tap')
+            }}
+          >
             <SceneCanvas kind={3} label="Tap Tap, niebieski ptak" className="bs-banner" />
-            <strong>Tap Tap</strong>
+            <strong>Tap Tap ↗</strong>
             <small>PICO-8 · wkrótce</small>
-          </div>
+          </a>
         </section>
 
         <section className="site-feed" id="wpisy" aria-labelledby="feed-title">
@@ -136,39 +125,31 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
             <p className="site-empty">Brak opublikowanych wpisów.</p>
           ) : (
             posts.map((post) => {
-              const href = post.href || '#'
-              const isPlay = href === '/play' || href.startsWith('/play/')
-              const isPasSnow = href === '/pas-snow' || href.startsWith('/pas-snow/')
-              const clickable = Boolean(post.href)
-              const onNav = isPlay ? goPlay : isPasSnow ? goPasSnow : undefined
-              const inner = (
-                <>
-                  <p className="site-post-meta">
-                    <span>{post.date}</span>
-                    {post.words ? <span>{polishWords(post.words)}</span> : null}
-                  </p>
-                  <h3>{post.title}</h3>
+              const href = post.href || ''
+              return (
+                <details key={post.id ?? post.slug} className="site-post-fold">
+                  <summary>
+                    <small>{postTag(post)}</small>
+                    <strong>{post.title}</strong>
+                  </summary>
                   {post.excerpt ? <p>{post.excerpt}</p> : null}
                   {post.body ? <p>{post.body}</p> : null}
-                  {clickable ? <p className="site-post-cta">Otwórz</p> : null}
-                </>
-              )
-              if (!clickable) {
-                return (
-                  <article key={post.id ?? post.slug} className="site-post">
-                    {inner}
-                  </article>
-                )
-              }
-              return (
-                <a
-                  key={post.id ?? post.slug}
-                  className="site-post"
-                  href={href}
-                  onClick={onNav}
-                >
-                  {inner}
-                </a>
+                  {href ? (
+                    <p>
+                      <a
+                        className="site-post-cta"
+                        href={href}
+                        onClick={(e) => {
+                          if (!href.startsWith('/')) return
+                          e.preventDefault()
+                          go(href)
+                        }}
+                      >
+                        Otwórz
+                      </a>
+                    </p>
+                  ) : null}
+                </details>
               )
             })
           )}

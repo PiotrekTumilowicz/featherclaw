@@ -1,0 +1,394 @@
+/* BezaSpace UI v11 — układ makiety na istniejących ekranach. */
+:root {
+  --crt-power: 0.38;
+}
+
+.beza-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--beza-slate, #42566a);
+}
+
+.beza-chrome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--beza-paper, #e8e2d6);
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.beza-chrome-brand .site-brand-logo {
+  width: 24px;
+  height: 24px;
+}
+
+.beza-chrome-menu {
+  display: none;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--beza-paper, #e8e2d6);
+  font: inherit;
+  font-size: 14px;
+}
+
+.beza-chrome-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.beza-chrome-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  color: var(--beza-paper, #e8e2d6);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.beza-chrome-link.is-active {
+  color: var(--beza-gold, #ffba64);
+  border-color: var(--beza-gold, #ffba64);
+}
+
+.beza-chrome-optics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-landing {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 8px;
+}
+
+.site-landing .site-welcome {
+  margin: 0;
+}
+
+.site-landing .site-pano {
+  max-height: 210px;
+  object-fit: cover;
+  object-position: center 65%;
+}
+
+.site-post-fold {
+  border-top: 1px solid var(--beza-slate, #42566a);
+  padding: 8px 0;
+}
+
+.site-post-fold summary {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: baseline;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.site-post-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-post-fold summary small {
+  color: var(--beza-gold, #ffba64);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.site-post-fold summary strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.site-post-fold p {
+  max-width: 68ch;
+  margin: 8px 0 0;
+}
+
+.beza-split {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr);
+  gap: clamp(16px, 4vw, 70px);
+  margin: 20px 0;
+}
+
+.beza-split > * {
+  min-width: 0;
+}
+
+.beza-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0;
+}
+
+.beza-list button,
+.beza-list a {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--beza-slate, #42566a);
+  border-radius: 0;
+  background: transparent;
+  color: var(--beza-paper, #e8e2d6);
+  padding: 12px 4px;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.beza-list button::after {
+  content: none;
+  display: none;
+}
+
+.beza-list .is-on,
+.beza-list button.is-on {
+  color: var(--beza-gold, #ffba64);
+}
+
+.beza-sheet {
+  max-width: 72ch;
+  margin: 24px auto;
+}
+
+.beza-cover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--beza-deep, #1b2431);
+  margin-top: 14px;
+  padding: 0 3%;
+  min-height: 88px;
+}
+
+.beza-cover-row strong {
+  font-size: clamp(18px, 3vw, 34px);
+  letter-spacing: -0.03em;
+}
+
+.beza-cover-row .lobby-banner,
+.beza-cover-row .bs-banner,
+.lobby-screen.tavern.v2-lobby .beza-cover-row .lobby-banner {
+  width: min(52%, 420px);
+  max-width: 52%;
+  height: 72px;
+  max-height: 88px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.fc-lobby-split h1,
+.lobby-screen.tavern.v2-lobby .fc-lobby-split h1 {
+  margin: 8px 0;
+  font-size: clamp(22px, 3vw, 34px);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.fc-lobby-split .lobby-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.account-menu {
+  top: 4.4rem;
+}
+
+.fc-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+
+.fc-seats button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  background: #171e29;
+  border: 1px solid var(--beza-slate, #42566a);
+  color: var(--beza-paper, #e8e2d6);
+  padding: 14px 6px;
+  min-height: 44px;
+  font: inherit;
+}
+
+.fc-seats button.is-on {
+  border-color: var(--beza-gold, #ffba64);
+  color: var(--beza-gold, #ffba64);
+}
+
+.tap-banner {
+  margin: 12px 0 8px;
+}
+
+.site-optics .site-motion-toggle {
+  font-size: 13px;
+}
+
+.lobby-screen.tavern.v2-lobby {
+  justify-items: stretch;
+  width: min(76rem, 100%);
+}
+
+.lobby-screen.tavern.v2-lobby > :is(.lobby-banner, .lobby-hero, .lobby-panel, .lobby-player-chip, .lobby-ws-banner, .lobby-toast, .beza-cover-row, .beza-split, .fc-lobby-split) {
+  width: 100%;
+  max-width: none;
+  justify-self: stretch;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-hero {
+  display: none;
+}
+
+.fc-lobby-split .lobby-panel {
+  max-width: none;
+  border-top: 0;
+}
+
+.pas-snow-page .beza-chrome {
+  padding-inline: 12px;
+}
+
+.tablelink.table-shell.council > .beza-chrome {
+  padding-inline: 12px;
+}
+
+@media (min-width: 950px) {
+  .site-landing {
+    grid-template-columns: 36% 64%;
+    align-items: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .beza-chrome {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .beza-chrome-brand {
+    font-size: 15px;
+  }
+
+  .beza-chrome-menu {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .beza-chrome-links.is-open {
+    flex-basis: 100%;
+  }
+
+  .site-crt-range {
+    width: 52px;
+  }
+
+  .site-landing {
+    margin: 10px 0 4px;
+    gap: 8px;
+  }
+
+  .site-landing .site-pano {
+    max-height: 78px;
+  }
+
+  .site-welcome {
+    margin: 8px 0 0;
+  }
+
+  .bs-games .bs-cover {
+    min-height: 48px;
+  }
+
+  .beza-chrome-links {
+    display: none;
+    width: 100%;
+    margin-left: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .beza-chrome-links.is-open {
+    display: grid;
+  }
+
+  .beza-chrome-optics {
+    margin-left: 0;
+  }
+
+  .beza-chrome-links.is-open {
+    display: grid;
+    width: 100%;
+  }
+
+  .site-optics .site-motion-toggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .beza-split,
+  .fc-lobby-split {
+    display: block;
+  }
+
+  .site-post-fold summary {
+    grid-template-columns: 1fr;
+  }
+
+  .beza-cover-row .lobby-banner,
+  .beza-cover-row .bs-banner {
+    width: 55%;
+    max-width: 55%;
+  }
+
+  .account-menu {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+  }
+
+  .site-landing .site-pano {
+    max-height: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-pano,
+  .bs-banner,
+  .lobby-banner {
+    animation: none;
+  }
+}

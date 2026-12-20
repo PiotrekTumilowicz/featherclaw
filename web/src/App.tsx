@@ -55,8 +55,8 @@ function V2TintedAsset({
 }
 import './councilScene.css'
 import './lobbyTavern.css'
-import { BezaMark, SceneCanvas } from './site/SceneCanvas'
-import { DisplayToggle } from './site/DisplayToggle'
+import { SceneCanvas } from './site/SceneCanvas'
+import { SiteChrome } from './site/SiteChrome'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
 import {
   assassinStorageKey,
@@ -2039,30 +2039,18 @@ function App() {
         {accountMenu}
         {confirmModal}
         <div className="lobby-screen tavern v2-lobby">
-          <header className="lobby-bar">
-            <a className="lobby-brand" href="/" aria-label="Wstecz do BezaSpace">
-              <BezaMark />
-              BezaSpace
-            </a>
-            <DisplayToggle />
-          </header>
-          <SceneCanvas
-            kind={1}
-            label="Featherclaw, zachód słońca"
-            className="lobby-banner"
-          />
-          <header className="lobby-hero">
-            <img
-              className="lobby-herald"
-              src={publicAvatarForArt('v2')}
-              alt=""
-              width={72}
-              height={72}
-              draggable={false}
-              aria-hidden
+          <SiteChrome current="play" />
+          <div className="beza-cover-row">
+            <strong>Featherclaw</strong>
+            <SceneCanvas
+              kind={1}
+              label="Featherclaw, zachód słońca"
+              className="lobby-banner"
             />
+          </div>
+          <header className="lobby-hero">
             <h1>Featherclaw</h1>
-            <p className="lobby-tagline">PTASIA RADA</p>
+            <p className="lobby-tagline">Ptasia rada</p>
             <p className="lobby-build" aria-label="Wersja buildu">
               {BUILD_STAMP}
             </p>
@@ -2103,6 +2091,7 @@ function App() {
             </div>
           ) : null}
 
+          <div className="beza-split fc-lobby-split">
           <div
             className={[
               'lobby-panel',
@@ -2113,6 +2102,9 @@ function App() {
               .filter(Boolean)
               .join(' ')}
           >
+            <p className="site-hero-kicker">Tawerna</p>
+            <h1>Przy kominku</h1>
+            <p>Wybierz pokój albo zaproś znajomych do własnego stołu.</p>
             <div className="lobby-actions">
               {!confirmCreate ? (
                 <>
@@ -2224,6 +2216,58 @@ function App() {
               </div>
             ) : null}
 
+            {lastRoomId ? (
+              <button
+                type="button"
+                className="rejoin"
+                disabled={!account}
+                onClick={rejoinLast}
+              >
+                Dołącz ponownie ({lastRoomId})
+              </button>
+            ) : null}
+
+            <div className="manual-join">
+              <button
+                type="button"
+                className="quiet manual-toggle"
+                aria-expanded={manualJoinOpen}
+                onClick={() => setManualJoinOpen((o) => !o)}
+              >
+                <span aria-hidden>{manualJoinOpen ? '▼' : '▶'}</span>
+                Dołącz kodem
+              </button>
+              {manualJoinOpen && (
+                <div className="join-row">
+                  <label>
+                    Kod pokoju
+                    <input
+                      value={roomId}
+                      placeholder="abc123"
+                      onChange={(e) => setRoomId(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={!account || !roomId.trim()}
+                    onClick={() => {
+                      if (!requireAccount()) return
+                      joinIntentRef.current = 'join'
+                      send({
+                        type: 'join',
+                        roomId: roomId.trim(),
+                        name: account || name || 'Gracz',
+                      })
+                    }}
+                  >
+                    Dołącz
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
             <section className="room-list" aria-label="Aktywne pokoje">
               <div className="room-list-head">
                 <span>Aktywne pokoje</span>
@@ -2280,56 +2324,6 @@ function App() {
                 </ul>
               )}
             </section>
-
-            {lastRoomId ? (
-              <button
-                type="button"
-                className="rejoin"
-                disabled={!account}
-                onClick={rejoinLast}
-              >
-                Dołącz ponownie ({lastRoomId})
-              </button>
-            ) : null}
-
-            <div className="manual-join">
-              <button
-                type="button"
-                className="quiet manual-toggle"
-                aria-expanded={manualJoinOpen}
-                onClick={() => setManualJoinOpen((o) => !o)}
-              >
-                <span aria-hidden>{manualJoinOpen ? '▼' : '▶'}</span>
-                Dołącz kodem
-              </button>
-              {manualJoinOpen && (
-                <div className="join-row">
-                  <label>
-                    Kod pokoju
-                    <input
-                      value={roomId}
-                      placeholder="abc123"
-                      onChange={(e) => setRoomId(e.target.value)}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    disabled={!account}
-                    onClick={() => {
-                      if (!requireAccount()) return
-                      joinIntentRef.current = 'join'
-                      send({
-                        type: 'join',
-                        roomId: roomId.trim(),
-                        name: account || name || 'Gracz',
-                      })
-                    }}
-                  >
-                    Dołącz
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </>
@@ -2360,6 +2354,7 @@ function App() {
       {accountMenu}
       {confirmModal}
       <div className="tablelink table-shell council">
+        <SiteChrome current="play" />
         <header className="topbar">
           <div className="topbar-titles">
             <h1>Featherclaw</h1>
@@ -2868,6 +2863,35 @@ function App() {
             <p className="role-rail-wait">Losowanie roli…</p>
           )}
         </div>
+
+        {(showPropose || inTeamVote) && roostPlayers.length > 0 ? (
+          <div className="fc-seats" aria-label="Skład przy stole">
+            {roostPlayers.map((p) => {
+              const pickedOn = showPropose && picked.includes(p.id)
+              const inSortie = (game?.proposedTeam ?? []).includes(p.id)
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={pickedOn || inSortie ? 'is-on' : ''}
+                  disabled={!showPropose}
+                  onClick={() => {
+                    if (showPropose) togglePick(p.id)
+                  }}
+                >
+                  <SeatAvatar
+                    seed={p.name}
+                    artVariant={artVariant}
+                    pose="idle"
+                    publicSeat={artVariant === 'v2'}
+                    size={48}
+                  />
+                  {p.name}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
 
         <div className="table-dock">
           {!gameStarted && (

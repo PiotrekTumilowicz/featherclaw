@@ -1,17 +1,16 @@
-import { DisplayToggle } from './DisplayToggle'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   authHeaders,
   persistToken,
   readToken,
 } from './authSession'
-import { SITE_NAME } from './brand'
-import { BezaMark } from './SceneCanvas'
 import type { SitePost } from './posts'
+import { SiteChrome } from './SiteChrome'
 import './home.css'
 
 type Props = {
   onOpenHome?: () => void
+  onNavigate?: (path: string) => void
 }
 
 type Draft = {
@@ -35,7 +34,7 @@ const emptyDraft = (): Draft => ({
   published: true,
 })
 
-export function EditPage({ onOpenHome }: Props) {
+export function EditPage({ onNavigate }: Props) {
   const [posts, setPosts] = useState<SitePost[]>([])
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [nick, setNick] = useState('')
@@ -51,11 +50,8 @@ export function EditPage({ onOpenHome }: Props) {
   const [pwError, setPwError] = useState<string | null>(null)
   const [pwNotice, setPwNotice] = useState<string | null>(null)
   const [pwBusy, setPwBusy] = useState(false)
-
-  const goHome = () => {
-    if (onOpenHome) onOpenHome()
-    else window.location.href = '/'
-  }
+  const [preview, setPreview] = useState(false)
+  const pickedFirst = useRef(false)
 
   const refreshMe = useCallback(async () => {
     const t = readToken()
@@ -97,6 +93,12 @@ export function EditPage({ onOpenHome }: Props) {
   useEffect(() => {
     void refreshMe().then(() => refreshPosts())
   }, [refreshMe, refreshPosts])
+
+  useEffect(() => {
+    if (!isAdmin || pickedFirst.current || posts.length === 0) return
+    pickedFirst.current = true
+    editPost(posts[0])
+  }, [isAdmin, posts])
 
   async function login(e: FormEvent) {
     e.preventDefault()
@@ -255,42 +257,15 @@ export function EditPage({ onOpenHome }: Props) {
   return (
     <div className="site-root">
       <div className="site-shell site-edit">
-        <header className="site-top">
-          <p className="site-brand">
-            <BezaMark />
-            {SITE_NAME}
-            <span className="site-brand-sub"> / edit</span>
-          </p>
-          <nav className="site-nav" aria-label="Nawigacja">
-            {isAdmin ? (
-              <a className="site-nav-link" href="/wiki">
-                Wiki
-              </a>
-            ) : null}
-            <a
-              className="site-nav-link"
-              href="/"
-              onClick={(e) => {
-                e.preventDefault()
-                goHome()
-              }}
-            >
-              Wstecz
-            </a>
-            <DisplayToggle />
-          </nav>
-        </header>
+        <SiteChrome current="edit" onNavigate={onNavigate} />
 
         <section className="site-about" aria-labelledby="edit-help">
           <h2 id="edit-help">Jak dodać post</h2>
           <p>
-            Zaloguj się kontem <strong>admin</strong> (to samo co na stronie
-            głównej i w grze). Możesz też wejść już zalogowany z BezaSpace
-            (Zaloguj w nagłówku). Wpisz tytuł i treść, opcjonalnie link do gry
-            (np. <code>/play</code>). Publikowane wpisy lądują na stronie
-            głównej. Plik runtime: <code>data/posts.json</code> na serwerze —
-            bez rebuildu. Hasło zmienisz poniżej, w menu konta na{' '}
-            <code>/</code> albo na <code>/play</code>.
+            Zaloguj się kontem <strong>admin</strong>. Wpisz tytuł i treść,
+            opcjonalnie link do gry (np. <code>/play</code>). Publikowane wpisy
+            lądują na stronie głównej. Hasło zmienisz poniżej albo na{' '}
+            <code>/konto</code>.
           </p>
         </section>
 
@@ -368,136 +343,184 @@ export function EditPage({ onOpenHome }: Props) {
         )}
 
         {account && isAdmin ? (
-          <form className="site-edit-form" onSubmit={saveDraft}>
-            <h3>{draft.id ? 'Edytuj wpis' : 'Nowy wpis'}</h3>
-            <label>
-              Tytuł
-              <input
-                required
-                value={draft.title}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, title: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Excerpt
-              <textarea
-                rows={2}
-                value={draft.excerpt}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, excerpt: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Body
-              <textarea
-                rows={4}
-                value={draft.body}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, body: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Link (opcjonalnie, np. /play)
-              <input
-                value={draft.href}
-                placeholder="/play"
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, href: e.target.value }))
-                }
-              />
-            </label>
-            <div className="site-edit-row">
-              <label>
-                Data
-                <input
-                  type="date"
-                  value={draft.date}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, date: e.target.value }))
-                  }
-                />
-              </label>
-              <label>
-                Slug
-                <input
-                  value={draft.slug}
-                  placeholder="auto"
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, slug: e.target.value }))
-                  }
-                />
-              </label>
-            </div>
-            <label className="site-edit-check">
-              <input
-                type="checkbox"
-                checked={draft.published}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, published: e.target.checked }))
-                }
-              />
-              Opublikowany
-            </label>
-            {error ? <p className="site-edit-error">{error}</p> : null}
-            {notice ? <p className="site-edit-notice">{notice}</p> : null}
-            <div className="site-hero-actions">
-              <button className="site-btn filled" type="submit" disabled={busy}>
-                {draft.id ? 'Zapisz' : 'Dodaj'}
-              </button>
-              {draft.id ? (
+          <div className="beza-split">
+            <aside>
+              <p className="site-hero-kicker">Redakcja</p>
+              <h2 id="edit-list">Wpisy</h2>
+              <div className="beza-list">
+                {posts.map((p) => (
+                  <button
+                    key={p.id ?? p.slug}
+                    type="button"
+                    className={draft.id === p.id ? 'is-on' : ''}
+                    onClick={() => {
+                      editPost(p)
+                      setPreview(false)
+                    }}
+                  >
+                    {p.title}
+                    {p.published === false ? ' · szkic' : ''}
+                  </button>
+                ))}
                 <button
-                  className="site-btn outline"
                   type="button"
-                  disabled={busy}
-                  onClick={() => setDraft(emptyDraft())}
+                  onClick={() => {
+                    setDraft(emptyDraft())
+                    setPreview(false)
+                  }}
                 >
-                  Anuluj
+                  + Nowy wpis
                 </button>
-              ) : null}
-            </div>
-          </form>
-        ) : null}
-
-        <section className="site-feed" aria-labelledby="edit-list">
-          <div className="site-feed-head">
-            <h2 id="edit-list">Wpisy</h2>
-            <p className="site-feed-meta">{posts.length}</p>
+              </div>
+            </aside>
+            <section>
+              <div className="site-hero-actions">
+                <button
+                  type="button"
+                  className={'site-btn ' + (preview ? 'outline' : 'filled')}
+                  onClick={() => setPreview(false)}
+                >
+                  Edycja
+                </button>
+                <button
+                  type="button"
+                  className={'site-btn ' + (preview ? 'filled' : 'outline')}
+                  onClick={() => setPreview(true)}
+                >
+                  Podgląd
+                </button>
+              </div>
+              {preview ? (
+                <article className="site-wiki-body">
+                  <h1>{draft.title || 'Bez tytułu'}</h1>
+                  {draft.excerpt ? <p>{draft.excerpt}</p> : null}
+                  {draft.body ? <p>{draft.body}</p> : null}
+                </article>
+              ) : (
+                <form className="site-edit-form" onSubmit={saveDraft}>
+                  <h3>{draft.id ? 'Edytuj wpis' : 'Nowy wpis'}</h3>
+                  <label>
+                    Tytuł
+                    <input
+                      required
+                      value={draft.title}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, title: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Zajawka
+                    <textarea
+                      rows={2}
+                      value={draft.excerpt}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, excerpt: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Treść
+                    <textarea
+                      rows={7}
+                      value={draft.body}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, body: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Odnośnik (opcjonalnie, np. /play)
+                    <input
+                      value={draft.href}
+                      placeholder="/play"
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, href: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <div className="site-edit-row">
+                    <label>
+                      Data
+                      <input
+                        type="date"
+                        value={draft.date}
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, date: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Adres wpisu
+                      <input
+                        value={draft.slug}
+                        placeholder="auto"
+                        onChange={(e) =>
+                          setDraft((d) => ({ ...d, slug: e.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <label className="site-edit-check">
+                    <input
+                      type="checkbox"
+                      checked={draft.published}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, published: e.target.checked }))
+                      }
+                    />
+                    Opublikowany
+                  </label>
+                  {error ? <p className="site-edit-error">{error}</p> : null}
+                  {notice ? <p className="site-edit-notice">{notice}</p> : null}
+                  <div className="site-hero-actions">
+                    <button className="site-btn filled" type="submit" disabled={busy}>
+                      {draft.id ? 'Zapisz' : 'Dodaj'}
+                    </button>
+                    {draft.id ? (
+                      <>
+                        <button
+                          className="site-btn outline"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setDraft(emptyDraft())}
+                        >
+                          Anuluj
+                        </button>
+                        <button
+                          className="site-btn outline"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void removePost(draft.id)}
+                        >
+                          Usuń
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </form>
+              )}
+            </section>
           </div>
-          {posts.map((p) => (
-            <article key={p.id ?? p.slug} className="site-post site-post-static">
-              <p className="site-post-meta">
-                <span>@{p.slug}</span>
-                <span>{p.date}</span>
-                <span>{p.published === false ? 'draft' : 'live'}</span>
-                {p.href ? <span>{p.href}</span> : null}
-              </p>
-              <h3>{p.title}</h3>
-              {p.excerpt ? <p>{p.excerpt}</p> : null}
-              {isAdmin ? (
-                <div className="site-hero-actions">
-                  <button
-                    type="button"
-                    className="site-btn outline"
-                    onClick={() => editPost(p)}
-                  >
-                    Edytuj
-                  </button>
-                  <button
-                    type="button"
-                    className="site-btn outline"
-                    onClick={() => void removePost(p.id)}
-                  >
-                    Usuń
-                  </button>
-                </div>
-              ) : null}
-            </article>
-          ))}
-        </section>
+        ) : (
+          <section className="site-feed" aria-labelledby="edit-list">
+            <div className="site-feed-head">
+              <h2 id="edit-list">Wpisy</h2>
+              <p className="site-feed-meta">{posts.length}</p>
+            </div>
+            {posts.map((p) => (
+              <article key={p.id ?? p.slug} className="site-post site-post-static">
+                <p className="site-post-meta">
+                  <span>@{p.slug}</span>
+                  <span>{p.date}</span>
+                  <span>{p.published === false ? 'draft' : 'live'}</span>
+                </p>
+                <h3>{p.title}</h3>
+                {p.excerpt ? <p>{p.excerpt}</p> : null}
+              </article>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   )

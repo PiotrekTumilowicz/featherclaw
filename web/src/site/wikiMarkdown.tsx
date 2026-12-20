@@ -53,11 +53,36 @@ function splitRow(line: string): string[] {
     .map((cell) => cell.trim())
 }
 
+export function wikiHeadingId(text: string, index: number): string {
+  const slug = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-|-$/g, '')
+  return `wiki-${index}-${slug || 'sekcja'}`
+}
+
+export function wikiHeadings(markdown: string): { id: string; text: string; level: number }[] {
+  const out: { id: string; text: string; level: number }[] = []
+  let index = 0
+  for (const line of markdown.replace(/\r\n/g, '\n').split('\n')) {
+    const heading = line.match(/^(#{1,3}) (.+)$/)
+    if (!heading) continue
+    out.push({
+      id: wikiHeadingId(heading[2], index),
+      text: heading[2],
+      level: heading[1].length,
+    })
+    index += 1
+  }
+  return out
+}
+
 export function renderWikiMarkdown(markdown: string): ReactNode[] {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
   const out: ReactNode[] = []
   let i = 0
   let block = 0
+  let headingIndex = 0
 
   while (i < lines.length) {
     const line = lines[i]
@@ -92,8 +117,11 @@ export function renderWikiMarkdown(markdown: string): ReactNode[] {
       const level = heading[1].length
       const Tag = level === 1 ? 'h1' : level === 2 ? 'h2' : 'h3'
       out.push(
-        <Tag key={`h-${block++}`}>{inline(heading[2], `h${block}`)}</Tag>,
+        <Tag key={`h-${block++}`} id={wikiHeadingId(heading[2], headingIndex)}>
+          {inline(heading[2], `h${block}`)}
+        </Tag>,
       )
+      headingIndex += 1
       i += 1
       continue
     }

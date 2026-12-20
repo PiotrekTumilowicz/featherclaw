@@ -3,13 +3,16 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
+import { AccountPage } from './site/AccountPage.tsx'
 import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
+import { TapTapPage } from './site/TapTapPage.tsx'
 import { WikiPage } from './site/WikiPage.tsx'
 import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
 import './pas-snow/index.css'
 import './responsive.css'
 import './site/beza-v10.css'
+import './site/beza-v11.css'
 import { applyOptics } from './site/DisplayToggle'
 
 applyOptics()
@@ -28,6 +31,14 @@ function pathIsPasSnow(pathname: string): boolean {
 
 function pathIsWiki(pathname: string): boolean {
   return pathname === '/wiki' || pathname.startsWith('/wiki/')
+}
+
+function pathIsTapTap(pathname: string): boolean {
+  return pathname === '/tap-tap' || pathname.startsWith('/tap-tap/')
+}
+
+function pathIsKonto(pathname: string): boolean {
+  return pathname === '/konto' || pathname.startsWith('/konto/')
 }
 
 function navigate(to: string) {
@@ -56,7 +67,11 @@ function Root() {
           ? `${SITE_NAME} · edit`
           : pathIsWiki(path)
             ? `${SITE_NAME} · wiki`
-            : SITE_META_TITLE
+            : pathIsTapTap(path)
+              ? 'Tap Tap'
+              : pathIsKonto(path)
+                ? `${SITE_NAME} · konto`
+                : SITE_META_TITLE
   }, [path])
 
   if (pathIsPlay(path)) {
@@ -64,24 +79,31 @@ function Root() {
   }
 
   if (pathIsPasSnow(path)) {
-    return <PasSnowPage onOpenHome={() => navigate('/')} />
+    return (
+      <PasSnowPage
+        onOpenHome={() => navigate('/')}
+        onNavigate={navigate}
+      />
+    )
   }
 
   if (pathIsEdit(path)) {
-    return <EditPage onOpenHome={() => navigate('/')} />
+    return <EditPage onOpenHome={() => navigate('/')} onNavigate={navigate} />
   }
 
   if (pathIsWiki(path)) {
-    return <WikiPage onOpenHome={() => navigate('/')} />
+    return <WikiPage onOpenHome={() => navigate('/')} onNavigate={navigate} />
   }
 
-  return (
-    <HomePage
-      onOpenPlay={() => navigate('/play')}
-      onOpenPasSnow={() => navigate('/pas-snow')}
-      onOpenEdit={() => navigate('/edit')}
-    />
-  )
+  if (pathIsTapTap(path)) {
+    return <TapTapPage onNavigate={navigate} />
+  }
+
+  if (pathIsKonto(path)) {
+    return <AccountPage onNavigate={navigate} />
+  }
+
+  return <HomePage onNavigate={navigate} />
 }
 
 createRoot(document.getElementById('root')!).render(

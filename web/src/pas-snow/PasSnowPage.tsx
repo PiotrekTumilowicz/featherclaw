@@ -15,7 +15,7 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from 'react'
 import { AccountMenu, type ViewMode } from './AccountMenu'
-import { BezaMark } from '../site/SceneCanvas'
+import { SiteChrome } from '../site/SiteChrome'
 import { CharacterPanel } from './CharacterPanel'
 import { DicePanel } from './DicePanel'
 import {
@@ -537,9 +537,10 @@ function cellTerrain(scene: Scene, x: number, y: number): Terrain {
 
 type PasSnowPageProps = {
   onOpenHome?: () => void
+  onNavigate?: (path: string) => void
 }
 
-export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
+export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   const [palette, setPalette] = useState<PaletteId>(() => loadPalette())
   const [gmPanel, setGmPanel] = useState<GmPanelId | null>(null)
   const [view, setView] = useState<ViewMode>('player')
@@ -3294,21 +3295,20 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
           onClose={() => setTokenMenu(null)}
         />
       ) : null}
+      <SiteChrome
+        current="pas"
+        onNavigate={
+          onNavigate ??
+          (onOpenHome
+            ? (path) => {
+                if (path === '/') onOpenHome()
+                else window.location.assign(path)
+              }
+            : undefined)
+        }
+      />
       <div className="pas-snow-chrome">
         <div className="pas-snow-chrome-start">
-          <a
-            className="pas-snow-chrome-back"
-            href="/"
-            aria-label="Wstecz do BezaSpace"
-            onClick={(e: ReactMouseEvent<HTMLAnchorElement>) => {
-              if (!onOpenHome) return
-              e.preventDefault()
-              onOpenHome()
-            }}
-          >
-            <BezaMark />
-            <span>BezaSpace</span>
-          </a>
           <span className="pas-snow-chrome-brand">Pas Snów</span>
           <span className="pas-snow-chrome-context" aria-live="polite">
             <span

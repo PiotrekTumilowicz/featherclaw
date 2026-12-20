@@ -6,7 +6,7 @@ function readCrt() {
 
 function readPower() {
   const raw = Number(localStorage.getItem('fc-crt-power'))
-  return Number.isFinite(raw) && raw >= 1 && raw <= 100 ? raw : 72
+  return Number.isFinite(raw) && raw >= 1 && raw <= 100 ? raw : 38
 }
 
 function readPaused() {
@@ -62,7 +62,7 @@ export function DisplayToggle() {
       />
       <button
         type="button"
-        className="site-nav-link"
+        className="site-nav-link site-motion-toggle"
         aria-pressed={paused}
         onClick={() => {
           const next = !paused

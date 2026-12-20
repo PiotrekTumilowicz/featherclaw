@@ -1,16 +1,15 @@
-import { DisplayToggle } from './DisplayToggle'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { authHeaders, persistToken, readToken } from './authSession'
-import { SITE_NAME } from './brand'
-import { BezaMark } from './SceneCanvas'
-import { renderWikiMarkdown } from './wikiMarkdown'
+import { renderWikiMarkdown, wikiHeadings } from './wikiMarkdown'
+import { SiteChrome } from './SiteChrome'
 import './home.css'
 
 type Props = {
   onOpenHome?: () => void
+  onNavigate?: (path: string) => void
 }
 
-export function WikiPage({ onOpenHome }: Props) {
+export function WikiPage({ onOpenHome, onNavigate }: Props) {
   const [nick, setNick] = useState('')
   const [password, setPassword] = useState('')
   const [account, setAccount] = useState<string | null>(null)
@@ -18,9 +17,12 @@ export function WikiPage({ onOpenHome }: Props) {
   const [markdown, setMarkdown] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [activeId, setActiveId] = useState<string | null>(null)
 
   const goHome = () => {
-    if (onOpenHome) onOpenHome()
+    if (onNavigate) onNavigate('/')
+    else if (onOpenHome) onOpenHome()
     else window.location.assign('/')
   }
 
@@ -101,36 +103,23 @@ export function WikiPage({ onOpenHome }: Props) {
     }
   }
 
+  const headings = useMemo(
+    () => (markdown ? wikiHeadings(markdown).filter((h) => h.level <= 2) : []),
+    [markdown],
+  )
+  const visible = headings.filter((h) =>
+    h.text.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
   return (
     <div className="site-root">
       <div className="site-shell site-wiki">
-        <header className="site-top">
-          <p className="site-brand">
-            <BezaMark />
-            {SITE_NAME}
-            <span className="site-brand-sub"> / wiki</span>
-          </p>
-          <nav className="site-nav" aria-label="Nawigacja">
-            <a
-              className="site-nav-link"
-              href="/"
-              onClick={(e) => {
-                e.preventDefault()
-                goHome()
-              }}
-            >
-              Wstecz
-            </a>
-            <DisplayToggle />
-          </nav>
-        </header>
+        <SiteChrome current="wiki" onNavigate={onNavigate} />
 
         {!account ? (
-          <form className="site-edit-form" onSubmit={login}>
-            <h2>Wiki admina</h2>
-            <p>
-              Strona, gry, host i aktualizacje. Zaloguj się kontem admin.
-            </p>
+          <form className="site-edit-form beza-sheet" onSubmit={login}>
+            <h1>Wiki admina</h1>
+            <p>Strona, gry, host i aktualizacje. Zaloguj się kontem admin.</p>
             <label>
               Nick
               <input
@@ -160,9 +149,42 @@ export function WikiPage({ onOpenHome }: Props) {
               Konto {account} nie ma uprawnień admina. Wiki zostaje zamknięta.
             </p>
             {error ? <p className="site-error">{error}</p> : null}
+            <button type="button" className="site-btn outline" onClick={goHome}>
+              Wstecz
+            </button>
           </section>
         ) : markdown ? (
-          <article className="site-wiki-body">{renderWikiMarkdown(markdown)}</article>
+          <div className="beza-split">
+            <aside>
+              <p className="site-hero-kicker">Wiki</p>
+              <label className="site-edit-form">
+                Szukaj w spisie
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+              <div className="beza-list">
+                {visible.map((heading) => (
+                  <button
+                    key={heading.id}
+                    type="button"
+                    className={activeId === heading.id ? 'is-on' : ''}
+                    onClick={() => {
+                      setActiveId(heading.id)
+                      document.getElementById(heading.id)?.scrollIntoView({
+                        block: 'start',
+                      })
+                    }}
+                  >
+                    {heading.text}
+                  </button>
+                ))}
+              </div>
+            </aside>
+            <article className="site-wiki-body">{renderWikiMarkdown(markdown)}</article>
+          </div>
         ) : (
           <p>{error ?? 'Wczytywanie wiki…'}</p>
         )}

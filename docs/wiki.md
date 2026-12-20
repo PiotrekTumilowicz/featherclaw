@@ -33,8 +33,10 @@ Komendy poniżej mają etykietę konsoli. Nie wklejaj komendy z Maca do SSH i od
 | `https://piotrtumilowicz.pl/` | BezaSpace: blog, banery gier i wpisy |
 | `https://piotrtumilowicz.pl/play` | Featherclaw, gra przy stole |
 | `https://piotrtumilowicz.pl/pas-snow` | Pas Snów, stół RPG |
+| `https://piotrtumilowicz.pl/tap-tap` | Zapowiedź Tap Tap, bez gry |
 | `https://piotrtumilowicz.pl/edit` | Edycja wpisów, tylko admin |
 | `https://piotrtumilowicz.pl/wiki` | Ta wiki, tylko admin |
+| `https://piotrtumilowicz.pl/konto` | Logowanie i konto |
 | `http://192.168.100.166:3000` | Ta sama aplikacja w sieci domowej, bez tunelu |
 | `http://127.0.0.1:3000` | Lokalny serwer na Macu albo wewnątrz Pi |
 
@@ -65,12 +67,12 @@ Jeden proces Node serwuje stronę, API i WebSocket na porcie **3000**.
 | Konta | `src/auth.ts`, `src/db.ts` | SQLite, token sesji |
 | Baza | `src/db.ts`, plik SQLite | konta, logowania, gry; nie ma osobnego serwera bazy |
 | Wpisy | `src/postsStore.ts` | `posts.json` |
-| Routing | `web/src/main.tsx` | `/`, `/play`, `/pas-snow`, `/edit`, `/wiki` |
+| Routing | `web/src/main.tsx` | `/`, `/play`, `/pas-snow`, `/tap-tap`, `/edit`, `/wiki`, `/konto` |
 | Obraz Dockera | `deploy/Dockerfile`, `deploy/docker-compose.yml` | Build i port 3000 |
 
 Marka strony: **BezaSpace**. Dawna nazwa: Nestspace.
 
-Strona główna ma kota Bezę 24×24, nocną panoramę i trzy animowane banery: Featherclaw, Pas Snów i Tap Tap. Tap Tap jest zapowiedzią i nie otwiera gry. Wpisy są oddzielone cienką linią, a liczba słów jest po polsku. Na `/`, `/edit` i `/wiki` jest przełącznik CRT, suwak intensywności i pauza ruchu. CRT zapisuje się pod kluczem `fc-crt`, intensywność pod `fc-crt-power`, pauza pod `beza-motion`. Winieta CRT nie kładzie pasów na literach. Lobby Featherclaw pokazuje ten sam baner i te same przyciski pokoju. Pas Snów ma osobny przełącznik w menu konta i osobny klucz `pas-snow-crt`. Na wąskim ekranie nawigacja i zakładki stołu mają wysokość pod dotyk. Plansza Pas Snów zostaje siatką 12×8 i na telefonie zostaje pierwszym elementem stołu.
+Na gałęzi `cursor/beza-ui-v11-d5e3` wspólny nagłówek ma kota Bezę 24×24, nazwę BezaSpace i Menu na wąskim ekranie. Strona główna stawia panoramę obok wstępu, trzy kadry gier i wpisy otwierane pod tytułem. Tap Tap pod `/tap-tap` jest zapowiedzią i nie otwiera gry. Konto jest pod `/konto` i używa tego samego logowania. Edytor ma listę wpisów obok formularza i podgląd. Wiki admina ma spis i wyszukiwanie. Domyślna intensywność CRT to 38, dopóki w przeglądarce nie ma zapisanego `fc-crt-power`. CRT zapisuje się pod kluczem `fc-crt`, pauza pod `beza-motion`. Winieta CRT nie kładzie pasów na literach. Lobby Featherclaw ma kolumnę tworzenia pokoju i listę otwartych pokoi; skład i głosy biorą się ze stanu gry. Pas Snów ma osobny przełącznik w menu konta i osobny klucz `pas-snow-crt`. Plansza zostaje siatką 12×8 i na telefonie zostaje pierwszym elementem stołu. Żywa strona zostaje na wydaniu v10, dopóki wydanie v11 nie zostanie zatwierdzone.
 
 ---
 
