@@ -246,7 +246,7 @@ Frontend ląduje w `web/dist`. Serwer ląduje w `dist`.
 ```bash
 rsync -az web/dist/ devops@192.168.100.166:/tmp/featherclaw-web-dist/
 rsync -az dist/ devops@192.168.100.166:/tmp/featherclaw-dist/
-rsync -az docs/wiki.md devops@192.168.100.166:/tmp/wiki.md
+rsync -az docs/wiki.md docs/pas-snow-instrukcja.md devops@192.168.100.166:/tmp/featherclaw-docs/
 ssh devops@192.168.100.166
 ```
 
@@ -256,7 +256,7 @@ ssh devops@192.168.100.166
 docker cp /tmp/featherclaw-web-dist/. deploy-featherclaw-1:/app/web/dist/
 docker cp /tmp/featherclaw-dist/. deploy-featherclaw-1:/app/dist/
 docker exec deploy-featherclaw-1 mkdir -p /app/docs
-docker cp /tmp/wiki.md deploy-featherclaw-1:/app/docs/wiki.md
+docker cp /tmp/featherclaw-docs/. deploy-featherclaw-1:/app/docs/
 docker restart deploy-featherclaw-1
 ```
 
@@ -360,5 +360,5 @@ Krótka ściąga edycji: `web/src/site/HOW-TO-POST.md`.
 1. Popraw `docs/wiki.md`.
 2. Zmień datę w nagłówku.
 3. Jeśli zmienił się host, deploy albo adres, popraw też sekcje 4, 5 i 10.
-4. Wyślij plik na serwer razem z wydaniem, komendami z sekcji 10.3.
+4. Wyślij oba dokumenty, `docs/wiki.md` i `docs/pas-snow-instrukcja.md`, razem z wydaniem, komendami z sekcji 10.3.
 5. Admin czyta ją pod `/wiki`. Agent czyta ten sam plik w repo.
