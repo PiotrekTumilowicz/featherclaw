@@ -22,6 +22,7 @@ RUN npm ci --omit=dev
 COPY --from=api-build /app/dist ./dist
 COPY --from=web-build /app/web/dist ./web/dist
 COPY public ./public
+COPY docs ./docs
 RUN mkdir -p data
 EXPOSE 3000
 CMD ["node", "dist/server.js"]

@@ -1,4 +1,6 @@
-# Deploy Featherclaw (Etap E)
+# Deploy Featherclaw
+
+Aktualna mapa strony, hosta i komend: [`docs/wiki.md`](../docs/wiki.md). Poniższy tekst z 2026-11-29 jest historyczny: SSH i tunel wtedy nie działały. Dziś działają.
 
 Cel: `https://piotrtumilowicz.pl` → Cloudflare Tunnel → Pi `:3000` (API + WS + SPA).
 

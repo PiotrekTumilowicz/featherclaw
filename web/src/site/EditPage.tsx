@@ -267,6 +267,11 @@ export function EditPage({ onOpenHome }: Props) {
             <span className="site-brand-sub"> / edit</span>
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
+            {isAdmin ? (
+              <a className="site-nav-link" href="/wiki">
+                Wiki
+              </a>
+            ) : null}
             <a
               className="site-nav-link"
               href="/"

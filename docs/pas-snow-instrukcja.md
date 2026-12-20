@@ -19,6 +19,8 @@ Lekki stół RPG w przeglądarce:
 
 Kod UI: `web/src/pas-snow/`. API: `src/server.ts`, `src/pasSnowSession.ts`.
 
+Host, domena, backup i komendy aktualizacji: [`wiki.md`](wiki.md). Admin otwiera tę samą wiki pod `/wiki`.
+
 ---
 
 ## 2. Wejście, konta, role
@@ -293,3 +295,4 @@ Przy zmianie UI albo zasad:
 | 2026-12-20 | Pierwsza instrukcja live: konta, stół MG, sceny, edytor mapy z kafelkami, obsada i duplikaty, ruch gracza, rzut serwerowy, notatki, zeszyt. |
 | 2026-12-20 | v4: galeria 32 wyglądów, warstwa obiektów, 48 kafelków, szablony scen, biblioteka PNG 32×32, pauza animacji. Stare sesje bez `objects` i karty bez `avatarId` czytają się bez migracji tabel. |
 | 2026-12-20 | Plansza rysuje teren, rekwizyty, światło i ruch jak makieta v4. Pod mapą są przyciski atmosfery i siatki. Zapisane mapy zostają; nowa pusta scena „Most przy młynie” dostaje układ z makiety. |
+| 2026-12-20 | Host, domena i aktualizacje serwera są w `docs/wiki.md` oraz pod `/wiki` dla admina. Instrukcja stołu zostaje tutaj. |

@@ -500,6 +500,36 @@ const server = http.createServer((req, res) => {
         return;
       }
 
+      // Wiki admina. Treść nie jest serwowana jako plik publiczny.
+      if (pathname === "/api/wiki" && req.method === "GET") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const doc = new URL(req.url ?? "/", "http://localhost").searchParams.get("doc");
+        const file =
+          doc === "pas-snow"
+            ? "pas-snow-instrukcja.md"
+            : doc && doc !== "wiki"
+              ? null
+              : "wiki.md";
+        if (!file) {
+          json(res, 404, { error: "nieznany dokument" });
+          return;
+        }
+        const wikiPath = path.join(__dirname, "../docs", file);
+        if (!fs.existsSync(wikiPath)) {
+          json(res, 404, { error: "brak wiki" });
+          return;
+        }
+        json(res, 200, {
+          markdown: fs.readFileSync(wikiPath, "utf8"),
+          path: `docs/${file}`,
+        });
+        return;
+      }
+
       // Ustawienia UI użytkownika (układ okien Pas Snów, skala mapy…).
       if (pathname === "/api/me/ui-prefs" && req.method === "GET") {
         const user = userFromToken(bearerToken(req));
@@ -1123,6 +1153,13 @@ const server = http.createServer((req, res) => {
           return;
         }
         json(res, 200, { ok: true });
+        return;
+      }
+
+      // Wiki i inne dokumenty repo nie są plikami publicznymi.
+      if (pathname === "/docs" || pathname.startsWith("/docs/")) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("not found\n");
         return;
       }
 

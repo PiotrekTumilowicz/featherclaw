@@ -5,6 +5,7 @@ import App from './App.tsx'
 import { SITE_META_TITLE, SITE_NAME } from './site/brand.ts'
 import { EditPage } from './site/EditPage.tsx'
 import { HomePage } from './site/HomePage.tsx'
+import { WikiPage } from './site/WikiPage.tsx'
 import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
 import './pas-snow/index.css'
 
@@ -18,6 +19,10 @@ function pathIsEdit(pathname: string): boolean {
 
 function pathIsPasSnow(pathname: string): boolean {
   return pathname === '/pas-snow' || pathname.startsWith('/pas-snow/')
+}
+
+function pathIsWiki(pathname: string): boolean {
+  return pathname === '/wiki' || pathname.startsWith('/wiki/')
 }
 
 function navigate(to: string) {
@@ -44,7 +49,9 @@ function Root() {
         ? 'Pas Snów'
         : pathIsEdit(path)
           ? `${SITE_NAME} · edit`
-          : SITE_META_TITLE
+          : pathIsWiki(path)
+            ? `${SITE_NAME} · wiki`
+            : SITE_META_TITLE
   }, [path])
 
   if (pathIsPlay(path)) {
@@ -57,6 +64,10 @@ function Root() {
 
   if (pathIsEdit(path)) {
     return <EditPage onOpenHome={() => navigate('/')} />
+  }
+
+  if (pathIsWiki(path)) {
+    return <WikiPage onOpenHome={() => navigate('/')} />
   }
 
   return (
