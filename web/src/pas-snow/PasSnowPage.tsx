@@ -98,7 +98,6 @@ import {
 } from './charactersApi'
 import {
   defaultRecipe,
-  executeRecipe,
   parseStoredRecipe,
   recipeFromLegacyDice,
   recipeLabel,
@@ -109,6 +108,7 @@ import { STORAGE_KEY, loadRawSession, saveRawSession } from './storage'
 import {
   fetchSessionJson,
   pushPlayerMove,
+  pushPlayerRoll,
   pushSessionJson,
 } from './sessionApi'
 import {
@@ -1825,6 +1825,112 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     return () => window.clearInterval(id)
   }, [account, canUseGm])
 
+  // MG: dociągaj wynik rzutu / ruch graczy z serwera, bez nadpisywania edycji mapy.
+  useEffect(() => {
+    if (!account || !canUseGm) return
+    const tick = () => {
+      void (async () => {
+        try {
+          const remote = await fetchSessionJson()
+          if (!remote) return
+          const data = JSON.parse(remote) as {
+            roll?: {
+              order?: string[]
+              request?: (RollRequest & { dice?: number[] }) | null
+              recipe?: unknown
+              dice?: number[]
+              result?: string
+            }
+            entries?: JournalEntry[]
+            scenes?: Array<{ positions?: Record<string, string> }>
+            kinds?: Record<string, TokenKind>
+          }
+          const remoteReq = data.roll?.request ?? null
+          const remoteQueue = remoteReq?.queue ?? []
+          const localQueue = request?.queue ?? []
+          const remoteResult = data.roll?.result ?? ''
+          let pushedHadRequest = false
+          try {
+            const pushed = JSON.parse(lastSessionPushFp.current || '{}') as {
+              roll?: { request?: unknown }
+            }
+            pushedHadRequest = Boolean(pushed.roll?.request)
+          } catch {
+            /* ignore */
+          }
+          const remoteCaughtUp =
+            (!remoteReq && Boolean(request) && pushedHadRequest) ||
+            (remoteReq &&
+              request &&
+              remoteQueue.length < localQueue.length) ||
+            (Boolean(remoteReq) && !request) ||
+            (remoteResult && remoteResult !== result)
+
+          if (remoteCaughtUp && data.roll) {
+            skipPersist.current = true
+            const storedRecipe =
+              parseStoredRecipe(data.roll.recipe) ??
+              parseStoredRecipe(data.roll.request) ??
+              (data.roll.dice ? recipeFromLegacyDice(data.roll.dice) : null) ??
+              defaultRecipe()
+            setRecipe(storedRecipe)
+            setResult(remoteResult)
+            if (remoteReq) {
+              const reqRecipe =
+                parseStoredRecipe(remoteReq.recipe) ??
+                (remoteReq.dice
+                  ? recipeFromLegacyDice(remoteReq.dice)
+                  : null) ??
+                storedRecipe
+              setRequest({
+                title: remoteReq.title,
+                recipe: reqRecipe,
+                queue: remoteQueue,
+              })
+            } else {
+              setRequest(null)
+            }
+            if (Array.isArray(data.entries)) {
+              setEntries((prev) => {
+                const keyOf = (e: JournalEntry) =>
+                  `${e.time}|${e.author}|${e.message}`
+                const seen = new Set(prev.map(keyOf))
+                const extra = data.entries!.filter((e) => !seen.has(keyOf(e)))
+                return extra.length ? [...extra, ...prev] : prev
+              })
+            }
+            queueMicrotask(() => {
+              skipPersist.current = false
+            })
+          }
+
+          if (Array.isArray(data.scenes)) {
+            setScenes((prev) =>
+              prev.map((s, i) => {
+                const remotePos = data.scenes?.[i]?.positions
+                if (!remotePos) return s
+                const positions = { ...s.positions }
+                let changed = false
+                for (const [k, cell] of Object.entries(remotePos)) {
+                  const kind = data.kinds?.[k] ?? kinds[k]
+                  if (kind === 'player' && positions[k] !== cell) {
+                    positions[k] = cell
+                    changed = true
+                  }
+                }
+                return changed ? { ...s, positions } : s
+              }),
+            )
+          }
+        } catch {
+          /* ignore poll errors */
+        }
+      })()
+    }
+    const id = window.setInterval(tick, 2500)
+    return () => window.clearInterval(id)
+  }, [account, canUseGm, request, result, kinds])
+
   function toggleMovePermit(key: string) {
     // Przycisk: gdy może iść → zablokuj; gdy zablokowany → odblokuj.
     setMoveBlocked((prev) =>
@@ -2425,17 +2531,26 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
     if (!activePlayer || activePlayer !== playerKey || !request) return
     setRolling(true)
     const finish = () => {
-      const outcome = executeRecipe(request.recipe)
-      setResult(names[activePlayer] + ' · ' + outcome.summary)
-      const queue = request.queue.slice(1)
-      setRequest(queue.length ? { ...request, queue } : null)
-      setRolling(false)
-      addLog(
-        'Kości',
-        request.title + ' · ' + outcome.summary,
-        names[activePlayer],
-        false,
-      )
+      // Rzut musi trafić na serwer — inaczej poll co 4s przywraca request
+      // i modal „Rzuć kości” wraca w nieskończoność.
+      void pushPlayerRoll()
+        .then((sessionJson) => {
+          skipPersist.current = true
+          applySessionRaw(JSON.parse(sessionJson) as unknown, {
+            seedJournalIfEmpty: false,
+          })
+          queueMicrotask(() => {
+            skipPersist.current = false
+          })
+        })
+        .catch((err) => {
+          setSavedMsg(
+            err instanceof Error ? err.message : 'Nie udało się zapisać rzutu.',
+          )
+        })
+        .finally(() => {
+          setRolling(false)
+        })
     }
     window.setTimeout(
       finish,

@@ -66,3 +66,32 @@ export async function pushPlayerMove(cellKey: string): Promise<string> {
   }
   return data.updatedAt || new Date().toISOString()
 }
+
+/** Gracz: wykonaj zlecony rzut i zapisz wynik na serwerze. */
+export async function pushPlayerRoll(): Promise<string> {
+  const res = await fetch('/api/pas-snow/session/player-roll', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({}),
+  })
+  const raw = await res.text()
+  let data: {
+    error?: string
+    updatedAt?: string
+    sessionJson?: string
+  } = {}
+  try {
+    data = raw ? (JSON.parse(raw) as typeof data) : {}
+  } catch {
+    throw new Error(
+      res.ok ? 'serwer zwrócił nie-JSON' : `błąd serwera (HTTP ${res.status})`,
+    )
+  }
+  if (!res.ok) {
+    throw new Error(data.error || `nie udało się zapisać rzutu (${res.status})`)
+  }
+  if (!data.sessionJson) {
+    throw new Error('serwer nie zwrócił sesji po rzucie')
+  }
+  return data.sessionJson
+}

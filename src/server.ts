@@ -45,6 +45,7 @@ import {
 } from "./pasSnowCharacters.js";
 import {
   applyPasSnowPlayerMove,
+  applyPasSnowPlayerRoll,
   loadPasSnowSessionJson,
   savePasSnowSessionJson,
 } from "./pasSnowSession.js";
@@ -724,6 +725,26 @@ const server = http.createServer((req, res) => {
           accountNick: user.name,
           cellKey,
         });
+        if (!result.ok) {
+          json(res, result.status, { error: result.error });
+          return;
+        }
+        json(res, 200, {
+          ok: true,
+          updatedAt: result.updatedAt,
+          sessionJson: result.sessionJson,
+        });
+        return;
+      }
+
+      // Gracz: wykonaj zlecony rzut (zapis na serwerze — bez pętli polla).
+      if (pathname === "/api/pas-snow/session/player-roll" && req.method === "POST") {
+        const user = userFromToken(bearerToken(req));
+        if (!user) {
+          json(res, 401, { error: "nie zalogowany" });
+          return;
+        }
+        const result = applyPasSnowPlayerRoll({ accountNick: user.name });
         if (!result.ok) {
           json(res, result.status, { error: result.error });
           return;
