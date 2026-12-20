@@ -263,7 +263,7 @@ Po porządku z 2026-12-20 na GitHubie zostały:
 | `main` | ostatni merge na GitHubie, **starszy** niż gra na żywo |
 | `cursor/pas-snow-v4-look-d5e3` | plansza Pas Snów przed wiki |
 | `cursor/site-wiki-d5e3` | kod żywej strony przed wyglądem v10, wiki i baza w dokumentacji |
-| `cursor/beza-ui-v10-d5e3` | wygląd BezaSpace UI v10; po wydaniu to jest kod domeny |
+| `cursor/beza-ui-v10-d5e3` | wygląd BezaSpace UI v10; to jest kod domeny |
 | `cursor/architektura-nestspace-191f` | otwarty PR #19 |
 | `cursor/training-docs-387f` | otwarty PR #18 |
 | `cursor/trim-edit-help-387f` | otwarty PR #21 |
