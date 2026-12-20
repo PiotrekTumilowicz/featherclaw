@@ -61,6 +61,7 @@ Jeden proces Node serwuje stronę, API i WebSocket na porcie **3000**.
 | Featherclaw | `web/src/App.tsx`, `src/game/`, `src/server.ts` | Lobby i partia przez WebSocket |
 | Pas Snów | `web/src/pas-snow/`, `src/pasSnow*.ts` | Stół RPG, sesja na serwerze |
 | Konta | `src/auth.ts`, `src/db.ts` | SQLite, token sesji |
+| Baza | `src/db.ts`, plik SQLite | konta, logowania, gry; nie ma osobnego serwera bazy |
 | Wpisy | `src/postsStore.ts` | `posts.json` |
 | Routing | `web/src/main.tsx` | `/`, `/play`, `/pas-snow`, `/edit`, `/wiki` |
 | Obraz Dockera | `deploy/Dockerfile`, `deploy/docker-compose.yml` | Build i port 3000 |
@@ -78,6 +79,7 @@ Marka strony: **BezaSpace**. Dawna nazwa: Nestspace.
 | SSH | `devops@192.168.100.166` albo `devops@raspberrypi.local` |
 | Aplikacja | kontener `deploy-featherclaw-1`, obraz `deploy-featherclaw`, port `3000` |
 | Tunel | kontener `cloudflared`, sieć hosta, restart `unless-stopped` |
+| Baza | SQLite w procesie Node, plik `/app/data/featherclaw.db`. Osobnego serwera bazy nie ma. |
 | Dane | wolumen `deploy_featherclaw-data` → `/app/data` |
 | Katalog na Pi | `~/featherclaw` — kopia plików, **bez commitów gita** |
 | Inne kontenery | `lab-web-1` na porcie 8080, `redis-lab`. To nie jest strona gry. |
@@ -117,7 +119,77 @@ Działają: `deploy-featherclaw-1` i `cloudflared`.
 
 ---
 
-## 6. Konta i role
+## 6. Baza danych
+
+Baza strony i gier to **SQLite**. Nie ma Postgresa, MySQL ani osobnego procesu bazy. Plik otwiera ten sam proces Node, który serwuje stronę na porcie 3000. Baza nie ma własnego portu i nie wychodzi na sieć.
+
+`redis-lab` na Pi to osobny kontener laboratoryjny. Featherclaw i Pas Snów go nie używają.
+
+### Gdzie leży plik
+
+| Gdzie | Ścieżka |
+|---|---|
+| Live, w kontenerze | `/app/data/featherclaw.db` |
+| Live, wolumen | `deploy_featherclaw-data` → `/app/data` |
+| Live, katalog Dockera na Pi | `/var/lib/docker/volumes/deploy_featherclaw-data/_data` — konto `devops` nie czyta tego katalogu bez uprawnień Dockera. Do pliku wchodzisz przez `docker cp` albo `docker exec`. |
+| Mac, lokalnie | `data/featherclaw.db` w repo. To inna baza niż live. |
+
+Stan sprawdzony 2026-12-20: plik live ma 147456 bajtów, tryb dziennika `delete`, strona 4096 bajtów. Obok pliku nie było `-wal` ani `-shm`. Na `/app/data` były tylko `featherclaw.db` i `posts.json`. Katalog `pas-snow-tiles` pojawia się dopiero po wgraniu własnego kafelka.
+
+`GET /api/health` zwraca ścieżkę bazy, którą widzi proces. Na live ma być `/app/data/featherclaw.db`.
+
+### Co jest w SQLite
+
+| Tabela | Co trzyma |
+|---|---|
+| `users` | konta, skrót hasła, statystyki, flaga admin |
+| `sessions` | tokeny logowania |
+| `games` | `pas-snow` i `featherclaw` |
+| `game_members` | kto jest graczem albo MG w danej grze |
+| `game_kv` | zapis gier; dla Pas Snów m.in. `session-v1` i `characters-v1` |
+| `game_user_prefs` | ustawienia konta w grze |
+| `pas_snow_party_notes` | wspólne notatki stołu |
+| `pas_snow_dev_notes` | notatki MG |
+| `pas_snow_kv` | stary zapis Pas Snów; przy starcie kopiowany do `game_kv` |
+| `user_ui_prefs` | stare ustawienia UI; przy starcie kopiowane do preferencji Pas Snów |
+
+Nie ma w tej bazie:
+
+- wpisów strony — te są w `/app/data/posts.json`
+- trwającej partii Featherclaw — pokoje żyją w pamięci procesu i znikają przy restarcie
+- wgranych kafelków PNG — te są plikami w `/app/data/pas-snow-tiles/`
+
+Hasła są zapisane jako skrót i sól. Nie wypisuj `password_hash`, `password_salt` ani tokenów z `sessions`.
+
+### Jak zajrzeć do bazy
+
+Na Pi i w kontenerze nie ma programu `sqlite3`. Odczyt idzie przez Node, który jest w kontenerze. Poniższa komenda tylko czyta.
+
+**Pi, konsola SSH:**
+
+```bash
+docker exec -i deploy-featherclaw-1 node --input-type=module <<'EOF'
+import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync("/app/data/featherclaw.db", { readOnly: true });
+console.log(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all());
+console.log(db.prepare("SELECT key, length(value) AS n, updated_at FROM game_kv WHERE game_id = ?").all("pas-snow"));
+console.log(db.prepare("SELECT name, is_admin FROM users ORDER BY name").all());
+EOF
+```
+
+Kopia pliku, **Pi, SSH**:
+
+```bash
+docker cp deploy-featherclaw-1:/app/data/featherclaw.db ~/featherclaw-backups/NAZWA/featherclaw.db
+```
+
+Przy działającym procesie bezpieczniej kopiować plik przez `docker cp` niż ruszać katalog Dockera. Po skopiowaniu sprawdź, czy kopia się otwiera tym samym odczytem, z podmienioną ścieżką.
+
+Nie podmieniaj live `featherclaw.db` plikiem z Maca. Lokalna baza ma inne konta i inną sesję.
+
+---
+
+## 7. Konta i role
 
 Jedno konto BezaSpace działa na stronie, w Featherclaw i w Pas Śnie. Token siedzi w przeglądarce pod kluczem `fc-token`.
 
@@ -132,7 +204,7 @@ Hasła nie są w tej wiki. Zmiana hasła: menu konta na `/`, `/play` albo `/edit
 
 ---
 
-## 7. Gry
+## 8. Gry
 
 ### Featherclaw — `/play`
 
@@ -156,19 +228,19 @@ Zasady stołu są w `docs/pas-snow-instrukcja.md`.
 
 ---
 
-## 8. Dane, których nie wolno zgubić
+## 9. Dane, których nie wolno zgubić
 
 W kontenerze:
 
 | Plik | Co trzyma |
 |---|---|
-| `/app/data/featherclaw.db` | konta, sesje logowania, Pas Snów |
+| `/app/data/featherclaw.db` | baza SQLite: konta, logowania, Pas Snów. Szczegóły w sekcji 6. |
 | `/app/data/posts.json` | wpisy BezaSpace |
 | `/app/data/pas-snow-tiles/` | wgrane kafelki |
 
 Na hoście Pi wolumen jest w katalogu Dockera `deploy_featherclaw-data`. Nie kasuj wolumenu i nie rób `docker compose down -v`.
 
-Kopie z 2026-12-20 na Pi: `~/featherclaw-backups/20261220-v4/` i `~/featherclaw-backups/20261220-look/`.
+Kopie z 2026-12-20 na Pi: `~/featherclaw-backups/20261220-v4/`, `~/featherclaw-backups/20261220-look/` i `~/featherclaw-backups/20261220-wiki/`.
 
 Kopia porządku z Maca: `~/featherclaw-backups/20261220-cleanup/`.
 
@@ -176,7 +248,7 @@ Lokalna baza na Macu, `data/featherclaw.db`, to nie jest baza live.
 
 ---
 
-## 9. Git
+## 10. Git
 
 Repozytorium: `https://github.com/PiotrekTumilowicz/featherclaw`
 
@@ -204,11 +276,11 @@ Pull request przez aplikację GitHub wcześniej nie powstawał, bo aplikacja Cur
 
 ---
 
-## 10. Jak zaktualizować stronę
+## 11. Jak zaktualizować stronę
 
 Obecna, sprawdzona droga: zbuduj na Macu i skopiuj wynik do działającego kontenera. Nie resetuje bazy.
 
-### 10.1 Kopia przed zmianą
+### 11.1 Kopia przed zmianą
 
 **Mac, terminal:**
 
@@ -228,7 +300,7 @@ docker cp deploy-featherclaw-1:/app/dist ~/featherclaw-backups/NAZWA/dist
 
 Sprawdź, czy kopia bazy się otwiera, zanim cokolwiek podmienisz.
 
-### 10.2 Build na Macu
+### 11.2 Build na Macu
 
 **Mac, terminal, katalog `~/featherclaw`:**
 
@@ -239,7 +311,7 @@ npx tsc
 
 Frontend ląduje w `web/dist`. Serwer ląduje w `dist`.
 
-### 10.3 Wysłanie do kontenera
+### 11.3 Wysłanie do kontenera
 
 **Mac, terminal:**
 
@@ -272,7 +344,7 @@ console.log(db.prepare("select key, length(value) as n from game_kv where game_i
 EOF
 ```
 
-### 10.4 Pełny rebuild obrazu
+### 11.4 Pełny rebuild obrazu
 
 `docker compose -f deploy/docker-compose.yml up -d --build` buduje obraz od zera z katalogu, w którym leży compose. Na Pi ten katalog nie ma historii gita i nie jest równy kodowi z Maca. Tej drogi nie używaj do zwykłej aktualizacji, dopóki kod na Pi nie zostanie świadomie zsynchronizowany.
 
@@ -280,7 +352,7 @@ Wolumen danych przeżywa rebuild. `down -v` go kasuje.
 
 ---
 
-## 11. Cofnięcie wydania
+## 12. Cofnięcie wydania
 
 Cofasz pliki aplikacji z kopii. Bazy nie cofasz, jeśli po wydaniu ktoś grał: nowsza sesja jest w bieżącej bazie.
 
@@ -296,7 +368,7 @@ Przywrócenie `featherclaw.db` z kopii nadpisuje konta i sesję Pas Snów. To os
 
 ---
 
-## 12. Praca lokalna na Macu
+## 13. Praca lokalna na Macu
 
 **Mac, terminal:**
 
@@ -321,7 +393,7 @@ cd web && npm ci
 
 ---
 
-## 13. Wpisy na stronie
+## 14. Wpisy na stronie
 
 1. Wejdź na `/edit`.
 2. Zaloguj się kontem admin.
@@ -332,7 +404,7 @@ Krótka ściąga edycji: `web/src/site/HOW-TO-POST.md`.
 
 ---
 
-## 14. Czego nie robić
+## 15. Czego nie robić
 
 - Nie resetuj bazy i nie usuwaj wolumenu, żeby „wyczyścić grę”.
 - Nie wklejaj tokenu tunelu, haseł ani zawartości `authorized_keys` do czatu, wiki ani gita.
@@ -342,23 +414,24 @@ Krótka ściąga edycji: `web/src/site/HOW-TO-POST.md`.
 
 ---
 
-## 15. Gdy coś nie działa
+## 16. Gdy coś nie działa
 
 | Objaw | Gdzie sprawdzić |
 |---|---|
 | Domena nie otwiera się, a LAN `:3000` działa | `docker logs cloudflared` na Pi |
 | Ani domena, ani LAN | `docker ps` i `docker logs deploy-featherclaw-1` |
 | `/api/health` nie wraca | kontener aplikacji albo port 3000 |
+| `/api/health` pokazuje inną ścieżkę bazy niż `/app/data/featherclaw.db` | proces nie widzi wolumenu; nie graj na takiej kopii |
 | Stary wygląd po wydaniu | hash w `index.html`, twarde odświeżenie |
 | Gracz Pas Snów nie widzi stołu | logowanie i powiązanie nicku z kartą |
 | Po restarcie zniknęła partia Featherclaw | to pamięć procesu; Pas Snów ma zostać w SQLite |
 
 ---
 
-## 16. Jak aktualizować tę wiki
+## 17. Jak aktualizować tę wiki
 
 1. Popraw `docs/wiki.md`.
 2. Zmień datę w nagłówku.
-3. Jeśli zmienił się host, deploy albo adres, popraw też sekcje 4, 5 i 10.
-4. Wyślij oba dokumenty, `docs/wiki.md` i `docs/pas-snow-instrukcja.md`, razem z wydaniem, komendami z sekcji 10.3.
+3. Jeśli zmienił się host, baza, deploy albo adres, popraw też sekcje 4, 5, 6 i 11.
+4. Wyślij oba dokumenty, `docs/wiki.md` i `docs/pas-snow-instrukcja.md`, razem z wydaniem, komendami z sekcji 11.3.
 5. Admin czyta ją pod `/wiki`. Agent czyta ten sam plik w repo.
