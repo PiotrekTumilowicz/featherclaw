@@ -55,7 +55,8 @@ function V2TintedAsset({
 }
 import './councilScene.css'
 import './lobbyTavern.css'
-import { SceneCanvas } from './site/SceneCanvas'
+import { BezaMark, SceneCanvas } from './site/SceneCanvas'
+import { DisplayToggle } from './site/DisplayToggle'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
 import {
   assassinStorageKey,
@@ -2038,9 +2039,13 @@ function App() {
         {accountMenu}
         {confirmModal}
         <div className="lobby-screen tavern v2-lobby">
-          <a className="lobby-back" href="/" aria-label="Wstecz do BezaSpace">
-            ← Wstecz
-          </a>
+          <header className="lobby-bar">
+            <a className="lobby-brand" href="/" aria-label="Wstecz do BezaSpace">
+              <BezaMark />
+              BezaSpace
+            </a>
+            <DisplayToggle />
+          </header>
           <SceneCanvas
             kind={1}
             label="Featherclaw, zachód słońca"

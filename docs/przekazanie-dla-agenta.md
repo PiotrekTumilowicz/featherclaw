@@ -17,7 +17,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 | Rzecz | Gdzie |
 |---|---|
-| Kod, z którego stoi żywa strona | gałąź `cursor/beza-ui-v10-d5e3`, nie `main` |
+| Kod, z którego stoi żywa strona | do wydania v10 gałąź `cursor/site-wiki-d5e3`; po wydaniu `cursor/beza-ui-v10-d5e3`, nie `main` |
 | Żywa strona | `https://piotrtumilowicz.pl` |
 | Pas Snów | `/pas-snow` |
 | Featherclaw | `/play` |

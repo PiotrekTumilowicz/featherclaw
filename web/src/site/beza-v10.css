@@ -73,6 +73,7 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
   gap: 6px;
 }
 
+.site-brand-logo,
 .site-root .site-brand-logo {
   width: 24px;
   height: 24px;
@@ -368,16 +369,45 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
   display: none;
 }
 
-.lobby-screen.tavern.v2-lobby .lobby-back {
-  position: static;
-  border: 0;
-  background: transparent;
-  color: var(--beza-gold);
-  padding: 0;
+.lobby-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--beza-slate);
+}
+
+.lobby-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 44px;
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 15px;
+  color: var(--beza-paper);
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lobby-bar .site-optics {
+  margin-left: auto;
+}
+
+.lobby-bar .site-nav-link {
+  color: var(--beza-gold);
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 13px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-back {
+  display: none;
 }
 
 .lobby-screen.tavern.v2-lobby .lobby-hero {
@@ -406,12 +436,27 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
   background: transparent;
 }
 
-.lobby-screen.tavern.v2-lobby .lobby-tagline,
-.lobby-screen.tavern.v2-lobby .lobby-build {
+.lobby-screen.tavern.v2-lobby .lobby-tagline {
   color: var(--beza-mist);
   letter-spacing: 0.06em;
   text-transform: none;
   font-size: 13px;
+}
+
+.lobby-screen.tavern.v2-lobby .lobby-build {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.site-optics button::after,
+.lobby-screen button::after,
+.tablelink button::after,
+.account-burger::after {
+  content: none;
+  display: none;
 }
 
 .lobby-screen.tavern.v2-lobby .lobby-panel,
@@ -450,7 +495,53 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
 }
 
 .lobby-banner {
-  max-width: 40rem;
+  display: block;
+  width: min(40rem, 100%);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.account-burger,
+.ps-account-burger {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--beza-slate);
+  border-radius: 0;
+  background: var(--beza-ink);
+}
+
+.account-burger .burger-lines span,
+.ps-account-burger .ps-burger-lines span {
+  background: var(--beza-paper);
+}
+
+.account-panel,
+.ps-account-panel {
+  border-radius: 0;
+  border-color: var(--beza-slate);
+  background: var(--beza-ink);
+  box-shadow: none;
+}
+
+.tablelink.table-shell.council {
+  background: var(--beza-ink);
+  color: var(--beza-paper);
+}
+
+.tablelink.table-shell .topbar {
+  border-bottom: 1px solid var(--beza-slate);
+}
+
+.tablelink.table-shell .topbar-titles h1 {
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-shadow: none;
+}
+
+.tablelink.table-shell button,
+.tablelink.table-shell .quiet {
+  border-radius: 0;
 }
 
 /* Pas Snów chrome */
@@ -466,10 +557,39 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
 .pas-snow-chrome {
   background: #0c0e12;
   border-bottom: 1px solid #42566a;
+  min-height: 52px;
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 .pas-snow-chrome-brand {
-  color: #ffba64;
+  color: #e8e2d6;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pas-snow-chrome-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  color: #e8e2d6;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pas-snow-chrome-context {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.pas-snow-chrome-role {
+  border-radius: 0;
 }
 
 .pas-snow-root .ps-gm-dock,
@@ -517,9 +637,31 @@ html[data-crt='on'] :is(.site-pano, .bs-banner, .lobby-banner, .ps-scene-banner)
 }
 
 @media (max-width: 780px) {
-  .ps-scene-banner,
-  .lobby-banner {
+  .ps-scene-banner {
     display: none;
+  }
+
+  .lobby-screen.tavern.v2-lobby {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .lobby-banner {
+    width: 100%;
+    max-height: 72px;
+    object-fit: cover;
+  }
+
+  .pas-snow-chrome-back span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .pas-snow-chrome-brand {
+    white-space: nowrap;
   }
 }
 

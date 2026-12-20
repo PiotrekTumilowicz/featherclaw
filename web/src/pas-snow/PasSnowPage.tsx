@@ -15,6 +15,7 @@ import {
   type TouchEvent as ReactTouchEvent,
 } from 'react'
 import { AccountMenu, type ViewMode } from './AccountMenu'
+import { BezaMark } from '../site/SceneCanvas'
 import { CharacterPanel } from './CharacterPanel'
 import { DicePanel } from './DicePanel'
 import {
@@ -3305,7 +3306,8 @@ export function PasSnowPage({ onOpenHome }: PasSnowPageProps = {}) {
               onOpenHome()
             }}
           >
-            ← Wstecz
+            <BezaMark />
+            <span>BezaSpace</span>
           </a>
           <span className="pas-snow-chrome-brand">Pas Snów</span>
           <span className="pas-snow-chrome-context" aria-live="polite">
