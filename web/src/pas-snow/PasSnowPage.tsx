@@ -5104,6 +5104,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                 </FloatingPanel>
                 </div>
 
+                <div className="ps-table-side">
                 <div data-deck-page="tools" className="ps-deck-page ps-deck-stack">
                 <FloatingPanel
                   id="tools"
@@ -5480,6 +5481,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     ) : null}
                   </div>
                 </FloatingPanel>
+                </div>
                 </div>
               </MobileDeck>
               </>

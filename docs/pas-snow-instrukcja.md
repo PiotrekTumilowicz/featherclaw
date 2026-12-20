@@ -298,3 +298,4 @@ Przy zmianie UI albo zasad:
 | 2026-12-20 | Host, domena i aktualizacje serwera są w `docs/wiki.md` oraz pod `/wiki` dla admina. Instrukcja stołu zostaje tutaj. |
 | 2026-12-20 | Wygląd: na telefonie większe przyciski skali mapy i zakładki. Zasady stołu, ruch, rzut i zapis sesji bez zmian. CRT Pas Snów nadal włącza się w menu konta. |
 | 2026-12-20 | Wygląd v10: grafit, ciepła biel i bursztyn na stronie, lobby i stole. Plansza, edytor, ruch, rzut i zapis sesji bez zmian. |
+| 2026-12-20 | Stół MG i gracza: płaskie grafitowe okna bez gradientów. Na desktopie mapa jest po lewej, a narzędzia, karta, notatki i rzut stoją w jednej kolumnie po prawej. Na telefonie mapa zostaje pierwsza, a pasek dowodzenia jest w zakładce Dowodzenie. Ruch, rzut, zapis i plansza 12×8 bez zmian. |
