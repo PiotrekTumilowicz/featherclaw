@@ -283,6 +283,85 @@
   padding-inline: 12px;
 }
 
+/* SiteChrome and the optional seat list are extra rows. The scene keeps the free height. */
+.tablelink.table-shell.council:has(> .beza-chrome) {
+  grid-template-rows: auto auto auto minmax(10rem, 1fr) auto auto auto;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .beza-chrome {
+  grid-row: 1;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .topbar {
+  grid-row: 2;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .table-chrome {
+  grid-row: 3;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .council-scene {
+  grid-row: 4;
+  min-height: 0;
+  align-self: stretch;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .fc-seats {
+  grid-row: 5;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .council-role-rail {
+  grid-row: 6;
+}
+
+.tablelink.table-shell.council:has(> .beza-chrome) > .table-dock {
+  grid-row: 7;
+}
+
+@media (max-width: 520px) {
+  .tablelink.table-shell.council > .beza-chrome {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-block: 2px;
+  }
+
+  .tablelink.table-shell.council .beza-chrome-optics {
+    gap: 4px;
+  }
+
+  .tablelink.table-shell.council .site-crt-range {
+    width: 36px;
+  }
+
+  .tablelink.table-shell.council:has(> .beza-chrome) > .council-scene {
+    min-height: 10rem;
+  }
+}
+
+@media (max-width: 700px) {
+  body:has(.table-shell.council) .account-menu {
+    top: 3.55rem;
+    right: 8px;
+    left: auto;
+    bottom: auto;
+  }
+}
+
+@media (max-height: 700px) {
+  .tablelink.table-shell.council:has(> .beza-chrome) {
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .tablelink.table-shell.council:has(> .beza-chrome) > .council-scene {
+    height: 42dvh;
+    min-height: 10rem;
+  }
+}
+
 @media (min-width: 950px) {
   .site-landing {
     grid-template-columns: 36% 64%;

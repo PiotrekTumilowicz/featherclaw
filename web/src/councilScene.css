@@ -80,9 +80,11 @@
   /* contain: szerokość I wysokość sceny (cq*), bez absolute top% */
   position: relative;
   z-index: 1;
-  left: auto;
+  left: 0;
   top: auto;
   transform: none;
+  justify-self: center;
+  align-self: center;
   width: min(
     100%,
     calc(100cqh * var(--nest-aw, 1774) / var(--nest-ah, 887))
@@ -104,6 +106,7 @@
     calc(100cqh * 0.72 * var(--nest-aw, 1312) / var(--nest-ah, 1199)),
     30rem
   );
+  max-width: 88%;
   max-height: 72%;
   z-index: 0;
 }
@@ -361,6 +364,7 @@ html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
     calc(100cqh * 0.7 * var(--nest-aw, 1600) / var(--nest-ah, 1200)),
     30rem
   );
+  max-width: 90%;
   max-height: 68%;
 }
 
@@ -1163,8 +1167,10 @@ button.role-rail-peek::after {
       calc(100cqh * 0.7 * var(--nest-aw, 1312) / var(--nest-ah, 1199)),
       22rem
     );
+    max-width: 92%;
     max-height: 70%;
     top: auto;
+    left: 0;
     transform: none;
   }
 
@@ -1174,6 +1180,7 @@ button.role-rail-peek::after {
       calc(100cqh * 0.68 * var(--nest-aw, 1600) / var(--nest-ah, 1200)),
       22rem
     );
+    max-width: 94%;
     max-height: 66%;
   }
 
@@ -1353,5 +1360,27 @@ body:has(.table-shell.council)::after {
   box-shadow:
     inset 0 0 48px 16px rgba(0, 0, 0, 0.14),
     inset 0 0 90px 36px rgba(0, 0, 0, 0.08);
+}
+
+/* Gniazdo zostaje na środku sceny: bez przesunięcia left/transform i bez szerszego pudełka niż stół. */
+.council-scene .council-stage > .nest-stack {
+  position: relative;
+  left: 0;
+  right: auto;
+  inset-inline: auto;
+  margin-inline: auto;
+  justify-self: center;
+  align-self: center;
+  max-width: 100%;
+  transform: none;
+}
+
+@supports not (width: 1cqh) {
+  .council-scene.art-v2 .council-stage .nest-stack,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
+    width: min(92%, 22rem);
+    max-width: 92%;
+    height: auto;
+  }
 }
 
