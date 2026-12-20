@@ -27,6 +27,8 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 `main` na GitHubie jest starszy niż gra na żywo. Katalog `~/featherclaw` na Raspberry Pi nie ma commitów i nie jest źródłem kodu.
 
+Po wydaniu responsywnym strona główna ma logo Bezy i banery gier. Układ wąskiego ekranu jest w `web/src/responsive.css`. To warstwa wyglądu. Nie przenoś tam zasad gry.
+
 Zacznij od sprawdzenia gałęzi i od przeczytania obu dokumentów. Nie zaczynaj od przebudowy.
 
 ---

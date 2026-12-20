@@ -296,3 +296,4 @@ Przy zmianie UI albo zasad:
 | 2026-12-20 | v4: galeria 32 wyglądów, warstwa obiektów, 48 kafelków, szablony scen, biblioteka PNG 32×32, pauza animacji. Stare sesje bez `objects` i karty bez `avatarId` czytają się bez migracji tabel. |
 | 2026-12-20 | Plansza rysuje teren, rekwizyty, światło i ruch jak makieta v4. Pod mapą są przyciski atmosfery i siatki. Zapisane mapy zostają; nowa pusta scena „Most przy młynie” dostaje układ z makiety. |
 | 2026-12-20 | Host, domena i aktualizacje serwera są w `docs/wiki.md` oraz pod `/wiki` dla admina. Instrukcja stołu zostaje tutaj. |
+| 2026-12-20 | Wygląd: na telefonie większe przyciski skali mapy i zakładki. Zasady stołu, ruch, rzut i zapis sesji bez zmian. CRT Pas Snów nadal włącza się w menu konta. |

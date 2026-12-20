@@ -1,3 +1,4 @@
+import { DisplayToggle } from './DisplayToggle'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   authHeaders,
@@ -257,7 +258,7 @@ export function EditPage({ onOpenHome }: Props) {
           <p className="site-brand">
             <img
               className="site-brand-logo"
-              src="/pixel-cat.svg"
+              src="/beza-outline.png"
               alt=""
               width={18}
               height={18}
@@ -282,6 +283,7 @@ export function EditPage({ onOpenHome }: Props) {
             >
               Wstecz
             </a>
+            <DisplayToggle />
           </nav>
         </header>
 

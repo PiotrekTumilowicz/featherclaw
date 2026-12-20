@@ -1,6 +1,6 @@
 # Wiki BezaSpace, Featherclaw i Pas Snów
 
-Stan na **2026-12-20** (Europe/Warsaw). To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
+Stan na **2026-12-20** (Europe/Warsaw), po wydaniu wyglądu responsywnego. To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
 
 Nie ma tu haseł, tokenów ani kluczy. Token tunelu Cloudflare żyje tylko w kontenerze na Raspberry Pi i nie należy go wypisywać.
 
@@ -30,7 +30,7 @@ Komendy poniżej mają etykietę konsoli. Nie wklejaj komendy z Maca do SSH i od
 
 | Adres | Co to jest |
 |---|---|
-| `https://piotrtumilowicz.pl/` | BezaSpace: blog i portfolio |
+| `https://piotrtumilowicz.pl/` | BezaSpace: blog, banery gier i wpisy |
 | `https://piotrtumilowicz.pl/play` | Featherclaw, gra przy stole |
 | `https://piotrtumilowicz.pl/pas-snow` | Pas Snów, stół RPG |
 | `https://piotrtumilowicz.pl/edit` | Edycja wpisów, tylko admin |
@@ -69,6 +69,8 @@ Jeden proces Node serwuje stronę, API i WebSocket na porcie **3000**.
 | Obraz Dockera | `deploy/Dockerfile`, `deploy/docker-compose.yml` | Build i port 3000 |
 
 Marka strony: **BezaSpace**. Dawna nazwa: Nestspace.
+
+Strona główna pokazuje logo Bezy i banery Featherclaw oraz Pas Snów. Tap Tap jest zapowiedzią i nie otwiera gry. Na `/`, `/edit` i `/wiki` jest przełącznik CRT. Zapisuje się w przeglądarce pod kluczem `fc-crt`, tym samym co lobby Featherclaw. Pas Snów ma osobny przełącznik w menu konta i osobny klucz `pas-snow-crt`. Na wąskim ekranie nawigacja i zakładki stołu mają wysokość pod dotyk. Plansza Pas Snów zostaje siatką 12×8.
 
 ---
 

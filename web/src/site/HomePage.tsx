@@ -1,3 +1,4 @@
+import { DisplayToggle } from './DisplayToggle'
 import { useEffect, useState, type MouseEvent } from 'react'
 import {
   SITE_BLURB,
@@ -71,7 +72,7 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
           <p className="site-brand" aria-label={SITE_NAME}>
             <img
               className="site-brand-logo"
-              src="/pixel-cat.svg"
+              src="/beza-outline.png"
               alt=""
               width={18}
               height={18}
@@ -81,7 +82,7 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
           </p>
           <nav className="site-nav" aria-label="Nawigacja">
             <a className="site-nav-link" href="#wpisy">
-              Wpisy
+              Blog
             </a>
             <a className="site-nav-link" href="/play" onClick={goPlay}>
               Featherclaw
@@ -93,6 +94,7 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
               Edit
             </a>
             <SiteAccountChrome onOpenEdit={onOpenEdit} />
+            <DisplayToggle />
           </nav>
         </header>
 
@@ -105,32 +107,18 @@ export function HomePage({ onOpenPlay, onOpenPasSnow, onOpenEdit }: Props) {
             {SITE_NAME}
           </h1>
           <p className="site-hero-lead">{SITE_BLURB}</p>
-          <div className="site-hero-actions">
-            <a className="site-btn filled" href="#wpisy">
-              Przeglądaj wpisy
-            </a>
-            <a className="site-btn outline" href="/play" onClick={goPlay}>
-              Otwórz Featherclaw
-            </a>
-            <a
-              className="site-btn outline"
-              href="/pas-snow"
-              onClick={goPasSnow}
-            >
-              Pas Snów
-            </a>
-          </div>
         </section>
 
-        <section className="site-about" id="o" aria-labelledby="about-title">
-          <h2 id="about-title">O stronie</h2>
-          <p>
-            BezaSpace to osobisty blog i portfolio — miejsce na eksperymenty,
-            małe gry i mieszane notatki. Na razie playground do nauki, który
-            może urosnąć. Featherclaw to pierwszy wpis w feedzie, nie cała
-            strona.
-          </p>
+        <section className="bs-games" aria-label="Gry">
+          <a href="/play" onClick={goPlay}><img src="/bs-1.png" alt="" />Featherclaw</a>
+          <a href="/pas-snow" onClick={goPasSnow}><img src="/bs-2.png" alt="" />Pas Snów</a>
+          <div><img src="/bs-3.png" alt="" />Tap Tap <small>PICO-8 · wkrótce</small></div>
         </section>
+
+        <details className="site-about" id="o">
+          <summary>O stronie</summary>
+          <p>Tu opisuję, jak buduję gry, testuję pomysły i utrzymuję własny serwer.</p>
+        </details>
 
         <section className="site-feed" id="wpisy" aria-labelledby="feed-title">
           <div className="site-feed-head">

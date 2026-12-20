@@ -8,6 +8,7 @@ import { HomePage } from './site/HomePage.tsx'
 import { WikiPage } from './site/WikiPage.tsx'
 import { PasSnowPage } from './pas-snow/PasSnowPage.tsx'
 import './pas-snow/index.css'
+import './responsive.css'
 
 function pathIsPlay(pathname: string): boolean {
   return pathname === '/play' || pathname.startsWith('/play/')
