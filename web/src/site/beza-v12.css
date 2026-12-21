@@ -88,7 +88,9 @@ label,
 
 .beza-menu-head h2 {
   margin: 0;
+  flex: 0 0 auto;
   font-size: 22px;
+  white-space: nowrap;
 }
 
 .beza-menu-body {
@@ -265,8 +267,12 @@ label,
     align-items: center;
   }
 
+  .pas-snow-chrome-start {
+    flex-wrap: wrap;
+  }
   .pas-snow-chrome-where {
-    max-width: 9rem;
+    flex: 1 1 10rem;
+    max-width: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -483,4 +489,142 @@ button,
   .pas-snow-root main.player-layout .ps-board-host .board {
     --ps-cell: calc(min(100cqi / 12, 100cqh / 8) * var(--ps-map-zoom, 1));
   }
+}
+
+/* Menu: keep the header accessible while the body scrolls. */
+.beza-chrome .beza-menu[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(94dvh, 52rem);
+  border-radius: 6px;
+}
+.beza-chrome .beza-menu-head { flex: none; padding: 6px 16px; }
+.beza-chrome .beza-menu-body {
+  min-height: 0;
+  max-height: none;
+  gap: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #42566a transparent;
+}
+.beza-chrome .beza-menu-body section { min-width: 0; margin: 0; padding: 0; }
+.beza-chrome .beza-menu h3 {
+  font: 600 14px/1.35 system-ui, sans-serif;
+  color: #b6c8d6;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.beza-chrome .beza-menu-links, .beza-account-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.beza-chrome .beza-signin[open] { grid-column: 1 / -1; }
+.beza-chrome .beza-signin[open] + a { grid-column: 1 / -1; }
+.beza-chrome .beza-menu-stack { gap: 12px; }
+.beza-chrome .beza-signin form { margin-top: 12px; }
+.beza-chrome .beza-menu :is(a,button,summary) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+}
+.beza-chrome .beza-menu button[type=submit] {
+  justify-content: center;
+}
+.beza-chrome .beza-menu :is(a,button,summary,input),
+.beza-chrome button.beza-chrome-menu {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  font: 500 16px/1.35 system-ui, sans-serif;
+  color: #e8e2d6;
+  background: transparent;
+  border: 1px solid #42566a;
+  border-radius: 4px;
+  box-shadow: none;
+  text-shadow: none;
+  transform: none;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.beza-chrome button.beza-chrome-menu { margin-left: auto; padding-inline: 14px; }
+.beza-chrome .beza-menu-head button,
+.beza-chrome .beza-menu-links a { border-color: transparent; }
+.beza-chrome .beza-menu-head button {
+  width: auto;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.beza-chrome .beza-menu-user {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #e8e2d6;
+}
+.beza-chrome button.beza-chrome-menu::after,
+.beza-chrome .beza-menu button::after {
+  content: none;
+  display: none;
+  animation: none;
+}
+.beza-chrome button.beza-chrome-menu:hover:not(:disabled),
+.beza-chrome .beza-menu button:hover:not(:disabled),
+.beza-chrome button.beza-chrome-menu:active:not(:disabled),
+.beza-chrome .beza-menu button:active:not(:disabled) {
+  transform: none;
+  animation: none;
+  letter-spacing: normal;
+  box-shadow: none;
+}
+.beza-chrome .beza-menu .site-optics button[aria-pressed='true'] {
+  border-color: #ffba64;
+  color: #ffba64;
+  background: #272422;
+}
+.beza-chrome .beza-menu-links a.is-active {
+  background: #272422;
+  box-shadow: inset 3px 0 #ffba64;
+  color: #ffca88;
+}
+.beza-chrome .beza-menu :is(a,button,summary):hover { color: #ffca88; background: #222c39; }
+.beza-chrome .beza-menu :is(a,button,summary,input):focus-visible {
+  outline: 2px solid #ffca88;
+  outline-offset: 1px;
+}
+.beza-chrome .beza-signin summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.beza-signin summary::-webkit-details-marker { display:none; }
+.beza-signin summary::after { content: '+'; }
+.beza-signin[open] summary::after { content: '−'; }
+.beza-chrome .beza-menu :is(button[type=submit],.beza-signin:not([open]) summary) {
+  background: #ffba64;
+  border-color: #ffba64;
+  color: #14171c;
+  font-weight: 650;
+}
+.beza-chrome .beza-menu :is(button[type=submit],.beza-signin:not([open]) summary):hover {
+  background: #ffd08c;
+  border-color: #ffd08c;
+  color: #14171c;
+}
+.beza-chrome .beza-menu .site-optics { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.beza-chrome .beza-menu .site-optics button { text-align: left; }
+.beza-chrome .beza-menu input[type=range] { border: none; padding: 0; accent-color: #ffba64; }
+.beza-chrome .beza-menu .site-crt-label { font: 14px/1.4 system-ui,sans-serif; gap: 0; }
+.site-root .bs-games .bs-cover { padding-block: 10px; }
+.site-root .site-feed .site-post-fold summary { min-height: 44px; padding-block: 12px; }
+.pas-snow-root .ps-mobile-tabs button.ps-mobile-tab { font-size: 14px !important; letter-spacing: 0; text-transform: none; }
+@media (max-width: 700px) {
+  .site-root .site-shell { gap: 24px; }
+  .site-root .bs-games { row-gap: 4px; }
 }

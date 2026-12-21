@@ -152,9 +152,9 @@ export function SiteChrome({ current, onNavigate, extra, crt }: Props) {
             <h3>Konto</h3>
             {user ? (
               <div className="beza-menu-stack">
-                <p>
+                <p className="beza-menu-user">
                   {user.name}
-                  {user.isAdmin ? ' · admin' : ''}
+                  {user.isAdmin ? ' · admin' : user.isGm ? ' · MG' : ''}
                 </p>
                 <a href="/konto" onClick={(e) => go(e, '/konto')}>
                   Profil i zmiana hasła
@@ -164,38 +164,43 @@ export function SiteChrome({ current, onNavigate, extra, crt }: Props) {
                 </button>
               </div>
             ) : (
-              <form
-                className="beza-menu-stack"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void login()
-                }}
-              >
-                <label>
-                  Nick
-                  <input
-                    value={nick}
-                    autoComplete="username"
-                    onChange={(e) => setNick(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Hasło
-                  <input
-                    type="password"
-                    value={password}
-                    autoComplete="current-password"
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
-                {authError ? <p className="beza-menu-error">{authError}</p> : null}
-                <button type="submit" disabled={busy}>
-                  Zaloguj
-                </button>
+              <div className="beza-account-actions">
+                <details className="beza-signin">
+                  <summary>Zaloguj</summary>
+                  <form
+                    className="beza-menu-stack"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void login()
+                    }}
+                  >
+                    <label>
+                      Nick
+                      <input
+                        value={nick}
+                        autoComplete="username"
+                        onChange={(e) => setNick(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Hasło
+                      <input
+                        type="password"
+                        value={password}
+                        autoComplete="current-password"
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                    </label>
+                    {authError ? <p className="beza-menu-error">{authError}</p> : null}
+                    <button type="submit" disabled={busy}>
+                      Zaloguj się
+                    </button>
+                  </form>
+                </details>
                 <a href="/konto" onClick={(e) => go(e, '/konto')}>
                   Załóż konto
                 </a>
-              </form>
+              </div>
             )}
           </section>
           <section>
