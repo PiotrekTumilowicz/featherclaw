@@ -445,6 +445,7 @@ function getNestSeatPosition(
   layout: 'circle' | 'oval' = 'circle',
   /** Szersze gniazdo (bez PNG / CSS): ciaśniejszy ry, szerszy rx — ptaki czytelne. */
   wide = false,
+  tight = false,
 ): { x: number; y: number } {
   if (count <= 0) return { x: 50, y: 78 }
 
@@ -452,7 +453,13 @@ function getNestSeatPosition(
   const dense = count >= 9
   const mid = count >= 6
   const rx =
-    wide
+    tight
+      ? dense
+        ? 30
+        : mid
+          ? 32
+          : 34
+      : wide
       ? dense
         ? 46
         : mid
@@ -470,7 +477,13 @@ function getNestSeatPosition(
             ? 34
             : 32
   const ry =
-    wide
+    tight
+      ? dense
+        ? 28
+        : mid
+          ? 30
+          : 32
+      : wide
       ? dense
         ? 38
         : mid
@@ -2579,6 +2592,7 @@ function App() {
                           seatN,
                           seatLayout,
                           wideNest,
+                          mobileOval,
                         )
                         return (
                           <div
@@ -2602,6 +2616,7 @@ function App() {
                     seatN || 1,
                     seatLayout,
                     wideNest,
+                    mobileOval,
                   )
                   const isSelf = !!you && p.id === you.id
                   const canKick =

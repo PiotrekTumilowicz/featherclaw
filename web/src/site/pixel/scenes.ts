@@ -382,46 +382,66 @@ function oval(
   }
 }
 
-/** Pokój rady: tawerna, kominek i okno. 320×180, ta sama paleta co lobby. */
-export function drawTavernRoom(ctx: Ctx, tick: number) {
+/** Pokój rady: tawerna, kominek i okno. Rysunek dopasowuje się do proporcji sceny. */
+export function drawTavernRoom(
+  ctx: Ctx,
+  tick: number,
+  width = 320,
+  height = 180,
+) {
   const { ink, deep, slate, paper, gold, red, orange, violet, teal, brown } = ROOM
-  rect(ctx, 0, 0, 320, 180, ink)
-  rect(ctx, 0, 0, 320, 116, deep)
-  for (let y = 10; y < 108; y += 12) rect(ctx, 0, y, 320, 1, slate)
-  rect(ctx, 0, 0, 320, 7, ink)
-  rect(ctx, 0, 108, 320, 10, brown)
-  rect(ctx, 0, 108, 320, 2, orange)
+  const floorY = Math.round(height * 0.62)
+  const wallH = floorY
+  rect(ctx, 0, 0, width, height, ink)
+  rect(ctx, 0, 0, width, wallH, deep)
+  for (let y = 8; y < wallH - 8; y += 12) rect(ctx, 0, y, width, 1, slate)
+  rect(ctx, 0, 0, width, 6, ink)
+  rect(ctx, 0, floorY - 8, width, 8, brown)
+  rect(ctx, 0, floorY - 8, width, 2, orange)
 
-  rect(ctx, 126, 14, 68, 56, ink)
-  rect(ctx, 130, 18, 60, 48, slate)
-  rect(ctx, 158, 18, 2, 48, ink)
-  rect(ctx, 130, 40, 60, 2, ink)
-  disc(ctx, 160, 36, 9, gold)
-  rect(ctx, 168, 30, 7, 11, slate)
-  rect(ctx, 148, 28, 1, 1, paper)
-  rect(ctx, 176, 48, 1, 1, paper)
+  const winW = Math.max(36, Math.round(width * 0.28))
+  const winH = Math.max(28, Math.round(wallH * 0.48))
+  const winX = Math.round((width - winW) / 2)
+  const winY = Math.max(8, Math.round(wallH * 0.12))
+  rect(ctx, winX - 3, winY - 3, winW + 6, winH + 6, ink)
+  rect(ctx, winX, winY, winW, winH, slate)
+  rect(ctx, winX + Math.round(winW / 2), winY, 2, winH, ink)
+  rect(ctx, winX, winY + Math.round(winH / 2), winW, 2, ink)
+  const moonR = Math.max(5, Math.round(Math.min(winW, winH) * 0.16))
+  disc(ctx, winX + Math.round(winW / 2), winY + Math.round(winH * 0.42), moonR, gold)
+  rect(ctx, winX + Math.round(winW * 0.62), winY + Math.round(winH * 0.28), Math.max(4, moonR), Math.max(6, moonR + 2), slate)
+  rect(ctx, winX + 6, winY + 6, 1, 1, paper)
+  rect(ctx, winX + winW - 8, winY + winH - 8, 1, 1, paper)
 
-  rect(ctx, 14, 44, 58, 74, brown)
-  rect(ctx, 12, 42, 62, 6, orange)
-  rect(ctx, 22, 56, 42, 52, ink)
+  const fireW = Math.max(28, Math.round(width * 0.2))
+  const fireH = Math.max(36, Math.round(wallH * 0.62))
+  const fireX = Math.max(4, Math.round(width * 0.04))
+  const fireY = floorY - fireH - 2
+  rect(ctx, fireX, fireY, fireW, fireH, brown)
+  rect(ctx, fireX - 2, fireY - 3, fireW + 4, 5, orange)
+  rect(ctx, fireX + 5, fireY + 8, fireW - 10, fireH - 12, ink)
   const flicker = tick % 6
-  rect(ctx, 32, 78 - (flicker % 3), 24, 26, red)
-  rect(ctx, 37, 68 - (flicker % 2), 14, 28, orange)
-  rect(ctx, 41, 60 + (flicker % 3), 6, 18, gold)
-  rect(ctx, 43, 70, 3, 8, paper)
+  const flameX = fireX + Math.round(fireW * 0.32)
+  rect(ctx, flameX, fireY + fireH - 28 - (flicker % 3), Math.round(fireW * 0.4), 22, red)
+  rect(ctx, flameX + 3, fireY + fireH - 34 - (flicker % 2), Math.round(fireW * 0.24), 22, orange)
+  rect(ctx, flameX + 6, fireY + fireH - 38 + (flicker % 3), 5, 14, gold)
+  rect(ctx, flameX + 7, fireY + fireH - 28, 2, 6, paper)
 
-  rect(ctx, 0, 118, 320, 62, brown)
-  for (let y = 124; y < 180; y += 7) rect(ctx, 0, y, 320, 1, deep)
-  for (let x = 0; x < 320; x += 32) rect(ctx, x, 118, 1, 62, deep)
-  rect(ctx, 28, 122, 78, 3, orange)
-  rect(ctx, 40, 126, 52, 2, gold)
-  if (tick % 4 < 2) rect(ctx, 52, 129, 24, 1, orange)
+  rect(ctx, 0, floorY, width, height - floorY, brown)
+  for (let y = floorY + 6; y < height; y += 7) rect(ctx, 0, y, width, 1, deep)
+  for (let x = 0; x < width; x += 32) rect(ctx, x, floorY, 1, height - floorY, deep)
+  const glow = Math.min(width - 8, fireX + fireW + 36)
+  rect(ctx, fireX + 8, floorY + 4, Math.max(24, glow - fireX), 3, orange)
+  rect(ctx, fireX + 16, floorY + 8, Math.max(16, glow - fireX - 16), 2, gold)
+  if (tick % 4 < 2) rect(ctx, fireX + 22, floorY + 11, 18, 1, orange)
 
-  rect(ctx, 244, 28, 62, 7, brown)
-  rect(ctx, 250, 16, 9, 12, teal)
-  rect(ctx, 264, 14, 8, 14, violet)
-  rect(ctx, 278, 18, 12, 10, gold)
-  rect(ctx, 292, 20, 8, 8, orange)
+  if (width >= 220) {
+    const shelfX = width - Math.round(width * 0.22)
+    rect(ctx, shelfX, Math.round(wallH * 0.22), Math.round(width * 0.18), 6, brown)
+    rect(ctx, shelfX + 4, Math.round(wallH * 0.12), 8, 12, teal)
+    rect(ctx, shelfX + 16, Math.round(wallH * 0.1), 7, 14, violet)
+    rect(ctx, shelfX + 28, Math.round(wallH * 0.14), 10, 10, gold)
+  }
 }
 
 /** Drewniany stół i świece. 200×120, przezroczyste tło. */

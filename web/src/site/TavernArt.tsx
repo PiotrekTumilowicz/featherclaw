@@ -39,7 +39,39 @@ function usePixelLoop(
 }
 
 export function TavernRoom() {
-  const ref = usePixelLoop(320, 180, drawTavernRoom, true)
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    const parent = canvas?.parentElement
+    if (!canvas || !parent) return
+    let tick = 0
+    let timer = 0
+    const paint = () => {
+      const box = parent.getBoundingClientRect()
+      const portrait = box.height > box.width * 1.05
+      const width = portrait ? 120 : 320
+      const height = portrait ? 168 : 180
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      const ctx = canvas.getContext('2d')
+      if (ctx) drawTavernRoom(ctx, tick, width, height)
+    }
+    const loop = () => {
+      if (!document.hidden && !motionPaused()) tick += 1
+      paint()
+      timer = window.setTimeout(loop, 160)
+    }
+    paint()
+    const observer = new ResizeObserver(paint)
+    observer.observe(parent)
+    timer = window.setTimeout(loop, 160)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [])
   return (
     <canvas
       ref={ref}

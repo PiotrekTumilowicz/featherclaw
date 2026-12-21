@@ -951,8 +951,8 @@ button.role-rail-peek:hover:not(:disabled) {
   z-index: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 22% 42%;
+  object-fit: fill;
+  object-position: center;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
@@ -1009,6 +1009,7 @@ html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .counci
   image-rendering: crisp-edges;
   animation: hood-breathe 2.8s steps(4, end) infinite;
   animation-delay: calc(var(--i, 0) * -0.35s);
+  filter: drop-shadow(-2px 1px 0 rgba(237, 120, 66, 0.55));
 }
 
 .council-seat.is-empty {
@@ -1098,6 +1099,12 @@ button.role-rail-peek:hover:not(:disabled) {
   box-shadow: none;
 }
 
+.table-shell.council .table-dock button:disabled {
+  opacity: 1;
+  color: var(--beza-mist, #97afba);
+  border-color: var(--beza-slate, #42566a);
+}
+
 .table-shell.council button.council-seat {
   border: 0;
   background: transparent;
@@ -1171,8 +1178,8 @@ html[data-motion='paused'] .council-scene .tavern-table {
   }
 
   .council-scene .tavern-room {
-    object-fit: cover;
-    object-position: 8% 40%;
+    object-fit: fill;
+    object-position: center;
   }
 }
 
