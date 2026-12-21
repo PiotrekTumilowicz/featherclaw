@@ -113,7 +113,7 @@ export function MobileDeck({
     if (!target) return
     skipIo.current = true
     target.scrollIntoView({
-      behavior: 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       inline: 'start',
       block: 'nearest',
     })
@@ -144,10 +144,10 @@ export function useMobileDeck(defaultId: string) {
 }
 
 export const PLAYER_DECK_PAGES: DeckPage[] = [
-  { id: 'map', label: 'Plansza' },
+  { id: 'map', label: 'Mapa' },
   { id: 'hero', label: 'Postać' },
   { id: 'notes', label: 'Notatki' },
-  { id: 'log', label: 'Logi' },
+  { id: 'log', label: 'Dziennik' },
 ]
 
 /** Widok stołu — plansza gry, nie edytor mapy (edytor = Sceny → Edytuj mapę). */

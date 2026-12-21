@@ -14,7 +14,7 @@ export function TapTapPage({ onNavigate }: Props) {
       <div className="site-shell">
         <SiteChrome current="tap" onNavigate={onNavigate} />
         <section className="site-welcome" aria-labelledby="tap-title">
-          <p className="site-hero-kicker">PICO-8 · wkrótce</p>
+          <p className="site-hero-kicker">PICO-8</p>
           <h1 id="tap-title" className="site-hero-title">
             Tap Tap
           </h1>
@@ -27,9 +27,7 @@ export function TapTapPage({ onNavigate }: Props) {
         <section className="site-about" aria-labelledby="tap-soon">
           <h2 id="tap-soon">Wkrótce</h2>
           <p>
-            Tap Tap powstanie na konsolę fantasy PICO-8. Tutaj pojawi się
-            pierwsza grywalna wersja. Ta strona jest zapowiedzią i nie otwiera
-            gry.
+            Pierwsza wersja Tap Tap na PICO-8 pojawi się tutaj. Ta strona jeszcze nie otwiera gry.
           </p>
           <p>
             <a

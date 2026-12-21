@@ -571,6 +571,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   const uiPrefsHydrated = useRef(false)
   const uiPrefsTimer = useRef<number | null>(null)
   const playerDeck = useMobileDeck('map')
+  const sidePage = playerDeck.active === 'map' ? 'hero' : playerDeck.active
   const gmTableDeck = useMobileDeck('map')
   const [scenes, setScenes] = useState<Scene[]>(() => defaultScenes())
   const [editingScene, setEditingScene] = useState(0)
@@ -655,6 +656,19 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     x: number
     y: number
   }>({ timer: null, cellKey: null, x: 0, y: 0 })
+
+  function currentToolLabel() {
+    if (tool === 'fog-reveal') return 'Odsłanianie mgły'
+    if (tool === 'fog-hide') return 'Zakrywanie mgłą'
+    if (mapLayer === 'terrain' || isTerrainTool(tool, customTiles)) {
+      if (mapEditMode === 'select') return 'Zaznaczanie pól'
+      if (mapEditMode === 'erase') return 'Gumka'
+      if (mapEditMode === 'eyedrop') return 'Pobierz z pola'
+      const tile = findTile(tool, customTiles)?.label || tool
+      return mapEditMode === 'fill' ? 'Wypełnij · ' + tile : tile
+    }
+    return tool === 'move' ? 'Przesuwanie' : names[tool] || tool
+  }
 
   function pickMapTool(next: string) {
     setMapSheet(false)
@@ -3473,12 +3487,22 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
           </div>
 
           {!isGM ? (
-            <MobileDeckTabs
-              pages={PLAYER_DECK_PAGES}
-              active={playerDeck.active}
-              onSelect={playerDeck.setActive}
-              label="Widok gracza"
-            />
+            <>
+              <MobileDeckTabs
+                pages={PLAYER_DECK_PAGES}
+                active={playerDeck.active}
+                onSelect={playerDeck.setActive}
+                label="Widok gracza"
+              />
+              <nav className="ps-side-tabs" aria-label="Panel gracza">
+                {PLAYER_DECK_PAGES.slice(1).map(({ id, label }) => (
+                  <button key={id} type="button" aria-pressed={sidePage === id}
+                    onClick={() => playerDeck.setActive(id)}>
+                    {label}
+                  </button>
+                ))}
+              </nav>
+            </>
           ) : null}
 
           {isGM && gmPanel === null ? (
@@ -4076,14 +4100,14 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                         className="ps-map-aux-btn"
                         onClick={() => fogSetAll(true)}
                       >
-                        Całość on
+                        Odsłoń wszystko
                       </button>
                       <button
                         type="button"
                         className="ps-map-aux-btn"
                         onClick={() => fogSetAll(false)}
                       >
-                        Całość off
+                        Zakryj wszystko
                       </button>
                     </div>
                   </div>
@@ -4094,6 +4118,9 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                   <div className="ps-map-canvas-meta">
                     <span className="town">{scene.info.town}</span>
                     <strong>{scene.info.sceneTitle}</strong>
+                    <small className="ps-edit-state">
+                      {activeSceneIndex === liveScene ? 'Scena na żywo' : 'Poza stołem'}
+                    </small>
                   </div>
                   <div
                     className="ps-map-canvas-board"
@@ -4144,7 +4171,8 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       className="ps-map-tool-now"
                       onClick={() => setMapSheet(true)}
                     >
-                      Zmień · {tool === 'move' ? 'Przesuwanie' : findTile(tool, customTiles)?.label || tool}
+                      <span>{currentToolLabel()}</span>
+                      <span className="ps-change-tool">Zmień narzędzie</span>
                     </button>
                     <button
                       type="button"
@@ -5175,14 +5203,14 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     className="ps-table-cmd-btn"
                     onClick={() => fogSetAll(true)}
                   >
-                    Całość on
+                    Odsłoń wszystko
                   </button>
                   <button
                     type="button"
                     className="ps-table-cmd-btn"
                     onClick={() => fogSetAll(false)}
                   >
-                    Całość off
+                    Zakryj wszystko
                   </button>
                 </div>
                 <label className="ps-table-cmd-group ps-table-cmd-mood">
@@ -5355,14 +5383,14 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                         className="ps-permit-chip"
                         onClick={() => fogSetAll(true)}
                       >
-                        Całość on
+                        Odsłoń wszystko
                       </button>
                       <button
                         type="button"
                         className="ps-permit-chip"
                         onClick={() => fogSetAll(false)}
                       >
-                        Całość off
+                        Zakryj wszystko
                       </button>
                     </div>
                     <div className="ps-live-group" role="group" aria-label="Akcje">
@@ -5671,7 +5699,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
           </section>
           ) : (
             <MobileDeck
-              className="ps-player-deck"
+              className={'ps-player-deck side-' + sidePage}
               pages={PLAYER_DECK_PAGES}
               active={playerDeck.active}
               onActive={playerDeck.setActive}
@@ -5706,11 +5734,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     grid={mapGrid}
                   />
                 </details>
-                <p className="ps-scene-where" aria-live="polite">
-                  <strong>
-                    {scene.info.town} · {scene.info.sceneTitle}
-                  </strong>
-                </p>
                 {scene.info.description ? (
                   <SceneDescription
                     text={scene.info.description}

@@ -1629,6 +1629,16 @@ function App() {
 
   function requireAccount(): boolean {
     if (account) return true
+    if (!inRoom) {
+      const lobby = document.querySelector('.lobby-screen.tavern')
+      lobby?.querySelector<HTMLButtonElement>('.beza-chrome-menu')?.click()
+      const login = lobby?.querySelector<HTMLDetailsElement>('.beza-signin')
+      if (login) {
+        login.open = true
+        login.querySelector('input')?.focus()
+      }
+      return false
+    }
     setMenuOpen(true)
     return false
   }
@@ -2078,12 +2088,6 @@ function App() {
             </div>
           ) : null}
 
-          {status !== 'connected' ? (
-            <p className="lobby-ws-banner" role="status">
-              Połączenie: {wsLabel}. Bez WS nie utworzysz pokoju — odśwież
-              stronę (Cmd+Shift+R).
-            </p>
-          ) : null}
           {notice ? (
             <div className="game-notice toast lobby-toast" role="status">
               <span>{notice}</span>
@@ -2108,9 +2112,13 @@ function App() {
               .filter(Boolean)
               .join(' ')}
           >
-            <p className="site-hero-kicker">Tawerna</p>
+            <p className="site-hero-kicker" role="status">
+              {status === 'connected' ? 'Tawerna' : status === 'connecting'
+                ? 'Łączenie z serwerem…' : 'Brak połączenia. Odśwież stronę.'}
+            </p>
             <h1>Przy kominku</h1>
-            <p>Wybierz pokój albo zaproś znajomych do własnego stołu.</p>
+            <p>{!account ? 'Zaloguj się w menu, aby stworzyć pokój lub dołączyć do gry.' :
+              lobbyRooms.length ? 'Wybierz pokój z listy lub wpisz kod.' : 'Zaproś znajomych do stołu lub wpisz kod pokoju.'}</p>
             <div className="lobby-actions">
               {!confirmCreate ? (
                 <>
@@ -2129,23 +2137,6 @@ function App() {
                     }}
                   >
                     Stwórz pokój
-                  </button>
-                  <button
-                    type="button"
-                    className="primary join-btn"
-                    onClick={() => {
-                      if (!requireAccount()) return
-                      setManualJoinOpen(true)
-                      window.setTimeout(() => {
-                        document
-                          .querySelector<HTMLInputElement>(
-                            '.lobby-screen.tavern .join-row input',
-                          )
-                          ?.focus()
-                      }, 0)
-                    }}
-                  >
-                    Dołącz do pokoju
                   </button>
                 </>
               ) : null}
@@ -2238,7 +2229,10 @@ function App() {
                 type="button"
                 className="quiet manual-toggle"
                 aria-expanded={manualJoinOpen}
-                onClick={() => setManualJoinOpen((o) => !o)}
+                onClick={() => {
+                  if (!manualJoinOpen && !requireAccount()) return
+                  setManualJoinOpen((o) => !o)
+                }}
               >
                 <span aria-hidden>{manualJoinOpen ? '▼' : '▶'}</span>
                 Dołącz kodem
@@ -2248,6 +2242,7 @@ function App() {
                   <label>
                     Kod pokoju
                     <input
+                      autoFocus
                       value={roomId}
                       placeholder="abc123"
                       onChange={(e) => setRoomId(e.target.value)}

@@ -1,0 +1,196 @@
+/* Player workspace. Keep all pages mounted so a draft survives tab changes. */
+.ps-side-tabs { display: none; }
+.pas-snow-root .ps-player-deck { scrollbar-width: none; }
+.ps-player-deck::-webkit-scrollbar { display: none; }
+.pas-snow-root main.player-layout .ps-player-journal[data-deck-page="notes"] {
+  display: block;
+  overflow: auto;
+}
+.pas-snow-root .ps-player-deck .ps-party-notes-list { max-height: none; overflow: visible; }
+.pas-snow-root .ps-party-notes { gap: 12px; }
+.pas-snow-root .ps-party-notes textarea { font-size: 16px; line-height: 1.5; }
+.pas-snow-root .ps-read-error { display: grid; gap: 8px; color: var(--ps-accent); }
+.pas-snow-root .ps-party-notes button.ps-btn,
+.pas-snow-root .ps-player-profile button.ps-avatar-change {
+  min-height: 44px;
+  font-size: 14px;
+}
+.pas-snow-root main.player-layout .ps-avatar-change { color: var(--ps-fg); }
+.pas-snow-root .ps-stage-player .ps-map-atmosphere-fold { margin: 4px 12px 0; }
+.ps-stage-player .ps-map-atmosphere-fold summary {
+  list-style: none;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.ps-stage-player summary::-webkit-details-marker { display: none; }
+.ps-stage-player summary::after { content: '+'; color: var(--ps-accent); }
+.ps-stage-player details[open] summary::after { content: '−'; }
+.pas-snow-root main.player-layout .ps-stage-player .ps-scene-flavor {
+  margin: 0;
+  padding: 4px 12px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d7d6cf;
+  font-style: normal;
+  max-height: none;
+  overflow: visible;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+.pas-snow-root main.player-layout .ps-stage-player { overflow-y: auto; }
+.pas-snow-root .ps-stage-player details { flex: none; }
+.pas-snow-root .board button.tile:is(:hover,:focus-visible,:active) { animation: none; }
+.pas-snow-root .ps-map-canvas-meta { flex-wrap: wrap; row-gap: 4px; }
+.pas-snow-root .ps-edit-state { font-size: 13px; color: var(--ps-accent); }
+/* Desktop editor: the board host is height 100% of an auto-sized wrapper, so the map collapsed. */
+@media (min-width: 821px) and (min-height: 501px) {
+  .pas-snow-root.is-map-edit .ps-map-editor .ps-map-canvas {
+    height: 100%;
+    min-height: 0;
+  }
+  .pas-snow-root.is-map-edit .ps-map-canvas-board {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    display: flex;
+    flex-direction: column;
+  }
+  .pas-snow-root.is-map-edit .ps-map-canvas .ps-board-viewport.ps-board-host {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 12rem;
+  }
+  .pas-snow-root.is-map-edit .ps-map-canvas .ps-board-viewport-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    container-type: size;
+  }
+}
+.pas-snow-root .ps-map-mobile-tools .ps-map-tool-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 8px;
+}
+.ps-change-tool { color: var(--ps-accent); }
+.ps-map-tool-now > span { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 781px) {
+  .pas-snow-root main.player-layout {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .pas-snow-root main.player-layout .ps-side-tabs {
+    grid-area: 2 / 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 4px;
+  }
+  .pas-snow-root .ps-side-tabs button {
+    min-height: 44px;
+    min-width: 0;
+    padding: 4px 2px;
+    font-size: 14px;
+    color: var(--ps-fg);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid var(--ps-line);
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .pas-snow-root .ps-side-tabs button[aria-pressed=true] {
+    border-color: var(--ps-accent);
+    background: #eab45b18;
+    color: var(--ps-accent);
+  }
+  .pas-snow-root main.player-layout .ps-player-deck.is-desktop > aside.ps-deck-page {
+    grid-area: 3 / 2;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    padding: 12px;
+  }
+  .pas-snow-root main.player-layout .ps-player-deck.is-desktop.side-hero > aside:not([data-deck-page=hero]),
+  .pas-snow-root main.player-layout .ps-player-deck.is-desktop.side-notes > aside:not([data-deck-page=notes]),
+  .pas-snow-root main.player-layout .ps-player-deck.is-desktop.side-log > aside:not([data-deck-page=log]) {
+    display: none;
+  }
+  .pas-snow-root main.player-layout .ps-stage-player .ps-board-host {
+    flex: 1 0 180px !important;
+    height: auto !important;
+    min-height: 180px !important;
+  }
+  .pas-snow-root main.player-layout .ps-board-viewport-stage {
+    container-type: size;
+    height: 100% !important;
+  }
+  .pas-snow-root main.player-layout .ps-board-host .board {
+    --ps-cell: calc(min((100cqi - 2px) / 12, (100cqh - 2px) / 8) * var(--ps-map-zoom, 1));
+  }
+}
+@media (max-width: 780px) {
+  .pas-snow-root main.player-layout .ps-mobile-tabs {
+    display: grid;
+    grid-template-columns: .8fr 1fr 1.1fr 1.2fr;
+    gap: 4px;
+  }
+  .pas-snow-root main.player-layout .ps-mobile-tabs button.ps-mobile-tab {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 0;
+    font-size: clamp(13px,3.7vw,15px) !important;
+  }
+}
+@media (max-height: 500px) and (min-width: 781px) {
+  .pas-snow-root main.player-layout {
+    grid-template-rows: auto auto minmax(120px,1fr);
+    overflow: auto;
+  }
+  .pas-snow-root main.player-layout .ps-status-bar { padding-block: 4px; gap: 4px 12px; }
+  .pas-snow-root main.player-layout .ps-stage-player .ps-board-host {
+    flex: none !important;
+    height: clamp(156px, 48dvh, 232px) !important;
+    min-height: 0 !important;
+  }
+}
+.lobby-screen.tavern.v2-lobby .fc-lobby-split .lobby-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-block: 16px;
+}
+.lobby-screen.tavern.v2-lobby .fc-lobby-split .lobby-panel > :is(h1,p,.lobby-actions,.manual-join) {
+  margin: 0;
+}
+.lobby-screen.tavern.v2-lobby .lobby-panel .lobby-actions { grid-template-columns: 1fr; }
+.lobby-screen.tavern.v2-lobby .lobby-panel .lobby-actions:empty { display: none; }
+.lobby-screen.tavern.v2-lobby .lobby-panel .manual-toggle {
+  min-height: 44px;
+  width: 100%;
+  color: #e8e2d6;
+  opacity: 1;
+  padding: 8px 12px;
+}
+.lobby-screen.tavern.v2-lobby .lobby-panel .create-btn.primary {
+  background: #f0bf75;
+  color: #18171a;
+  animation: none;
+}
+.lobby-screen.tavern.v2-lobby .manual-join .join-row { margin-top: 12px; }
+.ps-side-tabs button:focus-visible, .ps-mobile-tabs button:focus-visible,
+.fc-lobby-split button:focus-visible { outline: 2px solid #ffcd87; outline-offset: -3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ps-side-tabs button, .pas-snow-root .ps-mobile-tabs .ps-mobile-tab {
+    transition: color 140ms, background-color 140ms, border-color 140ms;
+  }
+  .ps-side-tabs button:hover, .fc-lobby-split .manual-toggle:hover { background-color: #efbe7220; }
+  .ps-side-tabs button:active, .fc-lobby-split button:active { transform: translateY(1px); }
+  .beza-chrome dialog.beza-menu[open] { animation: workshop-enter 160ms ease-out; }
+  @keyframes workshop-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

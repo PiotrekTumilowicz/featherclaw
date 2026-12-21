@@ -37,33 +37,33 @@ export function PartyNotesPanel({ className = '', compact = false }: Props) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
 
+  const [reading, setReading] = useState<'loading' | 'ready' | 'error'>('loading')
+
   async function reload() {
     try {
       const list = await fetchPartyNotes()
       setNotes(list)
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Błąd odczytu')
+      setReading('ready')
+    } catch {
+      setReading('error')
     }
   }
 
   useEffect(() => {
     let cancelled = false
-    void fetchPartyNotes()
-      .then((list) => {
-        if (!cancelled) setNotes(list)
-      })
-      .catch((err: unknown) => {
+    async function refresh() {
+      try {
+        const list = await fetchPartyNotes()
         if (!cancelled) {
-          setMsg(err instanceof Error ? err.message : 'Błąd odczytu')
+          setNotes(list)
+          setReading('ready')
         }
-      })
-    const t = window.setInterval(() => {
-      void fetchPartyNotes()
-        .then((list) => {
-          if (!cancelled) setNotes(list)
-        })
-        .catch(() => {})
-    }, 8000)
+      } catch {
+        if (!cancelled) setReading('error')
+      }
+    }
+    void refresh()
+    const t = window.setInterval(refresh, 8000)
     return () => {
       cancelled = true
       window.clearInterval(t)
@@ -129,12 +129,22 @@ export function PartyNotesPanel({ className = '', compact = false }: Props) {
 
   return (
     <div className={'ps-party-notes ' + className}>
-      <span className="ps-hero-kicker">Notatki</span>
+      <span className="ps-hero-kicker">Wspólne notatki stołu</span>
       {!compact ? (
         <p className="ps-muted-note">
           Wspólne dla obu graczy i MG — najnowsze na górze.
         </p>
       ) : null}
+      {reading === 'loading' && <p role="status">Pobieranie notatek…</p>}
+      {reading === 'error' && (
+        <div className="ps-read-error">
+          <span role="status">{notes.length ? 'Nie udało się odświeżyć notatek.' : 'Nie udało się pobrać notatek.'}</span>
+          <button type="button" className="ps-btn" onClick={() => {
+            setReading('loading')
+            void reload()
+          }}>Spróbuj ponownie</button>
+        </div>
+      )}
       <form className="ps-party-notes-form" onSubmit={onSubmit}>
         <label>
           {editId ? 'Edytuj notatkę' : 'Nowa notatka'}
@@ -205,9 +215,9 @@ export function PartyNotesPanel({ className = '', compact = false }: Props) {
               </div>
             </article>
           ))
-        ) : (
+        ) : reading === 'ready' ? (
           <p className="is-empty">Brak notatek — napisz pierwszą.</p>
-        )}
+        ) : null}
       </div>
     </div>
   )

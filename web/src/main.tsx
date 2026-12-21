@@ -14,6 +14,7 @@ import './responsive.css'
 import './site/beza-v10.css'
 import './site/beza-v11.css'
 import './site/beza-v12.css'
+import './site/workshop.css'
 import { applyOptics } from './site/DisplayToggle'
 
 applyOptics()
