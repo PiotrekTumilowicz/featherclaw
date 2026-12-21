@@ -416,6 +416,17 @@ html[data-crt='off'] body::after {
   }
 }
 
+body:has(.table-shell.council) .account-menu {
+  top: 3.7rem;
+  right: 8px;
+  left: auto;
+  bottom: auto;
+}
+
+.table-shell.council .topbar .meta {
+  margin-right: 2.8rem;
+}
+
 @media (max-width: 700px) {
   body:has(.table-shell.council) .account-menu {
     top: 3.55rem;
@@ -800,7 +811,7 @@ html[data-crt='off'] body::after {
 }
 
 .tablelink.table-shell {
-  grid-template-columns: minmax(0, 76rem);
+  grid-template-columns: minmax(0, min(96vw, 88rem));
 }
 
 .council-scene.roost-stage-slot,
@@ -865,5 +876,320 @@ button.role-rail-peek:hover:not(:disabled) {
   .bs-banner,
   .lobby-banner {
     animation: none;
+  }
+}
+
+/* Pokój Featherclaw: tawerna, stół i miejsca na jednym ekranie. */
+.tablelink.table-shell.council {
+  padding: 0.3rem 0.55rem max(0.45rem, env(safe-area-inset-bottom, 0px));
+  gap: 0.28rem;
+}
+
+.table-shell.council .topbar {
+  min-height: 0;
+  padding: 0.1rem 0;
+  border-bottom: 0;
+}
+
+.table-shell.council .topbar h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.table-shell.council .room-chip,
+.table-shell.council .moment-strip,
+.table-shell.council .moment-phase-line,
+.table-shell.council .council-seat-name,
+.table-shell.council .council-seat-tag,
+.table-shell.council .role-rail-kicker,
+.table-shell.council .role-rail-nick,
+.table-shell.council .role-rail-summary strong,
+.table-shell.council .role-rail-sortie,
+.table-shell.council .side-good,
+.table-shell.council .side-evil {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.table-shell.council .moment-strip,
+.table-shell.council .flock-strip,
+.table-shell.council .scoreboard,
+.table-shell.council .moment-phase-line {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  text-transform: none !important;
+}
+
+.table-shell.council .mission-pip {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--beza-slate, #42566a);
+  background: transparent;
+  color: var(--beza-paper, #e8e2d6);
+  font-size: 0.68rem;
+}
+
+.table-shell.council .mission-pip.current {
+  border-color: var(--beza-gold, #ffba64);
+  color: var(--beza-gold, #ffba64);
+}
+
+.council-scene.roost-stage-slot,
+.council-scene.art-v2.roost-stage-slot {
+  background: transparent;
+  overflow: hidden;
+}
+
+.council-scene .tavern-room {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 22% 42%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+.council-scene.art-v2.roost-stage-slot::before,
+.council-scene.art-v2.roost-stage-slot::after {
+  display: none;
+}
+
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack::before {
+  content: none;
+  display: none;
+}
+
+.council-scene.art-v2 .council-stage .nest-stack,
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
+  width: min(98%, calc(100cqh * 1.15 * 200 / 120), 46rem);
+  max-width: 98%;
+  max-height: 98%;
+  aspect-ratio: 200 / 120;
+}
+
+.council-stage .nest-stack .tavern-table {
+  position: absolute;
+  z-index: 1;
+  left: 20%;
+  right: 20%;
+  top: 20%;
+  bottom: 18%;
+  width: 60%;
+  height: 62%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+html[data-nest-style='none'] .council-scene.art-v2 .council-seat,
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
+  --seat: clamp(3.4rem, 16cqw, 6.4rem);
+}
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
+  --seat: clamp(2.8rem, 13cqw, 5.2rem);
+}
+html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
+  --seat: clamp(2.3rem, 10cqw, 4.2rem);
+}
+
+.council-scene.art-v2 .council-seat-frame .council-bird {
+  width: 96% !important;
+  height: 96% !important;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  animation: hood-breathe 2.8s steps(4, end) infinite;
+  animation-delay: calc(var(--i, 0) * -0.35s);
+}
+
+.council-seat.is-empty {
+  pointer-events: none;
+}
+
+.council-seat.is-empty .empty-seat-mark {
+  width: calc(var(--seat) * 0.72);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.council-seat.is-empty .council-seat-name {
+  opacity: 0.8;
+  border-color: var(--beza-slate, #42566a);
+  background: color-mix(in srgb, #0c0e12 78%, transparent);
+}
+
+.table-shell.council .council-seat-name {
+  border: 1px solid var(--beza-slate, #42566a);
+  background: color-mix(in srgb, #0c0e12 82%, transparent);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.table-shell.council > .council-role-rail,
+.council-role-rail {
+  max-width: none;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--beza-slate, #42566a);
+  background: color-mix(in srgb, #0c0e12 88%, transparent);
+  box-shadow: none;
+}
+
+.table-shell.council .table-dock {
+  margin: 0;
+  padding: 0.35rem 0 0;
+  border-top: 1px solid var(--beza-slate, #42566a);
+  background: transparent;
+}
+
+.table-shell.council button {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+  border-width: 1px;
+}
+
+.table-shell.council button::after {
+  content: none;
+  display: none;
+}
+
+.table-shell.council .table-dock .primary,
+.table-shell.council .table-dock .send-sortie,
+.table-shell.council .table-dock .start-submit,
+.table-shell.council .table-dock .vote.yes,
+.table-shell.council .table-dock .vote.no,
+.table-shell.council .table-dock .vote.no:hover:not(:disabled),
+.council-role-rail .role-rail-peek,
+.table-shell.council button.quiet {
+  min-height: 44px;
+  border: 1px solid var(--beza-slate, #42566a);
+  background: transparent;
+  background-image: none;
+  color: var(--beza-paper, #e8e2d6);
+  box-shadow: none;
+  text-transform: none;
+}
+
+.table-shell.council .table-dock .primary,
+.table-shell.council .table-dock .send-sortie,
+.table-shell.council .table-dock .start-submit,
+.table-shell.council .table-dock .vote.yes {
+  border-color: var(--beza-gold, #ffba64);
+  color: var(--beza-gold, #ffba64);
+}
+
+.table-shell.council .table-dock .vote.yes:hover:not(:disabled),
+.table-shell.council .table-dock .primary:hover:not(:disabled),
+.table-shell.council .table-dock .send-sortie:hover:not(:disabled),
+.table-shell.council button.quiet:hover:not(:disabled),
+button.role-rail-peek:hover:not(:disabled) {
+  background: var(--beza-gold, #ffba64);
+  color: #0c0e12;
+  transform: none;
+  box-shadow: none;
+}
+
+.table-shell.council button.council-seat {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: var(--seat-tf);
+}
+
+@keyframes hood-breathe {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+html[data-motion='paused'] .council-scene .council-bird,
+html[data-motion='paused'] .council-scene .tavern-room,
+html[data-motion='paused'] .council-scene .tavern-table {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .council-scene .council-bird {
+    animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .council-scene.art-v2 .council-stage {
+    padding: 0.2rem 0.7rem 0.4rem;
+  }
+
+  .council-scene.art-v2 .council-stage .nest-stack,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage .nest-stack {
+    width: 100%;
+    max-width: 100%;
+    height: 94%;
+    max-height: 94%;
+    aspect-ratio: auto;
+  }
+
+  .council-scene .council-seats {
+    inset: 2% 4% 10% 4%;
+  }
+
+  .table-shell.council .council-seat-name {
+    max-width: 5.4rem;
+  }
+
+  .table-shell.council .council-seat.is-self .council-seat-name {
+    max-width: 7.2rem;
+  }
+
+  .council-scene.art-v2 .council-stage.n-many .council-seats,
+  .council-stage.n-mid .council-seats,
+  .council-stage.n-many .council-seats {
+    display: block !important;
+  }
+
+  html[data-nest-style='none'] .council-scene.art-v2 .council-seat,
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-few .council-seat {
+    --seat: clamp(2.8rem, 18cqw, 4.6rem);
+  }
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-mid .council-seat {
+    --seat: clamp(2.3rem, 14cqw, 3.6rem);
+  }
+  html[data-nest-style='none'] .council-scene.art-v2 .council-stage.n-many .council-seat {
+    --seat: clamp(1.9rem, 11cqw, 3rem);
+  }
+
+  .table-shell.council .topbar h1 {
+    font-size: 0.95rem;
+  }
+
+  .council-scene .tavern-room {
+    object-fit: cover;
+    object-position: 8% 40%;
+  }
+}
+
+.table-shell.council .council-seat-rail,
+.table-shell.council > .fc-seats {
+  display: none !important;
+}
+
+.table-shell.council .topbar,
+.table-shell.council .table-chrome {
+  position: relative;
+  z-index: 2;
+}
+
+@container (max-height: 22rem) {
+  .table-shell.council .council-stage.n-mid .council-seats,
+  .table-shell.council .council-stage.n-many .council-seats {
+    display: block !important;
   }
 }

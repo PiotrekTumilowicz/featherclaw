@@ -345,3 +345,130 @@ export function drawBanner(ctx: Ctx, mode: 1 | 2 | 3, tick: number) {
     }
   }
 }
+
+const ROOM = {
+  ink: PALETTE[0],
+  deep: PALETTE[1],
+  slate: PALETTE[2],
+  mist: PALETTE[3],
+  paper: PALETTE[4],
+  gold: PALETTE[5],
+  red: PALETTE[6],
+  orange: PALETTE[7],
+  lilac: PALETTE[9],
+  violet: PALETTE[10],
+  teal: PALETTE[12],
+  brown: PALETTE[15],
+}
+
+function disc(ctx: Ctx, cx: number, cy: number, radius: number, color: string) {
+  for (let j = -radius; j <= radius; j++) {
+    const w = Math.round(Math.sqrt(radius * radius - j * j))
+    rect(ctx, cx - w, cy + j, w * 2 + 1, 1, color)
+  }
+}
+
+function oval(
+  ctx: Ctx,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  color: string,
+) {
+  for (let y = -ry; y <= ry; y++) {
+    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) * (y / ry))))
+    rect(ctx, cx - w, cy + y, w * 2 + 1, 1, color)
+  }
+}
+
+/** Pokój rady: tawerna, kominek i okno. 320×180, ta sama paleta co lobby. */
+export function drawTavernRoom(ctx: Ctx, tick: number) {
+  const { ink, deep, slate, paper, gold, red, orange, violet, teal, brown } = ROOM
+  rect(ctx, 0, 0, 320, 180, ink)
+  rect(ctx, 0, 0, 320, 116, deep)
+  for (let y = 10; y < 108; y += 12) rect(ctx, 0, y, 320, 1, slate)
+  rect(ctx, 0, 0, 320, 7, ink)
+  rect(ctx, 0, 108, 320, 10, brown)
+  rect(ctx, 0, 108, 320, 2, orange)
+
+  rect(ctx, 126, 14, 68, 56, ink)
+  rect(ctx, 130, 18, 60, 48, slate)
+  rect(ctx, 158, 18, 2, 48, ink)
+  rect(ctx, 130, 40, 60, 2, ink)
+  disc(ctx, 160, 36, 9, gold)
+  rect(ctx, 168, 30, 7, 11, slate)
+  rect(ctx, 148, 28, 1, 1, paper)
+  rect(ctx, 176, 48, 1, 1, paper)
+
+  rect(ctx, 14, 44, 58, 74, brown)
+  rect(ctx, 12, 42, 62, 6, orange)
+  rect(ctx, 22, 56, 42, 52, ink)
+  const flicker = tick % 6
+  rect(ctx, 32, 78 - (flicker % 3), 24, 26, red)
+  rect(ctx, 37, 68 - (flicker % 2), 14, 28, orange)
+  rect(ctx, 41, 60 + (flicker % 3), 6, 18, gold)
+  rect(ctx, 43, 70, 3, 8, paper)
+
+  rect(ctx, 0, 118, 320, 62, brown)
+  for (let y = 124; y < 180; y += 7) rect(ctx, 0, y, 320, 1, deep)
+  for (let x = 0; x < 320; x += 32) rect(ctx, x, 118, 1, 62, deep)
+  rect(ctx, 28, 122, 78, 3, orange)
+  rect(ctx, 40, 126, 52, 2, gold)
+  if (tick % 4 < 2) rect(ctx, 52, 129, 24, 1, orange)
+
+  rect(ctx, 244, 28, 62, 7, brown)
+  rect(ctx, 250, 16, 9, 12, teal)
+  rect(ctx, 264, 14, 8, 14, violet)
+  rect(ctx, 278, 18, 12, 10, gold)
+  rect(ctx, 292, 20, 8, 8, orange)
+}
+
+/** Drewniany stół i świece. 200×120, przezroczyste tło. */
+export function drawTavernTable(ctx: Ctx, tick: number) {
+  const { ink, paper, gold, orange, brown } = ROOM
+  ctx.clearRect(0, 0, 200, 120)
+  oval(ctx, 100, 66, 92, 44, ink)
+  oval(ctx, 100, 60, 88, 40, brown)
+  oval(ctx, 100, 56, 74, 30, orange)
+  oval(ctx, 100, 56, 66, 24, brown)
+  for (const x of [56, 136]) {
+    rect(ctx, x, 38, 7, 22, paper)
+    const lift = tick % 4 === 0 ? 1 : 0
+    rect(ctx, x + 1, 32 - lift, 5, 7, gold)
+    rect(ctx, x + 2, 28 - lift, 3, 5, orange)
+  }
+}
+
+/** Zakapturzony ptak przy stole. 32×36, bez ujawniania roli. */
+export function drawCouncilBird(ctx: Ctx) {
+  const { ink, deep, paper, gold, orange, lilac, violet, brown } = ROOM
+  ctx.clearRect(0, 0, 32, 36)
+  rect(ctx, 6, 16, 20, 14, violet)
+  rect(ctx, 4, 20, 4, 8, violet)
+  rect(ctx, 24, 20, 4, 8, violet)
+  rect(ctx, 8, 29, 6, 3, deep)
+  rect(ctx, 18, 29, 6, 3, deep)
+  rect(ctx, 8, 4, 16, 16, violet)
+  rect(ctx, 6, 8, 20, 10, violet)
+  rect(ctx, 10, 2, 12, 4, violet)
+  rect(ctx, 7, 6, 2, 10, deep)
+  rect(ctx, 23, 6, 2, 10, lilac)
+  rect(ctx, 10, 10, 12, 10, paper)
+  rect(ctx, 12, 13, 3, 3, ink)
+  rect(ctx, 18, 13, 3, 3, ink)
+  rect(ctx, 15, 16, 3, 2, orange)
+  rect(ctx, 14, 18, 5, 1, brown)
+  rect(ctx, 14, 22, 4, 3, gold)
+}
+
+/** Puste miejsce przy stole. 24×20. */
+export function drawEmptySeat(ctx: Ctx) {
+  const { deep, slate, brown, orange } = ROOM
+  ctx.clearRect(0, 0, 24, 20)
+  rect(ctx, 3, 8, 18, 6, brown)
+  rect(ctx, 4, 7, 16, 2, orange)
+  rect(ctx, 5, 14, 3, 5, deep)
+  rect(ctx, 16, 14, 3, 5, deep)
+  rect(ctx, 6, 3, 12, 5, slate)
+}

@@ -57,6 +57,7 @@ import './councilScene.css'
 import './lobbyTavern.css'
 import { SceneCanvas } from './site/SceneCanvas'
 import { SiteChrome } from './site/SiteChrome'
+import { CouncilBird, EmptySeatMark, TavernRoom, TavernTable } from './site/TavernArt'
 import { AssassinFinale, type AssassinFinalePhase } from './AssassinFinale'
 import {
   assassinStorageKey,
@@ -404,15 +405,7 @@ function SeatAvatar({
     .filter(Boolean)
     .join(' ')
   if (publicSeat && artVariant === 'v2') {
-    return (
-      <V2TintedAsset
-        src={src}
-        className="seat-avatar-tint"
-        imgClassName={imgClass}
-        width={size || undefined}
-        height={size || undefined}
-      />
-    )
+    return <CouncilBird size={size} />
   }
   return (
     <img
@@ -461,10 +454,10 @@ function getNestSeatPosition(
   const rx =
     wide
       ? dense
-        ? 40
+        ? 46
         : mid
-          ? 38
-          : 36
+          ? 45
+          : 44
       : layout === 'oval'
         ? dense
           ? 38
@@ -479,10 +472,10 @@ function getNestSeatPosition(
   const ry =
     wide
       ? dense
-        ? 30
+        ? 38
         : mid
-          ? 28
-          : 26
+          ? 36
+          : 34
       : layout === 'oval'
         ? dense
           ? 34
@@ -2479,17 +2472,29 @@ function App() {
                 : 'none',
           }}
         >
+          <TavernRoom />
           <div
             className={[
               'council-stage',
-              roostPlayers.length <= 5
+              (!gameStarted && roomMax
+                ? Math.max(roostPlayers.length, roomMax)
+                : roostPlayers.length) <= 5
                 ? 'n-few'
-                : roostPlayers.length <= 8
+                : (!gameStarted && roomMax
+                      ? Math.max(roostPlayers.length, roomMax)
+                      : roostPlayers.length) <= 8
                   ? 'n-mid'
                   : 'n-many',
             ].join(' ')}
             style={{
-              ['--n' as string]: String(Math.max(roostPlayers.length, 2)),
+              ['--n' as string]: String(
+                Math.max(
+                  !gameStarted && roomMax
+                    ? Math.max(roostPlayers.length, roomMax)
+                    : roostPlayers.length,
+                  2,
+                ),
+              ),
               ['--table-top' as string]: tableVariantCfg.stage.tableTop,
               ['--table-height' as string]: tableVariantCfg.stage.tableHeight,
               ['--table-object-pos' as string]:
@@ -2530,6 +2535,7 @@ function App() {
               })()}
             >
               <div className="nest-floor" aria-hidden="true" />
+              <TavernTable />
               {(() => {
                 const rimSrc = nestRimForArt(artVariant, tableVariant, nestStyle)
                 if (!rimSrc) return null
@@ -2557,11 +2563,40 @@ function App() {
               {(() => {
                 /* Wszyscy na gnieździe (w tym TY na dole). Miejsca = foremny wielokąt. */
                 const seated = orderSeatsAroundSelf(roostPlayers, you?.id)
-                const seatN = seated.length
+                const seatN =
+                  !gameStarted && roomMax
+                    ? Math.max(seated.length, roomMax)
+                    : seated.length
                 const wideNest = nestStyle === 'none'
                 const seatLayout =
                   mobileOval || wideNest ? 'oval' : 'circle'
-                return seated.map((p, oi) => {
+                const emptySeats =
+                  seatN > seated.length
+                    ? Array.from({ length: seatN - seated.length }, (_, i) => {
+                        const oi = seated.length + i
+                        const seat = getNestSeatPosition(
+                          oi,
+                          seatN,
+                          seatLayout,
+                          wideNest,
+                        )
+                        return (
+                          <div
+                            key={`empty-${oi}`}
+                            className="council-seat is-empty"
+                            style={{
+                              ['--seat-x' as string]: `${seat.x}%`,
+                              ['--seat-y' as string]: `${seat.y}%`,
+                            }}
+                            aria-hidden
+                          >
+                            <EmptySeatMark />
+                            <span className="council-seat-name">wolne</span>
+                          </div>
+                        )
+                      })
+                    : null
+                return [...seated.map((p, oi) => {
                   const seat = getNestSeatPosition(
                     oi,
                     seatN || 1,
@@ -2735,7 +2770,7 @@ function App() {
                       {body}
                     </div>
                   )
-                })
+                }), ...(emptySeats ?? [])]
               })()}
             </div>
 
