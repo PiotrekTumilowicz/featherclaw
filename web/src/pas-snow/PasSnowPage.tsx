@@ -624,6 +624,15 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   const [uploadLayer, setUploadLayer] = useState<'terrain' | 'object'>('object')
   const mapMotion = useMapMotion()
   const [mapGrid, setMapGrid] = useState(true)
+  const [mapSheet, setMapSheet] = useState(false)
+  const [mapViewMenu, setMapViewMenu] = useState(false)
+  const mapTapRef = useRef<{
+    key: string
+    x: number
+    y: number
+    pinched: boolean
+  } | null>(null)
+  const touchPaintRef = useRef<string | null>(null)
   const mapLibraryRef = useRef(mapLibrary)
   mapLibraryRef.current = mapLibrary
   const [mapUndo, setMapUndo] = useState<
@@ -648,6 +657,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   }>({ timer: null, cellKey: null, x: 0, y: 0 })
 
   function pickMapTool(next: string) {
+    setMapSheet(false)
     setTool(next)
     setMapLayer(layerForTool(next, customTiles))
     setSelected(null)
@@ -2743,10 +2753,31 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     function endPaintDrag() {
       paintDragRef.current = false
     }
+    function onPinch() {
+      if (mapTapRef.current) mapTapRef.current.pinched = true
+      paintDragRef.current = false
+    }
+    function finishTap(e: PointerEvent) {
+      const tap = mapTapRef.current
+      mapTapRef.current = null
+      paintDragRef.current = false
+      if (!tap || tap.pinched) return
+      if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 12) return
+      touchPaintRef.current = tap.key
+      const node = document.querySelector<HTMLElement>(`[data-cell="${tap.key}"]`)
+      node?.click()
+      touchPaintRef.current = null
+    }
     window.addEventListener('pointerup', endPaintDrag)
+    window.addEventListener('pointerup', finishTap)
+    window.addEventListener('pointercancel', endPaintDrag)
+    window.addEventListener('ps-map-pinch', onPinch)
     window.addEventListener('blur', endPaintDrag)
     return () => {
       window.removeEventListener('pointerup', endPaintDrag)
+      window.removeEventListener('pointerup', finishTap)
+      window.removeEventListener('pointercancel', endPaintDrag)
+      window.removeEventListener('ps-map-pinch', onPinch)
       window.removeEventListener('blur', endPaintDrag)
     }
   }, [])
@@ -3074,6 +3105,19 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                 gmPanel === 'map' &&
                 (mapLayer === 'terrain' || mapLayer === 'fog')
               ) {
+                if (touchPaintRef.current === key) {
+                  touchPaintRef.current = null
+                  if (
+                    mapLayer === 'terrain' &&
+                    (mapEditMode === 'paint' ||
+                      mapEditMode === 'erase' ||
+                      mapEditMode === 'fill')
+                  ) {
+                    rememberMapEdit()
+                  }
+                  onGmPaint()
+                  return
+                }
                 // paint/select obsługuje pointerdown (żeby nie dublować z drag)
                 e.preventDefault()
                 return
@@ -3084,6 +3128,15 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
               if (e.button !== 0) return
               if (gmPanel === 'map') {
                 if (mapLayer === 'terrain' || mapLayer === 'fog') {
+                  if (e.pointerType === 'touch') {
+                    mapTapRef.current = {
+                      key,
+                      x: e.clientX,
+                      y: e.clientY,
+                      pinched: false,
+                    }
+                    return
+                  }
                   if (
                     mapLayer === 'terrain' &&
                     (mapEditMode === 'paint' ||
@@ -3271,7 +3324,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
 
   return (
     <div
-      className="pas-snow-page"
+      className={'pas-snow-page' + (isGM && gmPanel === 'map' ? ' is-map-edit' : '')}
       data-ps-palette={palette}
       data-ps-role={isGM ? 'gm' : 'player'}
       data-ps-where={whereHere}
@@ -3298,6 +3351,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
       ) : null}
       <SiteChrome
         current="pas"
+        crt={{on: crtOn, set: setCrtOn}}
         onNavigate={
           onNavigate ??
           (onOpenHome
@@ -3324,6 +3378,19 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
             </span>
             <strong className="pas-snow-chrome-where">{whereHere}</strong>
           </span>
+          {canUseGm ? (
+            <label className="pas-snow-view-switch">
+              Widok
+              <select
+                value={view}
+                disabled={rolling}
+                onChange={(e) => setView(e.target.value as 'gm' | 'player')}
+              >
+                <option value="gm">MG</option>
+                <option value="player">Gracz</option>
+              </select>
+            </label>
+          ) : null}
         </div>
         <AccountMenu
           palette={palette}
@@ -3348,7 +3415,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
         />
       </div>
 
-      <div className="pas-snow-root">
+      <div className={'pas-snow-root' + (isGM && gmPanel === 'map' ? ' is-map-edit' : '')}>
         <main className={isGM ? 'gm-layout' : 'player-layout'}>
           <div className="ps-status-bar" aria-live="polite">
             {isGM ? (
@@ -3480,9 +3547,19 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                 variant="map"
               >
               <div className="ps-map-editor" aria-label="Edytor mapy">
-                <aside className="ps-map-assets" aria-label="Assety mapy">
+                <aside
+                  className={'ps-map-assets' + (mapSheet ? ' is-open' : '')}
+                  aria-label="Assety mapy"
+                >
                   <header className="ps-map-assets-head">
-                    <strong>Edytor mapy</strong>
+                    <strong>Biblioteka</strong>
+                    <button
+                      type="button"
+                      className="ps-map-sheet-close"
+                      onClick={() => setMapSheet(false)}
+                    >
+                      Zamknij
+                    </button>
                     <button
                       type="button"
                       className="ps-map-assets-close"
@@ -3589,6 +3666,29 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                         </>
                       ) : null}
                     </div>
+                    <label className="ps-map-cat-select">
+                      Kategoria
+                      <select
+                        aria-label="Kategoria"
+                        value={tileCategory}
+                        onChange={(e) => setTileCategory(e.target.value)}
+                      >
+                        {TILE_CATEGORIES.map((cat) => {
+                          const visible = cat.tiles.filter(
+                            (t) => !mapLibrary.hidden.includes(t.id),
+                          )
+                          if (!visible.length && cat.id.startsWith('v4-')) {
+                            return null
+                          }
+                          return (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.label}
+                            </option>
+                          )
+                        })}
+                        <option value="custom">Własne</option>
+                      </select>
+                    </label>
                     <div
                       className="ps-tile-cats"
                       role="tablist"
@@ -3613,8 +3713,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                           }
                           onClick={() => {
                             setTileCategory(cat.id)
-                            const first = visible[0]
-                            if (first) pickMapTool(first.id)
                           }}
                         >
                           {cat.label}
@@ -3813,13 +3911,13 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     ) : null}
                     <button
                       type="button"
-                      className="ps-map-aux-btn"
+                      className="ps-map-aux-btn ps-map-terrain-extra"
                       disabled={!mapUndo.length}
                       onClick={undoMapEdit}
                     >
                       Cofnij
                     </button>
-                    <label className="ps-map-field">
+                    <label className="ps-map-field ps-map-terrain-extra">
                       Klimat
                       <select
                         value={scene.mapMood ?? DEFAULT_MAP_MOOD}
@@ -3997,6 +4095,13 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     <span className="town">{scene.info.town}</span>
                     <strong>{scene.info.sceneTitle}</strong>
                   </div>
+                  <div
+                    className="ps-map-canvas-board"
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      setMapViewMenu(true)
+                    }}
+                  >
                   <BoardViewport
                     className="ps-board-host"
                     scale={mapScale}
@@ -4012,6 +4117,78 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       {boardCells}
                     </MapBoard>
                   </BoardViewport>
+                  {mapViewMenu ? (
+                    <div className="ps-map-view-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMapScale(1)
+                          setMapViewMenu(false)
+                        }}
+                      >
+                        Dopasuj widok
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapViewMenu(false)}
+                      >
+                        Zamknij
+                      </button>
+                    </div>
+                  ) : null}
+                  </div>
+                  <div className="ps-map-mobile-tools">
+                    <button
+                      type="button"
+                      className="ps-map-tool-now"
+                      onClick={() => setMapSheet(true)}
+                    >
+                      Zmień · {findTile(tool, customTiles)?.label || tool}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGmPanel('scenes')}
+                    >
+                      Sceny
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mapGrid}
+                      onClick={() => setMapGrid((on) => !on)}
+                    >
+                      Siatka
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!mapUndo.length}
+                      onClick={undoMapEdit}
+                    >
+                      Cofnij
+                    </button>
+                  </div>
+                  <details className="ps-map-view">
+                    <summary>Widok</summary>
+                    <div className="ps-map-view-row">
+                      <button
+                        type="button"
+                        onClick={() => setMapScale((n) => Math.max(0.75, Math.round((n - 0.1) * 20) / 20))}
+                      >
+                        Pomniejsz
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapScale((n) => Math.min(2, Math.round((n + 0.1) * 20) / 20))}
+                      >
+                        Powiększ
+                      </button>
+                      <button type="button" onClick={() => setMapScale(1)}>
+                        Dopasuj
+                      </button>
+                    </div>
+                  </details>
+                  <details className="ps-map-atmosphere-fold">
+                    <summary>Atmosfera i pogoda</summary>
                   <MapAtmosphere
                     mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
                     canEdit
@@ -4021,8 +4198,12 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     playing={mapMotion.playing}
                     onToggle={mapMotion.toggle}
                     grid={mapGrid}
-                    onGrid={() => setMapGrid((on) => !on)}
                   />
+                  </details>
+                  <details className="ps-map-desc-fold">
+                    <summary>Opis sceny</summary>
+                    <p>{scene.info.description || 'Brak opisu.'}</p>
+                  </details>
                   {legend ? <div className="legend">{legend}</div> : null}
                 </div>
               </div>
@@ -5515,13 +5696,16 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     {boardCells}
                   </MapBoard>
                 </BoardViewport>
-                <MapAtmosphere
-                  mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
-                  canEdit={false}
-                  playing={mapMotion.playing}
-                  onToggle={mapMotion.toggle}
-                  grid={mapGrid}
-                />
+                <details className="ps-map-atmosphere-fold">
+                  <summary>Atmosfera i pogoda</summary>
+                  <MapAtmosphere
+                    mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
+                    canEdit={false}
+                    playing={mapMotion.playing}
+                    onToggle={mapMotion.toggle}
+                    grid={mapGrid}
+                  />
+                </details>
                 <p className="ps-scene-where" aria-live="polite">
                   <strong>
                     {scene.info.town} · {scene.info.sceneTitle}

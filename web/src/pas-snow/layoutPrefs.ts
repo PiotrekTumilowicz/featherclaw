@@ -17,8 +17,7 @@ export function loadCrtOn(): boolean {
   } catch {
     /* ignore */
   }
-  // Na Pas Snów domyślnie wyłączone — czytelność menu.
-  return false
+  return true
 }
 
 export function saveCrtOn(on: boolean) {

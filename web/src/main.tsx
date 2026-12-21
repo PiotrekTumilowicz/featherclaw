@@ -13,6 +13,7 @@ import './pas-snow/index.css'
 import './responsive.css'
 import './site/beza-v10.css'
 import './site/beza-v11.css'
+import './site/beza-v12.css'
 import { applyOptics } from './site/DisplayToggle'
 
 applyOptics()
@@ -108,6 +109,22 @@ function Root() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <svg aria-hidden="true" width="0" height="0" style={{position:'absolute',pointerEvents:'none'}}>
+      <defs>
+        <filter id="beza-phosphor" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="linear" slope="1.55" intercept="-0.68" />
+            <feFuncG type="linear" slope="1.55" intercept="-0.68" />
+            <feFuncB type="linear" slope="1.55" intercept="-0.68" />
+          </feComponentTransfer>
+          <feGaussianBlur stdDeviation="2.8 1.8" />
+          <feComponentTransfer>
+            <feFuncA id="beza-gain" type="linear" slope="0.5" />
+          </feComponentTransfer>
+          <feBlend in2="SourceGraphic" mode="screen" />
+        </filter>
+      </defs>
+    </svg>
     <Root />
   </StrictMode>,
 )

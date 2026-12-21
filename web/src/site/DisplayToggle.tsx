@@ -21,13 +21,17 @@ export function applyOptics() {
   document.documentElement.dataset.motion = readPaused() ? 'paused' : 'play'
 }
 
-export function DisplayToggle() {
-  const [on, setOn] = useState(readCrt)
+export function DisplayToggle({ crt }: { crt?: { on: boolean; set: (value: boolean) => void } }) {
+  const [localOn, setLocalOn] = useState(readCrt)
+  const on = crt?.on ?? localOn
+  const setOn = crt?.set ?? setLocalOn
   const [power, setPower] = useState(readPower)
   const [paused, setPaused] = useState(readPaused)
 
   useEffect(() => {
     applyOptics()
+    document.documentElement.dataset.crt = on ? 'on' : 'off'
+    document.getElementById('beza-gain')?.setAttribute('slope', String(power / 100))
   }, [on, power, paused])
 
   return (
@@ -45,24 +49,26 @@ export function DisplayToggle() {
       >
         CRT {on ? 'włączony' : 'wyłączony'}
       </button>
-      <label className="site-crt-label">
-        Siła
-        <input
-          className="site-crt-range"
-          type="range"
-          min={1}
-          max={100}
-          value={power}
-          aria-label="Intensywność CRT"
-          onChange={(event) => {
-            const next = event.target.valueAsNumber
-            localStorage.setItem('fc-crt-power', String(next))
-            localStorage.setItem('fc-crt', 'on')
-            setPower(next)
-            setOn(true)
-          }}
-        />
-      </label>
+      {on ? (
+        <label className="site-crt-label">
+          Intensywność CRT {power}%
+          <input
+            className="site-crt-range"
+            type="range"
+            min={1}
+            max={100}
+            value={power}
+            aria-label="Intensywność CRT"
+            onChange={(event) => {
+              const next = event.target.valueAsNumber
+              localStorage.setItem('fc-crt-power', String(next))
+              localStorage.setItem('fc-crt', 'on')
+              setPower(next)
+              setOn(true)
+            }}
+          />
+        </label>
+      ) : null}
       <button
         type="button"
         className="site-nav-link site-motion-toggle"
@@ -70,10 +76,12 @@ export function DisplayToggle() {
         onClick={() => {
           const next = !paused
           localStorage.setItem('beza-motion', next ? 'paused' : 'play')
+          document.documentElement.dataset.motion = next ? 'paused' : 'play'
           setPaused(next)
+          window.dispatchEvent(new Event('beza-motion'))
         }}
       >
-        {paused ? 'Wznów ruch' : 'Zatrzymaj ruch'}
+        {paused ? 'Wznów animacje' : 'Wstrzymaj animacje'}
       </button>
     </div>
   )

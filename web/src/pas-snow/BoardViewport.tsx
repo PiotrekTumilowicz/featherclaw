@@ -44,6 +44,7 @@ export function BoardViewport({
       const [a, b] = [e.touches[0], e.touches[1]]
       const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
       pinch.current = { dist, scale }
+      window.dispatchEvent(new Event('ps-map-pinch'))
     }
   }
 

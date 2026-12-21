@@ -722,12 +722,12 @@ const MAX_PLAYERS = 10
 
 const ROLE_PRESETS: Record<number, RoleId[]> = {
   5: ['merlin', 'percival', 'servant', 'assassin', 'morgana'],
-  6: ['merlin', 'percival', 'servant', 'dove', 'assassin', 'morgana'],
+  6: ['merlin', 'percival', 'servant', 'servant', 'assassin', 'morgana'],
   7: [
     'merlin',
     'percival',
     'servant',
-    'dove',
+    'servant',
     'assassin',
     'morgana',
     'oberon',
@@ -736,8 +736,8 @@ const ROLE_PRESETS: Record<number, RoleId[]> = {
     'merlin',
     'percival',
     'servant',
-    'dove',
-    'tit',
+    'servant',
+    'servant',
     'assassin',
     'morgana',
     'mordred',
@@ -746,9 +746,9 @@ const ROLE_PRESETS: Record<number, RoleId[]> = {
     'merlin',
     'percival',
     'servant',
-    'dove',
-    'tit',
-    'swallow',
+    'servant',
+    'servant',
+    'servant',
     'assassin',
     'morgana',
     'mordred',
@@ -757,9 +757,9 @@ const ROLE_PRESETS: Record<number, RoleId[]> = {
     'merlin',
     'percival',
     'servant',
-    'dove',
-    'tit',
-    'swallow',
+    'servant',
+    'servant',
+    'servant',
     'assassin',
     'morgana',
     'mordred',
@@ -2045,7 +2045,7 @@ function App() {
         {accountMenu}
         {confirmModal}
         <div className="lobby-screen tavern v2-lobby">
-          <SiteChrome current="play" />
+          <SiteChrome current="play" crt={{on: crtOn, set: setCrtOn}} />
           <div className="beza-cover-row">
             <strong>Featherclaw</strong>
             <SceneCanvas
@@ -2360,7 +2360,7 @@ function App() {
       {accountMenu}
       {confirmModal}
       <div className="tablelink table-shell council">
-        <SiteChrome current="play" />
+        <SiteChrome current="play" crt={{on: crtOn, set: setCrtOn}} />
         <header className="topbar">
           <div className="topbar-titles">
             <h1>Featherclaw</h1>

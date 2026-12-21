@@ -430,6 +430,72 @@ export function drawMapBase(
   }
 }
 
+// Allocate once. A repaint of the same tick (including pause) must be identical.
+const motes = Array.from({ length: 86 }, () => {
+  const rand = Math.random
+  const depth = rand()
+  return {
+    x: rand() * MAP_W, y: rand() * MAP_H, depth,
+    phase: rand() * Math.PI * 2, wobble: 2 + rand() * 6,
+    rate: 0.045 + rand() * 0.085,
+    fall: 0.54 + depth * 1.65 + rand() * 0.32,
+    drift: (rand() - 0.35) * 0.58,
+    stride: MAP_W * (0.18 + rand() * 0.64),
+  }
+})
+
+function wrapPixel(v: number, span: number) {
+  return Math.floor(((v % span) + span) % span)
+}
+
+function drawMotes(ctx: CanvasRenderingContext2D, tick: number, snow: boolean) {
+  const wind = 10 * Math.sin(tick * 0.023) + 4 * Math.sin(tick * 0.057)
+  ctx.save()
+  ctx.fillStyle = snow ? '#f5fbff' : '#ffe598'
+  for (let i = 0; i < (snow ? motes.length : 15); i++) {
+    const p = motes[i]
+    const phase = p.phase + p.rate * tick
+    const sway = p.wobble * Math.sin(phase)
+    const s = p.depth > 0.72 ? 2 : 1
+    let x = p.x + wind * (0.35 + p.depth) + sway
+    let y = p.y
+    if (snow) {
+      // Change lanes in the invisible gap below the canvas.
+      const distance = y + p.fall * tick + 1.7 * Math.sin(phase * 0.7)
+      const lap = Math.floor(distance / (MAP_H + 6))
+      y = distance - lap * (MAP_H + 6) - 3
+      x += (p.fall * 0.41 + p.drift * 0.48) * tick + lap * p.stride
+      ctx.globalAlpha = 0.28 + 0.64 * p.depth
+    } else {
+      x += p.drift * tick * 0.42
+      y += p.wobble * Math.cos(phase * 0.53)
+      ctx.globalAlpha = 0.27 + 0.21 * Math.sin(phase * 0.6)
+    }
+    ctx.fillRect(wrapPixel(x, MAP_W), Math.floor(y), s, s)
+  }
+  ctx.restore()
+}
+
+
+export function drawWindRain(ctx: CanvasRenderingContext2D, tick: number, storm = false) {
+  const slope = (storm ? 0.62 : 0.34) + 0.075 * Math.sin(tick * 0.08)
+  ctx.save()
+  ctx.fillStyle = '#b3ddff'
+  for (const p of motes) {
+    const speed = 5 + p.fall * 3.2
+    const d = p.y + speed * tick
+    const lap = Math.floor(d / (MAP_H + 12))
+    const y = Math.floor(d - lap * (MAP_H + 12)) - 11
+    const x = p.x + lap * p.stride + speed * tick * (storm ? 0.62 : 0.34)
+      + speed * 0.94 * (1 - Math.cos(tick * 0.08))
+    ctx.globalAlpha = 0.24 + 0.48 * p.depth
+    for (let i = 0; i < 3 + Math.floor(6 * p.depth); i++) {
+      ctx.fillRect(wrapPixel(x + slope * i, MAP_W), y + i, 1, 1)
+    }
+  }
+  ctx.restore()
+}
+
 export function drawMapFinish(
   ctx: CanvasRenderingContext2D,
   cells: MapDrawCell[],
@@ -456,12 +522,7 @@ export function drawMapFinish(
       glow(ctx, x + 16, y + 16, 31 + 4 * Math.sin(tick / 3), '#28d3ff73')
     }
   }
-  const snow = mood === 'winter'
-  for (let n = 0; n < (snow ? 100 : 23); n++) {
-    const px = (n * 113 + ~~(tick / 3)) % MAP_W
-    const py = (n * 37 + (snow ? tick * 2 : ~~(4 * Math.sin(n + tick / 5))) + MAP_H) % MAP_H
-    rect(ctx, px, py, 2, 2, snow ? 'white' : '#ffe79690')
-  }
+  drawMotes(ctx, tick, mood === 'winter')
   for (const cell of cells) {
     if (!cell.hidden) continue
     rect(ctx, cell.x * MAP_CELL, cell.y * MAP_CELL, MAP_CELL, MAP_CELL, '#030508')

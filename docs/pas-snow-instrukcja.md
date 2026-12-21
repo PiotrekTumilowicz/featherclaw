@@ -30,9 +30,10 @@ Host, domena, backup i komendy aktualizacji: [`wiki.md`](wiki.md). Admin otwiera
 3. Rola:
    - **MG**: flaga MG/admin albo nick z listy `luko`, `konrad`, `admin`.
    - **Gracz**: pozostali zalogowani.
-4. Menu ☰ (konto):
-   - MG przełącza **Widok: Mistrz gry / Gracz** (podgląd stołu oczami gracza).
-   - Paleta kolorów, CRT, blokada paneli, skala UI, wylogowanie.
+4. Menu w nagłówku:
+   - Nawigacja, konto, CRT, intensywność CRT i pauza animacji.
+   - MG przełącza **Widok** na pasku Pas Snów: Mistrz gry albo Gracz.
+   - Na telefonie biblioteka mapy otwiera się przyciskiem Zmień i zamyka po wyborze kafelka.
 5. Karta postaci gracza wiąże się z kontem polem **Konto (nick)** na karcie bohatera. Domyślnie: Piter → Gustaw (`G`), Asia → Imogen (`I`). Jeśli karta nie jest związana, gracz widzi komunikat, że MG wiąże nick w **Bohaterowie**.
 
 ---
