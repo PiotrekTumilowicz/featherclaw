@@ -4144,7 +4144,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       className="ps-map-tool-now"
                       onClick={() => setMapSheet(true)}
                     >
-                      Zmień · {findTile(tool, customTiles)?.label || tool}
+                      Zmień · {tool === 'move' ? 'Przesuwanie' : findTile(tool, customTiles)?.label || tool}
                     </button>
                     <button
                       type="button"
