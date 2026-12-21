@@ -77,14 +77,14 @@ function rowToNote(row: Record<string, unknown>): PasSnowDevNote {
   };
 }
 
-export function listPasSnowDevNotes(): PasSnowDevNote[] {
+export function listPasSnowDevNotes(tableId: string): PasSnowDevNote[] {
   const rows = db
     .prepare(
       `SELECT * FROM pas_snow_dev_notes
-       WHERE game_id = ?
+       WHERE game_id = ? AND table_id = ?
        ORDER BY done ASC, created_at DESC`,
     )
-    .all(GAME_PAS_SNOW) as Array<Record<string, unknown>>;
+    .all(GAME_PAS_SNOW, tableId) as Array<Record<string, unknown>>;
   return rows.map(rowToNote);
 }
 
@@ -92,6 +92,7 @@ export function createPasSnowDevNote(
   author: string,
   bodyRaw: string,
   opts: { title?: string; kind?: string } = {},
+  tableId = "",
 ): { ok: true; note: PasSnowDevNote } | { ok: false; error: string } {
   const body = bodyRaw.trim();
   if (body.length < 2) return { ok: false, error: "notatka za krótka" };
@@ -103,8 +104,8 @@ export function createPasSnowDevNote(
   const createdAt = new Date().toISOString();
   db.prepare(
     `INSERT INTO pas_snow_dev_notes
-      (id, author, body, created_at, done, kind, title, updated_at, game_id)
-     VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+      (id, author, body, created_at, done, kind, title, updated_at, game_id, table_id)
+     VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     author.trim() || "MG",
@@ -114,6 +115,7 @@ export function createPasSnowDevNote(
     title,
     createdAt,
     GAME_PAS_SNOW,
+    tableId,
   );
   const row = db
     .prepare(`SELECT * FROM pas_snow_dev_notes WHERE id = ?`)
@@ -129,10 +131,11 @@ export function updatePasSnowDevNote(
     kind?: string;
     done?: boolean;
   },
+  tableId = "",
 ): { ok: true; note: PasSnowDevNote } | { ok: false; error: string } {
   const existing = db
-    .prepare(`SELECT * FROM pas_snow_dev_notes WHERE id = ?`)
-    .get(id) as Record<string, unknown> | undefined;
+    .prepare(`SELECT * FROM pas_snow_dev_notes WHERE id = ? AND table_id = ?`)
+    .get(id, tableId) as Record<string, unknown> | undefined;
   if (!existing) return { ok: false, error: "brak notatki" };
 
   const body =
@@ -174,5 +177,5 @@ export function setPasSnowDevNoteDone(
   id: string,
   done: boolean,
 ): { ok: true; note: PasSnowDevNote } | { ok: false; error: string } {
-  return updatePasSnowDevNote(id, { done });
+  return updatePasSnowDevNote(id, { done }, "");
 }

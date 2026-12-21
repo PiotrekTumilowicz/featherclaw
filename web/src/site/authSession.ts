@@ -24,6 +24,19 @@ export function persistToken(token: string | null): void {
   localStorage.removeItem(LEGACY_TOKEN_KEY)
 }
 
+export const PAS_SNOW_TABLE_KEY = 'pas-snow-table-id'
+
+export function readPasSnowTableId(): string | null {
+  if (typeof localStorage === 'undefined') return null
+  return localStorage.getItem(PAS_SNOW_TABLE_KEY)
+}
+
+export function persistPasSnowTableId(id: string | null): void {
+  if (typeof localStorage === 'undefined') return
+  if (id) localStorage.setItem(PAS_SNOW_TABLE_KEY, id)
+  else localStorage.removeItem(PAS_SNOW_TABLE_KEY)
+}
+
 export function authHeaders(): HeadersInit {
   const t = readToken()
   const h: Record<string, string> = { 'Content-Type': 'application/json' }
@@ -32,6 +45,8 @@ export function authHeaders(): HeadersInit {
     // Fallback gdy proxy ucina Authorization.
     h['X-FC-Token'] = t
   }
+  const tableId = readPasSnowTableId()
+  if (tableId) h['X-Pas-Snow-Table'] = tableId
   return h
 }
 

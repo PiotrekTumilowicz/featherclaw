@@ -28,8 +28,9 @@ Host, domena, backup i komendy aktualizacji: [`wiki.md`](wiki.md). Admin otwiera
 1. Wejdź na `/pas-snow` i zaloguj się kontem BezaSpace.
 2. Bez logowania strona nie prowadzi stołu (sync sesji wymaga konta).
 3. Rola:
-   - **MG**: flaga MG/admin albo nick z listy `luko`, `konrad`, `admin`.
-   - **Gracz**: pozostali zalogowani.
+   - **MG**: konto wskazane jako mistrz tej sesji, albo admin.
+   - **Gracz**: konto dopisane przez MG do tej sesji.
+   - Inne zalogowane konto nie widzi cudzej sesji. Admin może utworzyć nową sesję i wskazać mistrza. MG zapisuje listę graczy przy stole.
 4. Menu w nagłówku:
    - Nawigacja, konto, CRT, intensywność CRT i pauza animacji.
    - MG przełącza **Widok** na pasku Pas Snów: Mistrz gry albo Gracz.

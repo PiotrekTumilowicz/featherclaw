@@ -204,7 +204,8 @@ Jedno konto BezaSpace działa na stronie, w Featherclaw i w Pas Śnie. Token sie
 | Gość | bez logowania | czyta stronę i wpisy |
 | Gracz | zwykłe konto | gra, Pas Snów po powiązaniu karty |
 | Admin strony | flaga `is_admin` albo nick `admin` | `/edit`, wpisy, `/wiki` |
-| MG Pas Snów | członkostwo MG w grze `pas-snow`, admin, albo nick `luko`, `konrad`, `admin` | sesja, karty, mapa, notatki MG |
+| MG Pas Snów | mistrz przypisany do konkretnej sesji, albo admin | sesja, karty, mapa, notatki MG i lista graczy tego stołu |
+| Gracz sesji | konto dopisane przez MG tej sesji | widzi tylko swój stół |
 
 Hasła nie są w tej wiki. Zmiana hasła: menu konta na `/`, `/play` albo `/edit`.
 
@@ -220,13 +221,17 @@ Klient łączy się WebSocketem z tym samym hostem: lokalnie `ws://`, na domenie
 
 ### Pas Snów — `/pas-snow`
 
-Stół RPG 12×8. Sesja, karty, notatki i biblioteka map są na serwerze.
+Stół RPG 12×8. Każda sesja należy do jednego mistrza gry. MG wybiera graczy. Admin widzi wszystkie sesje i może utworzyć nową oraz wskazać mistrza. Konto spoza listy nie dostaje sesji.
 
-| Klucz w SQLite `game_kv`, gra `pas-snow` | Zawartość |
+Obecny stół powstał z dotychczasowej sesji. Na produkcji mistrzem jest konto `LuKo`, a gracze wynikają z kart: `Piter` i `asia`.
+
+| Gdzie w SQLite | Zawartość |
 |---|---|
-| `session-v1` | sceny, mapa, mgła, obsada |
-| `characters-v1` | karty postaci |
-| `map-library-v1` | ukryte i własne kafelki |
+| `pas_snow_tables` | sesja, karty i mistrz każdego stołu |
+| `pas_snow_table_players` | gracze dopisani przez MG |
+| `game_kv` `session-v1` | kopia pierwszej sesji, bez kasowania starego klucza |
+| `game_kv` `characters-v1` | kopia kart pierwszej sesji |
+| `game_kv` `map-library-v1` | ukryte i własne kafelki, wspólne dla stołów |
 
 Własne PNG map leżą w `/app/data/pas-snow-tiles`.
 

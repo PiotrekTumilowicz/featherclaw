@@ -1,3 +1,94 @@
+.pas-snow-page .pas-snow-chrome[hidden],
+.pas-snow-page main[hidden] {
+  display: none !important;
+}
+.ps-session-gate,
+.ps-session-tools {
+  flex: 0 0 auto;
+  max-height: 42dvh;
+  overflow: auto;
+  margin: 12px;
+  padding: 12px;
+  border: 1px solid #3a3f4a;
+  background: #16181f;
+  color: #e8e2d6;
+  display: grid;
+  gap: 10px;
+}
+.ps-session-gate h1 { margin: 0; font-size: 22px; }
+.ps-session-gate p, .ps-session-tools p { margin: 0; font-size: 15px; line-height: 1.45; }
+.ps-session-create,
+.ps-session-tools fieldset {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.ps-session-tools fieldset {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  min-height: 8rem;
+  max-height: 9.5rem;
+  overflow: auto;
+}
+.ps-session-tools > * { min-height: min-content; }
+.ps-session-tools legend { grid-column: 1 / -1; }
+.ps-session-tools-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ps-session-tools-bar p { flex: 1 1 12rem; }
+.ps-session-create label,
+.ps-session-tools label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.ps-session-create input,
+.ps-session-tools input[type="text"],
+.ps-session-gate input {
+  min-height: 44px;
+  font-size: 16px;
+}
+.ps-session-create button,
+.ps-session-tools button,
+.ps-session-gate button {
+  min-height: 44px;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ps-session-tools label:has(input[type="checkbox"]) {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: 44px;
+}
+.ps-session-open {
+  display: none;
+  min-height: 44px;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* Phone: the closed session bar must not cover the map or the session picker. */
+@media (max-width: 820px) {
+  .ps-session-open { display: inline-flex; align-items: center; }
+  .ps-session-tools:not(.is-open) { display: none; }
+  .pas-snow-page { position: relative; }
+  .ps-session-tools.is-open {
+    position: absolute;
+    z-index: 30;
+    top: 64px;
+    left: 8px;
+    right: 8px;
+    margin: 0;
+    max-height: min(62dvh, 28rem);
+  }
+}
+
 /* Player workspace. Keep all pages mounted so a draft survives tab changes. */
 .ps-side-tabs { display: none; }
 .pas-snow-root .ps-player-deck { scrollbar-width: none; }

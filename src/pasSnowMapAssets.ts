@@ -4,10 +4,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { dataDir } from "./db.js";
+import { dataDir, db } from "./db.js";
 import { GAME_PAS_SNOW, loadGameKv, saveGameKv } from "./games.js";
 import { decodePng32 } from "./pasSnowTileValidate.js";
-import { loadPasSnowSessionJson } from "./pasSnowSession.js";
 
 const LIBRARY_KEY = "map-library-v1";
 export const PAS_SNOW_TILE_DIR = path.join(dataDir, "pas-snow-tiles");
@@ -71,8 +70,7 @@ export function readCustomTilePng(id: string): Buffer | null {
   return fs.readFileSync(file);
 }
 
-function sessionUsesAsset(id: string): boolean {
-  const raw = loadPasSnowSessionJson();
+function sessionJsonUsesAsset(raw: string | null, id: string): boolean {
   if (!raw) return false;
   try {
     const data = JSON.parse(raw) as {
@@ -100,6 +98,15 @@ function sessionUsesAsset(id: string): boolean {
     return true;
   }
   return false;
+}
+
+function sessionUsesAsset(id: string): boolean {
+  const legacy = loadGameKv(GAME_PAS_SNOW, "session-v1");
+  if (sessionJsonUsesAsset(legacy, id)) return true;
+  const rows = db
+    .prepare(`SELECT session_json FROM pas_snow_tables`)
+    .all() as Array<{ session_json: string | null }>;
+  return rows.some((row) => sessionJsonUsesAsset(row.session_json, id));
 }
 
 export function hideBuiltinTile(id: string): MapLibraryState {

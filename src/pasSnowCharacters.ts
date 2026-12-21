@@ -1,17 +1,21 @@
 /**
  * Stan postaci Pas Snów (JSON w SQLite) — wspólny dla MG i graczy, scoped do gry.
  */
-import { GAME_PAS_SNOW, loadGameKv, saveGameKv } from "./games.js";
+import {
+  loadTableCharactersJson,
+  saveTableCharactersJson,
+} from "./pasSnowTables.js";
 
-const CHARACTERS_KEY = "characters-v1";
-
-export function loadPasSnowCharactersJson(): string | null {
-  return loadGameKv(GAME_PAS_SNOW, CHARACTERS_KEY);
+export function loadPasSnowCharactersJson(tableId: string): string | null {
+  return loadTableCharactersJson(tableId);
 }
 
-export function savePasSnowCharactersJson(json: string): {
+export function savePasSnowCharactersJson(
+  tableId: string,
+  json: string,
+): {
   ok: true;
   updatedAt: string;
 } {
-  return saveGameKv(GAME_PAS_SNOW, CHARACTERS_KEY, json);
+  return saveTableCharactersJson(tableId, json);
 }

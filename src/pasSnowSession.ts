@@ -1,21 +1,25 @@
 /**
  * Sesja Pas Snów (sceny, pionki, ekwipunek…) — JSON w SQLite, scoped do gry.
  */
-import { GAME_PAS_SNOW, loadGameKv, saveGameKv } from "./games.js";
-import { loadPasSnowCharactersJson } from "./pasSnowCharacters.js";
 import { executeRecipeSummary, parseRecipe } from "./pasSnowDice.js";
+import {
+  loadTableCharactersJson,
+  loadTableSessionJson,
+  saveTableSessionJson,
+} from "./pasSnowTables.js";
 
-const SESSION_KEY = "session-v1";
-
-export function loadPasSnowSessionJson(): string | null {
-  return loadGameKv(GAME_PAS_SNOW, SESSION_KEY);
+export function loadPasSnowSessionJson(tableId: string): string | null {
+  return loadTableSessionJson(tableId);
 }
 
-export function savePasSnowSessionJson(json: string): {
+export function savePasSnowSessionJson(
+  tableId: string,
+  json: string,
+): {
   ok: true;
   updatedAt: string;
 } {
-  return saveGameKv(GAME_PAS_SNOW, SESSION_KEY, json);
+  return saveTableSessionJson(tableId, json);
 }
 
 type SessionShape = {
@@ -49,8 +53,11 @@ type SessionShape = {
 };
 
 /** Token postaci powiązanej z nickiem konta (Bohaterowie.accountNick). */
-export function tokenKeyForAccountNick(nick: string): string | null {
-  const raw = loadPasSnowCharactersJson();
+export function tokenKeyForAccountNick(
+  nick: string,
+  tableId: string,
+): string | null {
+  const raw = loadTableCharactersJson(tableId);
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as {
@@ -84,10 +91,11 @@ function playerMoveAllowed(session: SessionShape, tokenKey: string): boolean {
 export function applyPasSnowPlayerMove(opts: {
   accountNick: string;
   cellKey: string;
+  tableId: string;
 }):
   | { ok: true; updatedAt: string; sessionJson: string }
   | { ok: false; error: string; status: number } {
-  const tokenKey = tokenKeyForAccountNick(opts.accountNick);
+  const tokenKey = tokenKeyForAccountNick(opts.accountNick, opts.tableId);
   if (!tokenKey) {
     return { ok: false, error: "brak postaci powiązanej z kontem", status: 403 };
   }
@@ -95,7 +103,7 @@ export function applyPasSnowPlayerMove(opts: {
     return { ok: false, error: "złe pole", status: 400 };
   }
 
-  const raw = loadPasSnowSessionJson();
+  const raw = loadPasSnowSessionJson(opts.tableId);
   if (!raw) {
     return { ok: false, error: "brak sesji", status: 404 };
   }
@@ -135,7 +143,7 @@ export function applyPasSnowPlayerMove(opts: {
   session.scenes = scenes;
 
   const sessionJson = JSON.stringify(session);
-  const saved = savePasSnowSessionJson(sessionJson);
+  const saved = savePasSnowSessionJson(opts.tableId, sessionJson);
   return { ok: true, updatedAt: saved.updatedAt, sessionJson };
 }
 
@@ -146,15 +154,16 @@ export function applyPasSnowPlayerMove(opts: {
  */
 export function applyPasSnowPlayerRoll(opts: {
   accountNick: string;
+  tableId: string;
 }):
   | { ok: true; updatedAt: string; sessionJson: string }
   | { ok: false; error: string; status: number } {
-  const tokenKey = tokenKeyForAccountNick(opts.accountNick);
+  const tokenKey = tokenKeyForAccountNick(opts.accountNick, opts.tableId);
   if (!tokenKey) {
     return { ok: false, error: "brak postaci powiązanej z kontem", status: 403 };
   }
 
-  const raw = loadPasSnowSessionJson();
+  const raw = loadPasSnowSessionJson(opts.tableId);
   if (!raw) {
     return { ok: false, error: "brak sesji", status: 404 };
   }
@@ -218,6 +227,6 @@ export function applyPasSnowPlayerRoll(opts: {
   session.entries = [entry, ...(session.entries ?? [])];
 
   const sessionJson = JSON.stringify(session);
-  const saved = savePasSnowSessionJson(sessionJson);
+  const saved = savePasSnowSessionJson(opts.tableId, sessionJson);
   return { ok: true, updatedAt: saved.updatedAt, sessionJson };
 }

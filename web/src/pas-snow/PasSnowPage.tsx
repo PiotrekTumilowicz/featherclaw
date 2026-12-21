@@ -64,11 +64,20 @@ import {
   pushUserUiPrefs,
   type UserUiPrefs,
 } from './uiPrefsApi'
-import { nickIsGm } from './roles'
 import {
   fetchMe,
+  persistPasSnowTableId,
+  readPasSnowTableId,
   type AuthUser,
 } from '../site/authSession'
+import {
+  assignTableGm,
+  createPasSnowTable,
+  fetchPasSnowTables,
+  fetchTableAccounts,
+  saveTablePlayers,
+  type PasSnowTable,
+} from './tablesApi'
 import {
   loadAvatars,
   resolveAvatarSrc,
@@ -545,6 +554,15 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   const [gmPanel, setGmPanel] = useState<GmPanelId | null>(null)
   const [view, setView] = useState<ViewMode>('player')
   const [account, setAccount] = useState<AuthUser | null>(null)
+  const [tables, setTables] = useState<PasSnowTable[]>([])
+  const [tableId, setTableId] = useState<string | null>(null)
+  const [tableReady, setTableReady] = useState(false)
+  const [tableAccounts, setTableAccounts] = useState<string[]>([])
+  const [playerDraft, setPlayerDraft] = useState<string[]>([])
+  const [newSessionTitle, setNewSessionTitle] = useState('')
+  const [newSessionGm, setNewSessionGm] = useState('')
+  const [tableMsg, setTableMsg] = useState('')
+  const [sessionToolsOpen, setSessionToolsOpen] = useState(false)
   const [devNotes, setDevNotes] = useState<DevNote[]>([])
   const [devNoteDraft, setDevNoteDraft] = useState('')
   const [devNoteTitle, setDevNoteTitle] = useState('')
@@ -995,9 +1013,13 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce snapshot
   }, [panelLayout, mapScale, dockOrder, panelsLocked, crtOn, account])
 
+  const openTable = tables.find((table) => table.id === tableId) ?? null
   const canUseGm = Boolean(
-    account && (account.isGm || account.isAdmin || nickIsGm(account.name)),
+    account &&
+      openTable &&
+      (openTable.role === 'gm' || openTable.role === 'admin'),
   )
+  const sessionOpen = Boolean(account && tableReady && tableId)
 
   function bindHeroForNick(nick: string) {
     const hero = heroForAccount(loadCharactersState(), nick)
@@ -1012,21 +1034,60 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     void fetchMe().then(async (me) => {
       if (cancelled) return
       setAccount(me)
-      if (me && (me.isGm || me.isAdmin || nickIsGm(me.name))) {
-        setView('gm')
-      } else {
-        setView('player')
-      }
-      if (me) {
-        await pullCharactersFromServer()
-        if (cancelled) return
-        bindHeroForNick(me.name)
-      }
+      if (!me) setView('player')
     })
     return () => {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    if (!account) {
+      setTables([])
+      setTableId(null)
+      setTableReady(false)
+      persistPasSnowTableId(null)
+      return
+    }
+    let cancelled = false
+    setTableReady(false)
+    void fetchPasSnowTables()
+      .then(async ({ tables: next, accounts }) => {
+        if (cancelled) return
+        setTables(next)
+        const saved = readPasSnowTableId()
+        const chosen =
+          next.find((table) => table.id === saved) ??
+          next.find((table) => table.id === 'legacy-v1') ??
+          next[0] ??
+          null
+        persistPasSnowTableId(chosen?.id ?? null)
+        setTableId(chosen?.id ?? null)
+        setPlayerDraft(chosen?.players ?? [])
+        if (accounts.length) setTableAccounts(accounts)
+        else if (chosen && (chosen.role === 'gm' || chosen.role === 'admin')) {
+          setTableAccounts(await fetchTableAccounts())
+        } else {
+          setTableAccounts([])
+        }
+        if (chosen && (chosen.role === 'gm' || chosen.role === 'admin')) {
+          setView('gm')
+        } else {
+          setView('player')
+        }
+        setTableReady(true)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setTables([])
+        setTableId(null)
+        persistPasSnowTableId(null)
+        setTableReady(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [account])
 
   const [charsTick, setCharsTick] = useState(0)
   const charsFpRef = useRef<string>('')
@@ -1037,6 +1098,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
       uiPrefsHydrated.current = false
       return
     }
+    if (!tableId) return
     let cancelled = false
     void (async () => {
       const parsed = await pullCharactersFromServer()
@@ -1099,11 +1161,11 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     return () => {
       cancelled = true
     }
-  }, [account?.name])
+  }, [account?.name, tableId])
 
   // Karty postaci na żywo (umiejętności MG → gracze bez F5).
   useEffect(() => {
-    if (!account) return
+    if (!account || !tableId) return
     function bumpFromEvent() {
       const local = loadCharactersState()
       const fp = charactersFingerprint(local)
@@ -1132,7 +1194,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
       window.removeEventListener(CHARACTERS_UPDATED_EVENT, bumpFromEvent)
       window.clearInterval(id)
     }
-  }, [account])
+  }, [account, tableId])
 
   useEffect(() => {
     if (view !== 'gm') setGmPanel(null)
@@ -1864,7 +1926,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
 
   // MG: auto-push sesji (~1.2s debounce), żeby gracze widzieli scenę/pionki na żywo.
   useEffect(() => {
-    if (!account || !canUseGm || skipPersist.current) return
+    if (!account || !tableId || !canUseGm || skipPersist.current) return
     const payload = buildSessionPayload()
     let fp = ''
     try {
@@ -1887,6 +1949,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mirror local persist deps
   }, [
     account,
+    tableId,
     canUseGm,
     scenes,
     editingScene,
@@ -1993,7 +2056,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
 
   // Po zalogowaniu: wczytaj sesję z serwera (nadpisuje lokalną, jeśli jest).
   useEffect(() => {
-    if (!account) return
+    if (!account || !tableId) return
     let cancelled = false
     void (async () => {
       try {
@@ -2013,11 +2076,11 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     return () => {
       cancelled = true
     }
-  }, [account])
+  }, [account, tableId])
 
   // Gracz: odświeżaj sesję z serwera, żeby widzieć scenę MG.
   useEffect(() => {
-    if (!account || canUseGm) return
+    if (!account || !tableId || canUseGm) return
     const tick = () => {
       void (async () => {
         try {
@@ -2036,11 +2099,11 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     }
     const id = window.setInterval(tick, 4000)
     return () => window.clearInterval(id)
-  }, [account, canUseGm])
+  }, [account, canUseGm, tableId])
 
   // MG: dociągaj wynik rzutu / ruch graczy z serwera, bez nadpisywania edycji mapy.
   useEffect(() => {
-    if (!account || !canUseGm) return
+    if (!account || !tableId || !canUseGm) return
     const tick = () => {
       void (async () => {
         try {
@@ -2142,7 +2205,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     }
     const id = window.setInterval(tick, 2500)
     return () => window.clearInterval(id)
-  }, [account, canUseGm, request, result, kinds])
+  }, [account, canUseGm, request, result, kinds, tableId])
 
   function toggleMovePermit(key: string) {
     // Przycisk: gdy może iść → zablokuj; gdy zablokowany → odblokuj.
@@ -3376,7 +3439,165 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
             : undefined)
         }
       />
-      <div className="pas-snow-chrome">
+      {account && tableReady && !tableId ? (
+        <section className="ps-session-gate" aria-live="polite">
+          <h1>Brak sesji</h1>
+          <p>To konto nie należy do żadnej sesji Pas Snów. Mistrz gry dopisuje graczy do swojego stołu.</p>
+          {account.isAdmin ? (
+            <form
+              className="ps-session-create"
+              onSubmit={(e) => {
+                e.preventDefault()
+                setTableMsg('')
+                void createPasSnowTable(newSessionTitle, newSessionGm)
+                  .then((table) => {
+                    persistPasSnowTableId(table.id)
+                    localStorage.removeItem(STORAGE_KEY)
+                    localStorage.removeItem('pas-snow-characters-v1')
+                    window.location.reload()
+                  })
+                  .catch((err: unknown) => {
+                    setTableMsg(err instanceof Error ? err.message : 'Nie udało się utworzyć sesji')
+                  })
+              }}
+            >
+              <label>
+                Nazwa sesji
+                <input value={newSessionTitle} onChange={(e) => setNewSessionTitle(e.target.value)} />
+              </label>
+              <label>
+                Mistrz gry
+                <input value={newSessionGm} onChange={(e) => setNewSessionGm(e.target.value)} placeholder="nick konta" />
+              </label>
+              <button type="submit">Utwórz sesję</button>
+            </form>
+          ) : null}
+          {tableMsg ? <p role="status">{tableMsg}</p> : null}
+        </section>
+      ) : null}
+      {sessionOpen && canUseGm ? (
+        <section
+          className={'ps-session-tools' + (sessionToolsOpen ? ' is-open' : '')}
+          aria-label="Sesja i gracze"
+        >
+          <div className="ps-session-tools-bar">
+            <p>
+              Sesja: <strong>{openTable?.title}</strong> · MG {openTable?.gmName}
+              {openTable?.players.length
+                ? ' · gracze: ' + openTable.players.join(', ')
+                : ' · brak graczy'}
+            </p>
+            <button
+              type="button"
+              aria-expanded={sessionToolsOpen}
+              onClick={() => setSessionToolsOpen((open) => !open)}
+            >
+              {sessionToolsOpen
+                ? 'Zamknij ustawienia sesji'
+                : account?.isAdmin
+                  ? 'Sesja i gracze'
+                  : 'Gracze przy stole'}
+            </button>
+          </div>
+          {sessionToolsOpen ? (
+          <>
+          <fieldset>
+            <legend>Gracze przy tym stole</legend>
+            {tableAccounts
+              .filter((name) => name.toLowerCase() !== (openTable?.gmName || '').toLowerCase())
+              .map((name) => (
+                <label key={name}>
+                  <input
+                    type="checkbox"
+                    checked={playerDraft.some((p) => p.toLowerCase() === name.toLowerCase())}
+                    onChange={(e) => {
+                      setPlayerDraft((prev) =>
+                        e.target.checked
+                          ? [...prev, name]
+                          : prev.filter((p) => p.toLowerCase() !== name.toLowerCase()),
+                      )
+                    }}
+                  />
+                  {name}
+                </label>
+              ))}
+            <button
+              type="button"
+              onClick={() => {
+                setTableMsg('')
+                void saveTablePlayers(playerDraft)
+                  .then((players) => {
+                    setPlayerDraft(players)
+                    setTables((prev) =>
+                      prev.map((table) =>
+                        table.id === tableId ? { ...table, players } : table,
+                      ),
+                    )
+                    setTableMsg('Zapisano graczy.')
+                  })
+                  .catch((err: unknown) => {
+                    setTableMsg(err instanceof Error ? err.message : 'Nie zapisano graczy')
+                  })
+              }}
+            >
+              Zapisz graczy
+            </button>
+          </fieldset>
+          {account?.isAdmin ? (
+            <form
+              className="ps-session-create"
+              onSubmit={(e) => {
+                e.preventDefault()
+                setTableMsg('')
+                void createPasSnowTable(newSessionTitle, newSessionGm)
+                  .then((table) => {
+                    persistPasSnowTableId(table.id)
+                    localStorage.removeItem(STORAGE_KEY)
+                    localStorage.removeItem('pas-snow-characters-v1')
+                    window.location.reload()
+                  })
+                  .catch((err: unknown) => {
+                    setTableMsg(err instanceof Error ? err.message : 'Nie udało się utworzyć sesji')
+                  })
+              }}
+            >
+              <label>
+                Nowa sesja
+                <input value={newSessionTitle} onChange={(e) => setNewSessionTitle(e.target.value)} />
+              </label>
+              <label>
+                Mistrz gry
+                <input value={newSessionGm} onChange={(e) => setNewSessionGm(e.target.value)} />
+              </label>
+              <button type="submit">Utwórz sesję</button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newSessionGm.trim()) return
+                  setTableMsg('')
+                  void assignTableGm(newSessionGm)
+                    .then((gmName) => {
+                      setTableMsg('Mistrzem gry jest ' + gmName + '.')
+                      window.location.reload()
+                    })
+                    .catch((err: unknown) => {
+                      setTableMsg(err instanceof Error ? err.message : 'Nie zmieniono mistrza')
+                    })
+                }}
+              >
+                Ustaw mistrza tej sesji
+              </button>
+            </form>
+          ) : null}
+          </>
+          ) : null}
+          {tableMsg ? <p role="status">{tableMsg}</p> : null}
+        </section>
+      ) : null}
+      <div
+        className="pas-snow-chrome"
+        hidden={Boolean(account && (!tableReady || !tableId))}
+      >
         <div className="pas-snow-chrome-start">
           <span className="pas-snow-chrome-brand">Pas Snów</span>
           <span className="pas-snow-chrome-context" aria-live="polite">
@@ -3392,6 +3613,36 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
             </span>
             <strong className="pas-snow-chrome-where">{whereHere}</strong>
           </span>
+          {sessionOpen && tables.length > 1 ? (
+            <label className="pas-snow-view-switch">
+              Sesja
+              <select
+                value={tableId ?? ''}
+                onChange={(e) => {
+                  persistPasSnowTableId(e.target.value)
+                  localStorage.removeItem(STORAGE_KEY)
+                  localStorage.removeItem('pas-snow-characters-v1')
+                  window.location.reload()
+                }}
+              >
+                {tables.map((table) => (
+                  <option key={table.id} value={table.id}>
+                    {table.title} · {table.gmName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {sessionOpen && canUseGm ? (
+            <button
+              type="button"
+              className="ps-session-open"
+              aria-expanded={sessionToolsOpen}
+              onClick={() => setSessionToolsOpen((open) => !open)}
+            >
+              {sessionToolsOpen ? 'Zamknij sesję' : 'Gracze'}
+            </button>
+          ) : null}
           {canUseGm ? (
             <label className="pas-snow-view-switch">
               Widok
@@ -3430,7 +3681,10 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
       </div>
 
       <div className={'pas-snow-root' + (isGM && gmPanel === 'map' ? ' is-map-edit' : '')}>
-        <main className={isGM ? 'gm-layout' : 'player-layout'}>
+        <main
+          className={isGM ? 'gm-layout' : 'player-layout'}
+          hidden={Boolean(account && (!tableReady || !tableId))}
+        >
           <div className="ps-status-bar" aria-live="polite">
             {isGM ? (
               <>

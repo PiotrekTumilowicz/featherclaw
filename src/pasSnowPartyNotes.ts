@@ -40,20 +40,21 @@ function rowToNote(row: Record<string, unknown>): PasSnowPartyNote {
 }
 
 /** Najnowsza aktywność na górze (edycja podnosi wpis). */
-export function listPasSnowPartyNotes(): PasSnowPartyNote[] {
+export function listPasSnowPartyNotes(tableId: string): PasSnowPartyNote[] {
   const rows = db
     .prepare(
       `SELECT * FROM pas_snow_party_notes
-       WHERE game_id = ?
+       WHERE game_id = ? AND table_id = ?
        ORDER BY COALESCE(updated_at, created_at) DESC, created_at DESC`,
     )
-    .all(GAME_PAS_SNOW) as Array<Record<string, unknown>>;
+    .all(GAME_PAS_SNOW, tableId) as Array<Record<string, unknown>>;
   return rows.map(rowToNote);
 }
 
 export function createPasSnowPartyNote(
   author: string,
   bodyRaw: string,
+  tableId: string,
 ): { ok: true; note: PasSnowPartyNote } | { ok: false; error: string } {
   const body = bodyRaw.trim();
   if (body.length < 1) return { ok: false, error: "notatka pusta" };
@@ -63,9 +64,16 @@ export function createPasSnowPartyNote(
   const createdAt = new Date().toISOString();
   db.prepare(
     `INSERT INTO pas_snow_party_notes
-     (id, game_id, author, body, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, NULL)`,
-  ).run(id, GAME_PAS_SNOW, author.trim().slice(0, 48) || "?", body, createdAt);
+     (id, game_id, author, body, created_at, updated_at, table_id)
+     VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+  ).run(
+    id,
+    GAME_PAS_SNOW,
+    author.trim().slice(0, 48) || "?",
+    body,
+    createdAt,
+    tableId,
+  );
   const row = db
     .prepare(`SELECT * FROM pas_snow_party_notes WHERE id = ?`)
     .get(id) as Record<string, unknown>;
@@ -75,10 +83,13 @@ export function createPasSnowPartyNote(
 export function updatePasSnowPartyNote(
   id: string,
   bodyRaw: string,
+  tableId: string,
 ): { ok: true; note: PasSnowPartyNote } | { ok: false; error: string } {
   const existing = db
-    .prepare(`SELECT * FROM pas_snow_party_notes WHERE id = ? AND game_id = ?`)
-    .get(id, GAME_PAS_SNOW) as Record<string, unknown> | undefined;
+    .prepare(
+      `SELECT * FROM pas_snow_party_notes WHERE id = ? AND game_id = ? AND table_id = ?`,
+    )
+    .get(id, GAME_PAS_SNOW, tableId) as Record<string, unknown> | undefined;
   if (!existing) return { ok: false, error: "brak notatki" };
   const body = bodyRaw.trim();
   if (body.length < 1) return { ok: false, error: "notatka pusta" };
@@ -96,12 +107,13 @@ export function updatePasSnowPartyNote(
 
 export function deletePasSnowPartyNote(
   id: string,
+  tableId: string,
 ): { ok: true } | { ok: false; error: string } {
   const info = db
     .prepare(
-      `DELETE FROM pas_snow_party_notes WHERE id = ? AND game_id = ?`,
+      `DELETE FROM pas_snow_party_notes WHERE id = ? AND game_id = ? AND table_id = ?`,
     )
-    .run(id, GAME_PAS_SNOW);
+    .run(id, GAME_PAS_SNOW, tableId);
   if (info.changes === 0) return { ok: false, error: "brak notatki" };
   return { ok: true };
 }

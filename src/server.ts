@@ -53,6 +53,14 @@ import {
   savePasSnowCharactersJson,
 } from "./pasSnowCharacters.js";
 import {
+  assignPasSnowTableGm,
+  createPasSnowTable,
+  listAccountNames,
+  listTablesForUser,
+  setPasSnowTablePlayers,
+  tableRole,
+} from "./pasSnowTables.js";
+import {
   applyPasSnowPlayerMove,
   applyPasSnowPlayerRoll,
   loadPasSnowSessionJson,
@@ -94,7 +102,7 @@ function json(
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers":
-      "Content-Type, Authorization, X-FC-Token",
+      "Content-Type, Authorization, X-FC-Token, X-Pas-Snow-Table",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     ...extraHeaders,
   });
@@ -111,16 +119,43 @@ function requireAdmin(req: http.IncomingMessage) {
   return { ok: true as const, user, pub };
 }
 
-/** MG gry Pas Snów (rola w game_members) albo admin. */
-function requirePasSnowGm(req: http.IncomingMessage) {
+function requestedTableId(req: http.IncomingMessage): string {
+  const header = req.headers["x-pas-snow-table"];
+  if (typeof header === "string" && header.trim()) return header.trim();
+  const url = new URL(req.url ?? "/", "http://localhost");
+  return (url.searchParams.get("table") ?? "").trim();
+}
+
+/** Stół Pas Snów: gracz z listy MG, sam MG albo admin. */
+function requirePasSnowTable(
+  req: http.IncomingMessage,
+  need: "member" | "gm",
+) {
   const user = userFromToken(bearerToken(req));
   if (!user) return { ok: false as const, status: 401, error: "nie zalogowany" };
-  const pub = publicUser(user);
-  // isGm = membership pas-snow role=gm (nie globalne hasło/flaga strony).
-  if (!pub.isGm && !pub.isAdmin) {
+  const visible = listTablesForUser(user);
+  let tableId = requestedTableId(req);
+  if (!tableId) {
+    if (visible.length === 1) tableId = visible[0]!.id;
+    else if (visible.length === 0) {
+      return { ok: false as const, status: 403, error: "brak sesji dla tego konta" };
+    } else {
+      return { ok: false as const, status: 409, error: "wybierz sesję" };
+    }
+  }
+  const role = tableRole(user, tableId);
+  if (!role) {
+    return { ok: false as const, status: 403, error: "brak dostępu do tej sesji" };
+  }
+  if (need === "gm" && role === "player") {
     return { ok: false as const, status: 403, error: "tylko mistrz gry" };
   }
-  return { ok: true as const, user, pub };
+  return { ok: true as const, user, tableId, role };
+}
+
+/** MG otwartego stołu albo admin. */
+function requirePasSnowGm(req: http.IncomingMessage) {
+  return requirePasSnowTable(req, "gm");
 }
 
 function readJson(
@@ -435,7 +470,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Headers":
-        "Content-Type, Authorization, X-FC-Token",
+        "Content-Type, Authorization, X-FC-Token, X-Pas-Snow-Table",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     });
     res.end();
@@ -666,8 +701,13 @@ const server = http.createServer((req, res) => {
           json(res, 401, { error: "nie zalogowany" });
           return;
         }
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
         json(res, 200, {
-          charactersJson: loadPasSnowCharactersJson(),
+          charactersJson: loadPasSnowCharactersJson(gate.tableId),
         });
         return;
       }
@@ -701,16 +741,16 @@ const server = http.createServer((req, res) => {
           });
           return;
         }
-        const saved = savePasSnowCharactersJson(jsonText);
+        const saved = savePasSnowCharactersJson(gate.tableId, jsonText);
         json(res, 200, saved);
         return;
       }
 
       // Pas Snów — sesja / sceny / pionki (makieta)
       if (pathname === "/api/pas-snow/map-assets" && req.method === "GET") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
         json(res, 200, loadMapLibrary());
@@ -823,14 +863,104 @@ const server = http.createServer((req, res) => {
         return;
       }
 
-      if (pathname === "/api/pas-snow/session" && req.method === "GET") {
+      if (pathname === "/api/pas-snow/tables" && req.method === "GET") {
         const user = userFromToken(bearerToken(req));
         if (!user) {
           json(res, 401, { error: "nie zalogowany" });
           return;
         }
+        const pub = publicUser(user);
         json(res, 200, {
-          sessionJson: loadPasSnowSessionJson(),
+          tables: listTablesForUser(user),
+          accounts: pub.isAdmin ? listAccountNames() : undefined,
+        });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/tables" && req.method === "POST") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const body = await readJson(req);
+        const created = createPasSnowTable({
+          title: String(body.title ?? ""),
+          gmName: String(body.gmName ?? ""),
+        });
+        if (!created.ok) {
+          json(res, 400, { error: created.error });
+          return;
+        }
+        json(res, 201, { table: created.table });
+        return;
+      }
+
+      if (
+        pathname === "/api/pas-snow/tables/players" &&
+        req.method === "PUT"
+      ) {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        const body = await readJson(req);
+        const names = Array.isArray(body.players)
+          ? body.players.map((n) => String(n))
+          : [];
+        const saved = setPasSnowTablePlayers(gate.tableId, names);
+        if (!saved.ok) {
+          json(res, 400, { error: saved.error });
+          return;
+        }
+        json(res, 200, { players: saved.players });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/tables/gm" && req.method === "PUT") {
+        const admin = requireAdmin(req);
+        if (!admin.ok) {
+          json(res, admin.status, { error: admin.error });
+          return;
+        }
+        const gate = requirePasSnowTable(req, "gm");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        const body = await readJson(req);
+        const saved = assignPasSnowTableGm(
+          gate.tableId,
+          String(body.gmName ?? ""),
+        );
+        if (!saved.ok) {
+          json(res, 400, { error: saved.error });
+          return;
+        }
+        json(res, 200, { gmName: saved.gmName });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/tables/accounts" && req.method === "GET") {
+        const gate = requirePasSnowGm(req);
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        json(res, 200, { accounts: listAccountNames() });
+        return;
+      }
+
+      if (pathname === "/api/pas-snow/session" && req.method === "GET") {
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
+          return;
+        }
+        json(res, 200, {
+          sessionJson: loadPasSnowSessionJson(gate.tableId),
+          tableId: gate.tableId,
         });
         return;
       }
@@ -861,18 +991,19 @@ const server = http.createServer((req, res) => {
           json(res, 400, { error: "zły JSON sesji" });
           return;
         }
-        const saved = savePasSnowSessionJson(jsonText);
+        const saved = savePasSnowSessionJson(gate.tableId, jsonText);
         json(res, 200, saved);
         return;
       }
 
       // Gracz: własny pionek na scenie live (MG nadal blokuje przez moveBlocked).
       if (pathname === "/api/pas-snow/session/player-move" && req.method === "POST") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
+        const user = gate.user;
         let body: Record<string, unknown>;
         try {
           body = await readJson(req);
@@ -884,6 +1015,7 @@ const server = http.createServer((req, res) => {
         const result = applyPasSnowPlayerMove({
           accountNick: user.name,
           cellKey,
+          tableId: gate.tableId,
         });
         if (!result.ok) {
           json(res, result.status, { error: result.error });
@@ -899,12 +1031,16 @@ const server = http.createServer((req, res) => {
 
       // Gracz: wykonaj zlecony rzut (zapis na serwerze — bez pętli polla).
       if (pathname === "/api/pas-snow/session/player-roll" && req.method === "POST") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
-        const result = applyPasSnowPlayerRoll({ accountNick: user.name });
+        const user = gate.user;
+        const result = applyPasSnowPlayerRoll({
+          accountNick: user.name,
+          tableId: gate.tableId,
+        });
         if (!result.ok) {
           json(res, result.status, { error: result.error });
           return;
@@ -919,25 +1055,27 @@ const server = http.createServer((req, res) => {
 
       // Pas Snów — wspólne notatki stołu (gracze + MG)
       if (pathname === "/api/pas-snow/party-notes" && req.method === "GET") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
-        json(res, 200, { notes: listPasSnowPartyNotes() });
+        json(res, 200, { notes: listPasSnowPartyNotes(gate.tableId) });
         return;
       }
 
       if (pathname === "/api/pas-snow/party-notes" && req.method === "POST") {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
+        const user = gate.user;
         const body = await readJson(req);
         const result = createPasSnowPartyNote(
           user.name,
           String(body.body ?? body.message ?? ""),
+          gate.tableId,
         );
         if (!result.ok) {
           json(res, 400, { error: result.error });
@@ -951,9 +1089,9 @@ const server = http.createServer((req, res) => {
         pathname.startsWith("/api/pas-snow/party-notes/") &&
         req.method === "PATCH"
       ) {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
         const id = decodeURIComponent(
@@ -963,6 +1101,7 @@ const server = http.createServer((req, res) => {
         const result = updatePasSnowPartyNote(
           id,
           String(body.body ?? body.message ?? ""),
+          gate.tableId,
         );
         if (!result.ok) {
           json(res, 404, { error: result.error });
@@ -976,15 +1115,15 @@ const server = http.createServer((req, res) => {
         pathname.startsWith("/api/pas-snow/party-notes/") &&
         req.method === "DELETE"
       ) {
-        const user = userFromToken(bearerToken(req));
-        if (!user) {
-          json(res, 401, { error: "nie zalogowany" });
+        const gate = requirePasSnowTable(req, "member");
+        if (!gate.ok) {
+          json(res, gate.status, { error: gate.error });
           return;
         }
         const id = decodeURIComponent(
           pathname.slice("/api/pas-snow/party-notes/".length),
         );
-        const result = deletePasSnowPartyNote(id);
+        const result = deletePasSnowPartyNote(id, gate.tableId);
         if (!result.ok) {
           json(res, 404, { error: result.error });
           return;
@@ -1000,7 +1139,7 @@ const server = http.createServer((req, res) => {
           json(res, gate.status, { error: gate.error });
           return;
         }
-        json(res, 200, { notes: listPasSnowDevNotes() });
+        json(res, 200, { notes: listPasSnowDevNotes(gate.tableId) });
         return;
       }
 
@@ -1018,6 +1157,7 @@ const server = http.createServer((req, res) => {
           gate.user.name,
           String(body.body ?? body.message ?? ""),
           createOpts,
+          gate.tableId,
         );
         if (!result.ok) {
           json(res, 400, { error: result.error });
@@ -1050,7 +1190,7 @@ const server = http.createServer((req, res) => {
         if (body.title != null) patch.title = String(body.title);
         if (body.kind != null) patch.kind = String(body.kind);
         if (body.done !== undefined) patch.done = Boolean(body.done);
-        const result = updatePasSnowDevNote(id, patch);
+        const result = updatePasSnowDevNote(id, patch, gate.tableId);
         if (!result.ok) {
           json(res, 404, { error: result.error });
           return;
