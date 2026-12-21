@@ -148,28 +148,6 @@ export function AccountPage({ onNavigate }: Props) {
                 {user.isAdmin ? ' · admin' : ''}.
               </p>
               <div className="site-hero-actions">
-                <a
-                  className="site-btn filled"
-                  href="/play"
-                  onClick={(e) => {
-                    if (!onNavigate) return
-                    e.preventDefault()
-                    onNavigate('/play')
-                  }}
-                >
-                  Featherclaw
-                </a>
-                <a
-                  className="site-btn outline"
-                  href="/pas-snow"
-                  onClick={(e) => {
-                    if (!onNavigate) return
-                    e.preventDefault()
-                    onNavigate('/pas-snow')
-                  }}
-                >
-                  Pas Snów
-                </a>
                 <button
                   type="button"
                   className="site-btn outline"

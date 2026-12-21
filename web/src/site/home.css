@@ -326,17 +326,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 44px;
   padding: 0.35rem 0.9rem;
   border: 1px solid var(--site-cream);
   border-radius: 4px;
   background: transparent;
   color: var(--site-cream);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   text-decoration: none;
   cursor: pointer;
   box-shadow: none;
@@ -378,7 +378,9 @@
   transform: none;
   filter: none;
   animation: none;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
+  font-size: 16px;
+  text-transform: none;
 }
 
 .site-root button.site-btn.filled:hover:not(:disabled) {
@@ -399,7 +401,9 @@
   box-shadow: none;
   transform: none;
   animation: none;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
+  font-size: 16px;
+  text-transform: none;
 }
 
 .site-btn:active,
@@ -410,7 +414,9 @@
   transform: none;
   filter: none;
   animation: none;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
+  font-size: 16px;
+  text-transform: none;
 }
 
 .site-root button.site-btn.filled:active:not(:disabled) {
