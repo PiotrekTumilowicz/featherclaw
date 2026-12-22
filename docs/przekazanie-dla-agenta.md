@@ -1,6 +1,6 @@
 # Przekazanie projektu następnemu agentowi
 
-Stan na **2026-12-20** (Europe/Warsaw).
+Stan na **2026-12-22** (Europe/Warsaw).
 
 Ten tekst jest dla agenta, który przejmuje Featherclaw, BezaSpace i Pas Snów. Cel właściciela: można poprawiać wygląd i wygodę, ale nie wolno zepsuć tego, co już działa. Zmiany mają być raczej estetyczne niż mechaniczne.
 
@@ -17,7 +17,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 | Rzecz | Gdzie |
 |---|---|
-| Kod, z którego stoi żywa strona | gałąź `cursor/beza-ui-v10-d5e3`, nie `main` |
+| Kod, z którego stoi żywa strona | gałąź `cursor/gm-mobile-scroll-d5e3`, nie `main` |
 | Żywa strona | `https://piotrtumilowicz.pl` |
 | Pas Snów | `/pas-snow` |
 | Featherclaw | `/play` |
@@ -27,7 +27,9 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 `main` na GitHubie jest starszy niż gra na żywo. Katalog `~/featherclaw` na Raspberry Pi nie ma commitów i nie jest źródłem kodu.
 
-Żywa strona stoi na wydaniu v10. Gałąź `cursor/beza-ui-v11-d5e3` przenosi układ makiety v11 do komponentów React: wspólny nagłówek, blog, lobby, edytor, wiki i konto. Warstwa wyglądu jest w `web/src/site/beza-v10.css` i `web/src/site/beza-v11.css`. Układ wąskiego ekranu zostaje w `web/src/responsive.css`. To warstwa wyglądu. Nie przenoś tam zasad gry. Nie publikuj makiety HTML ani jej danych demonstracyjnych.
+Starsze nazwy gałęzi w notatkach, między innymi `cursor/site-wiki-d5e3` i `cursor/beza-ui-v10-d5e3`, opisują wcześniejsze wydania. Przed pracą sprawdź bieżącą gałąź, commit i bundle na żywej stronie. Na 2026-12-22 żywa strona stoi na `cursor/gm-mobile-scroll-d5e3`, commit `7d465b0`, z edytorem mapy v15. Bundle: `index-C0jQI0hl.js` i `index-DBnsYw_M.css`.
+
+Warstwa wyglądu strony jest w `web/src/site/`. Układ wąskiego ekranu zostaje w `web/src/responsive.css`. Edytor mapy Pas Snów ma układ w `web/src/site/workshop.css`. To warstwa wyglądu. Nie przenoś tam zasad gry. Nie publikuj makiety HTML ani jej danych demonstracyjnych.
 
 Zacznij od sprawdzenia gałęzi i od przeczytania obu dokumentów. Nie zaczynaj od przebudowy.
 
@@ -102,12 +104,12 @@ Jedno zdjęcie ekranu nie wystarcza. Trzeba kliknąć ścieżkę, którą zmiana
 
 ## 6. Jak wydać zmianę
 
-Aktualna droga jest w wiki, sekcja o aktualizacji. W skrócie:
+Aktualna droga jest w [`aktualizacja-strony.md`](aktualizacja-strony.md). W skrócie:
 
 1. Kopia bazy, `posts.json`, `web/dist` i `dist` na Pi.
 2. Build na Macu.
 3. Skopiowanie wyniku do działającego kontenera.
-4. Restart kontenera tylko wtedy, gdy zmienił się serwer. Sama podmiana `docs/wiki.md` restartu nie wymaga.
+4. Przy zmianie samego wyglądu wystarczy podmienić `web/dist`. Restart kontenera jest potrzebny tylko wtedy, gdy zmienił się serwer. Restart kończy pokoje Featherclaw, które są w pamięci.
 5. Sprawdzenie zdrowia, bundla i długości sesji.
 
 Nie wydawaj zmiany, która nie przeszła sprawdzenia z sekcji 5. Jeśli nie masz dostępu do hosta, zostaw sprawdzoną gałąź i napisz, czego brakuje.

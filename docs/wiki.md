@@ -1,6 +1,6 @@
 # Wiki BezaSpace, Featherclaw i Pas Snów
 
-Stan na **2026-12-21** (Europe/Warsaw). Żywa strona zostaje na wydaniu v10, dopóki nowszy wygląd nie zostanie wdrożony. To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
+Stan na **2026-12-22** (Europe/Warsaw). Żywa strona stoi na gałęzi `cursor/gm-mobile-scroll-d5e3`, z edytorem mapy v15. To jest jedno miejsce dla admina i dla agenta: gdzie co jest, jak wejść, jak sprawdzić i jak zaktualizować.
 
 Nie ma tu haseł, tokenów ani kluczy. Token tunelu Cloudflare żyje tylko w kontenerze na Raspberry Pi i nie należy go wypisywać.
 
@@ -72,7 +72,7 @@ Jeden proces Node serwuje stronę, API i WebSocket na porcie **3000**.
 
 Marka strony: **BezaSpace**. Dawna nazwa: Nestspace.
 
-Na gałęzi `cursor/beza-ui-v12-d5e3` wspólny nagłówek ma kota Bezę 24×24, nazwę BezaSpace i jedno Menu. Menu ma grupy Nawigacja, Konto, Wyświetlanie oraz Administracja dla admina. Strona główna stawia panoramę obok wstępu, trzy kadry gier i wpisy otwierane pod tytułem. Tap Tap pod `/tap-tap` jest zapowiedzią i nie otwiera gry. Konto jest pod `/konto` i używa tego samego logowania. Edytor ma listę wpisów obok formularza i podgląd. Wiki admina ma spis i wyszukiwanie. CRT, siła efektu i zatrzymanie ruchu są w Menu. Domyślna intensywność CRT to 38, dopóki w przeglądarce nie ma zapisanego `fc-crt-power`. CRT zapisuje się pod kluczem `fc-crt`, pauza pod `beza-motion`. Przy włączonym CRT widać maskę RGB i winietę, bez poziomych pasów przez litery. Suwak intensywności pojawia się tylko przy włączonym CRT. Pas Snów czyta ten sam przełącznik `fc-crt`. Lobby Featherclaw ma kolumnę tworzenia pokoju i listę otwartych pokoi; skład i głosy biorą się ze stanu gry. Na telefonie edytor mapy Pas Snów pokazuje planszę na całą szerokość, a biblioteka assetów wysuwa się od dołu. Powiększenie jest w Widoku, gestem dwóch palców i w menu kontekstowym Dopasuj widok. Plansza zostaje siatką 12×8. Stół MG zostaje w płaskich, równo ustawionych oknach. Pokój Featherclaw pokazuje pixelartową tawernę, drewniany stół i miejsca wokół niego; wolne miejsca widać, dopóki gra nie wystartuje. Na telefonie rysunek tawerny wypełnia scenę, a ptaki siedzą bliżej stołu. Deszcz nie jest podłączony, bo zapisane sceny nie mają klimatu deszczu.
+Na gałęzi `cursor/gm-mobile-scroll-d5e3` wspólny nagłówek ma kota Bezę 24×24, nazwę BezaSpace i jedno Menu. Menu ma grupy Nawigacja, Konto, Wyświetlanie oraz Administracja dla admina. Strona główna stawia panoramę obok wstępu, trzy kadry gier i wpisy otwierane pod tytułem. Tap Tap pod `/tap-tap` jest zapowiedzią i nie otwiera gry. Konto jest pod `/konto` i używa tego samego logowania. Edytor ma listę wpisów obok formularza i podgląd. Wiki admina ma spis i wyszukiwanie. CRT, siła efektu i zatrzymanie ruchu są w Menu. Domyślna intensywność CRT to 38, dopóki w przeglądarce nie ma zapisanego `fc-crt-power`. CRT zapisuje się pod kluczem `fc-crt`, pauza pod `beza-motion`. Przy włączonym CRT widać maskę RGB i winietę, bez poziomych pasów przez litery. Suwak intensywności pojawia się tylko przy włączonym CRT. Pas Snów czyta ten sam przełącznik `fc-crt`. Lobby Featherclaw ma kolumnę tworzenia pokoju i listę otwartych pokoi; skład i głosy biorą się ze stanu gry. Edytor mapy Pas Snów ma na desktopie planszę po lewej i narzędzia po prawej. Na telefonie plansza, narzędzia i biblioteka są w jednym pionowym układzie, bez wysuwanego okna. Powiększenie jest w Widoku, gestem dwóch palców i w menu kontekstowym Dopasuj widok. Plansza zostaje siatką 12×8. Stół MG zostaje w płaskich, równo ustawionych oknach. Pokój Featherclaw pokazuje pixelartową tawernę, drewniany stół i miejsca wokół niego; wolne miejsca widać, dopóki gra nie wystartuje. Na telefonie rysunek tawerny wypełnia scenę, a ptaki siedzą bliżej stołu. Deszcz nie jest podłączony, bo zapisane sceny nie mają klimatu deszczu.
 
 ---
 
@@ -269,8 +269,9 @@ Po porządku z 2026-12-20 na GitHubie zostały:
 |---|---|
 | `main` | ostatni merge na GitHubie, **starszy** niż gra na żywo |
 | `cursor/pas-snow-v4-look-d5e3` | plansza Pas Snów przed wiki |
-| `cursor/site-wiki-d5e3` | kod żywej strony przed wyglądem v10, wiki i baza w dokumentacji |
-| `cursor/beza-ui-v10-d5e3` | wygląd BezaSpace UI v10; to jest kod domeny |
+| `cursor/site-wiki-d5e3` | wcześniejszy kod strony, wiki i baza w dokumentacji |
+| `cursor/beza-ui-v10-d5e3` | wygląd BezaSpace UI v10; wcześniejsze wydanie domeny |
+| `cursor/gm-mobile-scroll-d5e3` | kod żywej strony: edytor mapy v15 i poprawka przewijania MG na telefonie |
 | `cursor/architektura-nestspace-191f` | otwarty PR #19 |
 | `cursor/training-docs-387f` | otwarty PR #18 |
 | `cursor/trim-edit-help-387f` | otwarty PR #21 |
@@ -291,7 +292,7 @@ Pull request przez aplikację GitHub wcześniej nie powstawał, bo aplikacja Cur
 
 ## 11. Jak zaktualizować stronę
 
-Obecna, sprawdzona droga: zbuduj na Macu i skopiuj wynik do działającego kontenera. Nie resetuje bazy.
+Krótka procedura od A do Z jest w [`aktualizacja-strony.md`](aktualizacja-strony.md). Obecna, sprawdzona droga: zbuduj na Macu i skopiuj wynik do działającego kontenera. Nie resetuje bazy. Przy zmianie samego frontendu restart kontenera nie jest potrzebny.
 
 ### 11.1 Kopia przed zmianą
 
@@ -339,13 +340,20 @@ ssh devops@192.168.100.166
 
 ```bash
 docker cp /tmp/featherclaw-web-dist/. deploy-featherclaw-1:/app/web/dist/
-docker cp /tmp/featherclaw-dist/. deploy-featherclaw-1:/app/dist/
 docker exec deploy-featherclaw-1 mkdir -p /app/docs
 docker cp /tmp/featherclaw-docs/. deploy-featherclaw-1:/app/docs/
+```
+
+Gdy zmienia się tylko wygląd strony albo dokumentacja, na tym koniec. Serwer czyta `web/dist` i `docs` przy żądaniu, więc restart nie jest potrzebny.
+
+Gdy zmienia się serwer, skopiuj też `dist` i zrestartuj kontener:
+
+```bash
+docker cp /tmp/featherclaw-dist/. deploy-featherclaw-1:/app/dist/
 docker restart deploy-featherclaw-1
 ```
 
-Potem z Maca powtórz sprawdzenie z sekcji 5. Porównaj długość `session-v1` i `characters-v1` przed i po. Restart kontenera nie powinien zmieniać bazy.
+Potem z Maca powtórz sprawdzenie z sekcji 5. Porównaj długość `session-v1` i `characters-v1` przed i po. Restart kończy pokoje Featherclaw, które były tylko w pamięci. Bazy nie rusza.
 
 Odczyt długości, **Pi, SSH**:
 

@@ -1,6 +1,6 @@
 # Pas Snów — instrukcja i założenia
 
-Wersja: **2026-12-20** (Europe/Warsaw)  
+Wersja: **2026-12-22** (Europe/Warsaw)  
 Źródło prawdy: UI i kod w tym repo, strona live `https://piotrtumilowicz.pl/pas-snow`.  
 Ten dokument jest żywy. Przy każdej zmianie gry dopisz datę w nagłówku i krótką notatkę w sekcji **Dziennik zmian**.
 
@@ -34,7 +34,7 @@ Host, domena, backup i komendy aktualizacji: [`wiki.md`](wiki.md). Admin otwiera
 4. Menu w nagłówku:
    - Nawigacja, konto, CRT, intensywność CRT i pauza animacji.
    - MG przełącza **Widok** na pasku Pas Snów: Mistrz gry albo Gracz.
-   - Na telefonie biblioteka mapy otwiera się przyciskiem Zmień i zamyka po wyborze kafelka.
+   - W edytorze mapy biblioteka jest na stronie: na desktopie po prawej od planszy, na telefonie pod planszą i narzędziami.
 5. Karta postaci gracza wiąże się z kontem polem **Konto (nick)** na karcie bohatera. Domyślnie: Piter → Gustaw (`G`), Asia → Imogen (`I`). Jeśli karta nie jest związana, gracz widzi komunikat, że MG wiąże nick w **Bohaterowie**.
 
 ---
@@ -163,7 +163,7 @@ Nowa scena nie publikuje się sama.
 
 ## 8. Tworzenie i edycja mapy
 
-Siatka 12×8. Trzy zakładki warstw w lewym panelu edytora.
+Siatka 12×8. Trzy zakładki warstw: Teren, Postacie i Mgła. Na desktopie plansza jest po lewej, a narzędzia po prawej. Na telefonie plansza, narzędzia i biblioteka idą w jednym pionowym układzie.
 
 ### Warstwa Teren
 
@@ -301,3 +301,4 @@ Przy zmianie UI albo zasad:
 | 2026-12-20 | Wygląd: na telefonie większe przyciski skali mapy i zakładki. Zasady stołu, ruch, rzut i zapis sesji bez zmian. CRT Pas Snów nadal włącza się w menu konta. |
 | 2026-12-20 | Wygląd v10: grafit, ciepła biel i bursztyn na stronie, lobby i stole. Plansza, edytor, ruch, rzut i zapis sesji bez zmian. |
 | 2026-12-20 | Stół MG i gracza: płaskie grafitowe okna bez gradientów. Na desktopie mapa jest po lewej, a narzędzia, karta, notatki i rzut stoją w jednej kolumnie po prawej. Na telefonie mapa zostaje pierwsza, a pasek dowodzenia jest w zakładce Dowodzenie. Ruch, rzut, zapis i plansza 12×8 bez zmian. |
+| 2026-12-22 | Wygląd edytora mapy v15: na desktopie plansza po lewej i narzędzia po prawej, na telefonie jeden pionowy układ. Ruch, rzut, zapis i plansza 12×8 bez zmian. |
