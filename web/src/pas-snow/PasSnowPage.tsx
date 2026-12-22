@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 /**
  * Pas Snów — lean port zachowania z makieta.html do React/TS.
  * Dlaczego jeden plik: prototyp lokalny bez warstw; multiplayer/DB/motywy = później.
@@ -6,6 +7,7 @@
  * Docelowo ta apka wisi pod /pas-snow na domenie (osobne repo, nie Featherclaw).
  */
 import {
+  useLayoutEffect,
   useEffect,
   useMemo,
   useRef,
@@ -3390,6 +3392,59 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
     if (added.length) setInvToast(added)
   }, [isGM, playerHeroStats, charsTick])
 
+  const [menuSlot, setMenuSlot] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => { setMenuSlot(document.getElementById('ps-session-slot')) }, [])
+  const closeGameMenu = () => menuSlot?.closest('dialog')?.close()
+  const sessionControls = <>
+          {sessionOpen && tables.length > 1 ? (
+            <label className="pas-snow-view-switch">
+              Sesja
+              <select
+                value={tableId ?? ''}
+                onChange={(e) => {
+                  persistPasSnowTableId(e.target.value)
+                  localStorage.removeItem(STORAGE_KEY)
+                  localStorage.removeItem('pas-snow-characters-v1')
+                  window.location.reload()
+                }}
+              >
+                {tables.map((table) => (
+                  <option key={table.id} value={table.id}>
+                    {table.title} · {table.gmName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {sessionOpen && canUseGm ? (
+            <button
+              type="button"
+              className="ps-session-open"
+              aria-expanded={sessionToolsOpen}
+              onClick={() => { closeGameMenu(); setSessionToolsOpen(open => !open) }}
+            >
+              {sessionToolsOpen ? 'Zamknij sesję' : 'Gracze'}
+            </button>
+          ) : null}
+          {canUseGm ? (
+            <label className="pas-snow-view-switch">
+              Widok
+              <select
+                value={view}
+                disabled={rolling}
+                onChange={(e) => { setView(e.target.value as 'gm' | 'player'); closeGameMenu() }}
+              >
+                <option value="gm">MG</option>
+                <option value="player">Gracz</option>
+              </select>
+            </label>
+          ) : null}
+  </>
+  function goToTablePage(id: string) {
+    closeGameMenu()
+    setGmPanel(null)
+    gmTableDeck.setActive(id)
+  }
   const onPlayTable = isGM && gmPanel === null
   const whereHere = !isGM
     ? 'Stół'
@@ -3403,8 +3458,25 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
       data-ps-palette={palette}
       data-ps-role={isGM ? 'gm' : 'player'}
       data-ps-where={whereHere}
+      data-session-menu={menuSlot ? 'ready' : undefined}
       style={{ ['--ps-font-scale' as string]: String(fontScale) }}
     >
+      {menuSlot && sessionOpen && (canUseGm || tables.length > 1) && createPortal(
+        <section className="ps-session-menu">
+          <h3>Pas Snów · {isGM ? 'MG' : 'Gracz'}</h3>
+          <div className="beza-menu-stack">{sessionControls}</div>
+          {isGM && <div className="beza-menu-links ps-mobile-shortcuts">
+            {GM_TABLE_DECK_PAGES.filter(page => !onPlayTable || !['map','roll'].includes(page.id)).map(page =>
+              <button type="button" key={page.id} onClick={() => goToTablePage(page.id)}>{page.label}</button>
+            )}
+            {orderedDock.filter(item => item.id !== 'table' && (!onPlayTable || item.id !== 'scenes')).map(item =>
+              <button type="button" key={item.id} onClick={() => {
+                closeGameMenu()
+                if (gmPanel !== item.id) toggleGmPanel(item.id)
+              }}>{item.label}</button>
+            )}
+          </div>}
+        </section>, menuSlot)}
       {tokenMenu && isGM ? (
         <TokenContextMenu
           menu={tokenMenu}
@@ -3611,49 +3683,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
             </span>
             <strong className="pas-snow-chrome-where">{whereHere}</strong>
           </span>
-          {sessionOpen && tables.length > 1 ? (
-            <label className="pas-snow-view-switch">
-              Sesja
-              <select
-                value={tableId ?? ''}
-                onChange={(e) => {
-                  persistPasSnowTableId(e.target.value)
-                  localStorage.removeItem(STORAGE_KEY)
-                  localStorage.removeItem('pas-snow-characters-v1')
-                  window.location.reload()
-                }}
-              >
-                {tables.map((table) => (
-                  <option key={table.id} value={table.id}>
-                    {table.title} · {table.gmName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          {sessionOpen && canUseGm ? (
-            <button
-              type="button"
-              className="ps-session-open"
-              aria-expanded={sessionToolsOpen}
-              onClick={() => setSessionToolsOpen((open) => !open)}
-            >
-              {sessionToolsOpen ? 'Zamknij sesję' : 'Gracze'}
-            </button>
-          ) : null}
-          {canUseGm ? (
-            <label className="pas-snow-view-switch">
-              Widok
-              <select
-                value={view}
-                disabled={rolling}
-                onChange={(e) => setView(e.target.value as 'gm' | 'player')}
-              >
-                <option value="gm">MG</option>
-                <option value="player">Gracz</option>
-              </select>
-            </label>
-          ) : null}
+          {!menuSlot && sessionControls}
         </div>
         <AccountMenu
           palette={palette}
@@ -3703,7 +3733,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       ? 'Rzut w toku'
                       : 'Bez rzutu'}
                 </span>
-                <span className="ps-status-permit">
+                <span className="ps-status-permit" hidden={!moveBlocked.length}>
                   {moveBlocked.length
                     ? 'Ruch zablokowany: ' +
                       moveBlocked.map((k) => names[k] || k).join(', ')
@@ -3734,7 +3764,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                 </span>
               </>
             )}
-            {result ? <span className="ps-status-result">{result}</span> : null}
+            {result ? <details className="ps-roll-summary"><summary>Ostatni rzut</summary><span className="ps-status-result">{result}</span></details> : null}
             {mapHint ? <span className="ps-status-hint">{mapHint}</span> : null}
           </div>
 
@@ -3758,12 +3788,12 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
           ) : null}
 
           {isGM && gmPanel === null ? (
-            <MobileDeckTabs
-              pages={GM_TABLE_DECK_PAGES}
-              active={gmTableDeck.active}
-              onSelect={gmTableDeck.setActive}
-              label="Widok stołu"
-            />
+            <nav className="ps-quick" aria-label="Widok stołu">
+              <button type="button" aria-pressed={gmTableDeck.active==='map'} onClick={() => goToTablePage('map')}>Mapa</button>
+              <button type="button" onClick={() => toggleGmPanel('scenes')}>Sceny</button>
+              <button type="button" aria-pressed={gmTableDeck.active==='roll'} onClick={() => goToTablePage('roll')}>Kości</button>
+              <button type="button" onClick={() => document.querySelector<HTMLButtonElement>('.beza-chrome-menu')?.click()}>Więcej</button>
+            </nav>
           ) : null}
 
           {isGM ? (
@@ -5352,6 +5382,8 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
               </GmWorkspace>
             ) : onPlayTable ? (
               <>
+              <details className="ps-command-fold">
+              <summary>Szybkie akcje MG</summary>
               <div className="ps-table-cmd" aria-label="Dowodzenie przy stole">
                 <div className="ps-table-cmd-group" role="group" aria-label="Ruch graczy">
                   <span className="ps-table-cmd-label">Ruch</span>
@@ -5489,6 +5521,7 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                   </button>
                 </div>
               </div>
+              </details>
               <MobileDeck
                 className="ps-float-stage"
                 pages={GM_TABLE_DECK_PAGES}
@@ -5505,13 +5538,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                   onFocus={() => setPanelFocus('map')}
                   onChange={(rect) => setPanelRect('map', rect)}
                 >
-                  {scene.info.description ? (
-                    <SceneDescription
-                      text={scene.info.description}
-                      className="ps-gm-table-desc"
-                      empty=""
-                    />
-                  ) : null}
                   <BoardViewport
                     className="ps-board-host ps-board-host--float"
                     scale={mapScale}
@@ -5527,6 +5553,13 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       {boardCells}
                     </MapBoard>
                   </BoardViewport>
+                  {scene.info.description ? (
+                    <SceneDescription
+                      text={scene.info.description}
+                      className="ps-gm-table-desc"
+                      empty=""
+                    />
+                  ) : null}
                   <MapAtmosphere
                     mood={scene.mapMood ?? DEFAULT_MAP_MOOD}
                     canEdit

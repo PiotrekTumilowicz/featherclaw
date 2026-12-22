@@ -649,3 +649,100 @@
     & .ps-gm-dock .ps-dock-btn:hover {color:#ffca7c;background:#ffca7c12}
   }
 }
+
+/* Pas Snów – stół i menu sesji */
+.ps-quick, .beza-menu .ps-session-menu .ps-mobile-shortcuts {display:none}
+.beza-menu .ps-session-menu .ps-session-open {display:flex;align-items:center;justify-content:center}
+.ps-session-menu .pas-snow-view-switch {display:flex;gap:12px;align-items:center;justify-content:space-between}
+.ps-session-menu select {min-width:0;max-width:70%;min-height:44px;background:#172131;color:#faf3e6;font-size:16px}
+.pas-snow-page[data-session-menu] .ps-session-tools:not(.is-open),
+.pas-snow-page[data-session-menu] .pas-snow-chrome:not(:has(.ps-session-open)) {display:none !important}
+.ps-roll-summary summary {cursor:pointer;color:#e3c18d}
+.ps-roll-summary[open] {flex-basis:100%}
+.pas-snow-page .pas-snow-root .ps-status-bar {max-height:none;overflow:visible;flex-wrap:wrap}
+.pas-snow-page .ps-status-bar .ps-status-permit[hidden] {display:none}
+.pas-snow-page .ps-status-bar .ps-roll-summary .ps-status-result {display:block;white-space:normal;overflow-wrap:anywhere}
+.pas-snow-page :is(.ps-gm-dock,.ps-quick,.ps-mobile-tabs,.ps-session-tools,.ps-status-bar) button {
+  transform:none !important;animation:none !important;letter-spacing:normal !important;box-shadow:none !important;
+}
+.pas-snow-page :is(.ps-gm-dock,.ps-quick,.ps-mobile-tabs,.ps-session-tools,.ps-status-bar) button::after {animation:none !important;content:none}
+@media(max-width:780px),(max-height:500px) and (max-width:980px){
+  .pas-snow-page:has(.ps-quick) {height:100dvh;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .pas-snow-page:has(.ps-quick) .pas-snow-root {flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .pas-snow-page:has(.ps-quick) .pas-snow-root main.gm-layout {flex:1 1 auto;min-height:0}
+  .beza-menu .ps-session-menu .ps-mobile-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+  .pas-snow-page[data-session-menu] .pas-snow-root main.gm-layout .ps-gm-dock:not(.is-rearrange) {display:none !important}
+  .pas-snow-page .pas-snow-root main.gm-layout:has(.ps-stage-table) {display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden;padding:0 10px 0}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-stage-table {flex:1 1 auto;min-height:0;width:100%;overflow-x:hidden !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch}
+  .pas-snow-page .ps-quick {display:grid;grid-template-columns:repeat(4,1fr);order:10;position:static;flex:none;background:#111925;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px);border-top:1px solid #394557}
+  .pas-snow-page .ps-quick button {background:none;border:0;border-top:2px solid transparent;color:#c6d0df;font:600 14px 'IBM Plex Mono',monospace;text-transform:none;padding:0;min-height:46px}
+  .pas-snow-page .ps-quick button[aria-pressed=true] {border-color:#ffca7c;color:#ffca7c}
+  .pas-snow-page .pas-snow-root main .ps-status-bar {padding:4px 0;gap:6px;max-height:none!important;height:auto;overflow:visible!important;font-size:13px;flex:none}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-status-bar .ps-status-primary,
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-status-turn:not(.is-hot){display:none}
+  .pas-snow-page .ps-status-bar:empty,
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-status-bar:not(:has(.ps-status-hint, .ps-roll-summary, .ps-status-permit:not([hidden]), .ps-status-turn.is-hot)) {display:none}
+  .pas-snow-page .ps-roll-summary summary {min-height:40px;line-height:40px}
+  .pas-snow-page .ps-gm-table-desc,.pas-snow-page .ps-scene-flavor p {font:normal 15px/1.5 'IBM Plex Mono',monospace;color:#d4deeb;opacity:1}
+  .pas-snow-page .pas-snow-root main .ps-mobile-tabs {order:10;padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+.ps-command-fold {flex:none}
+.ps-command-fold summary {cursor:pointer;color:#c1cdde;padding:7px 10px;font-size:14px}
+@media(max-width:780px),(max-height:500px) and (max-width:980px){
+  .ps-command-fold {display:none}
+  .pas-snow-page .pas-snow-root .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-title {min-height:44px;height:auto;padding:8px 10px}
+  .pas-snow-page .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-title-text {font:20px/1.25 Georgia,serif;color:#faf3e6}
+  .pas-snow-page .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-body {padding:6px;gap:10px}
+  .pas-snow-page .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-gm-table-desc {margin:8px 0}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-quick {margin-top:auto}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile {display:block;overflow:hidden !important;scrollbar-width:none}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-deck-page {display:none !important;width:100%;min-width:0}
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile[data-active-page="map"] .ps-deck-page[data-deck-page="map"],
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile[data-active-page="tools"] .ps-deck-page[data-deck-page="tools"],
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile[data-active-page="notes"] .ps-deck-page[data-deck-page="notes"],
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile[data-active-page="card"] .ps-deck-page[data-deck-page="card"],
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile[data-active-page="roll"] .ps-deck-page[data-deck-page="roll"] {display:block !important}
+}
+.pas-snow-page .ps-stage-table .ps-gm-table-desc {max-height:none;overflow:visible}
+@media(min-width:821px){
+  .pas-snow-page .ps-stage-table .ps-float-panel.is-map .ps-float-body {overflow:hidden;min-height:0}
+  .pas-snow-page .ps-stage-table .ps-float-panel.is-map .ps-board-viewport {
+    flex:1 1 0;min-height:220px;height:auto;display:flex;flex-direction:column;
+  }
+  .pas-snow-page .ps-stage-table .ps-float-panel.is-map .ps-board-viewport-stage {
+    flex:1 1 auto;min-height:0;height:auto;container-type:size;
+  }
+  .pas-snow-page .ps-stage-table .ps-float-panel.is-map .ps-board-viewport .board {--ps-cell:calc(min((100cqi - 4px)/12,(100cqh - 4px)/8)*var(--ps-map-zoom,1))}
+  .pas-snow-page .ps-gm-dock .ps-dock-btn {border:0;border-bottom:2px solid transparent;background:transparent;color:#c7d1df}
+  .pas-snow-page .ps-gm-dock .ps-dock-btn.is-active {color:#ffca7c;border-bottom-color:currentColor;background:#ffca7c12}
+}
+@media(max-width:780px),(max-height:500px) and (max-width:980px){
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-float-panel.is-map,
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-deck-page[data-deck-page="map"] {
+    overflow: visible !important;
+  }
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-body {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 360px) and (max-height: 600px) {
+  .pas-snow-page .pas-snow-root .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-title {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-body {
+    gap: 8px;
+    padding: 4px 6px 8px;
+  }
+  .pas-snow-page .pas-snow-root .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-gm-table-desc {
+    margin: 4px 0;
+  }
+  .pas-snow-page .ps-map-atmosphere {
+    margin-top: 0;
+    gap: 4px;
+  }
+  .pas-snow-page .ps-map-atmosphere-label { margin-bottom: 4px; }
+  .pas-snow-page .pas-snow-root main.gm-layout .ps-float-stage.is-mobile .ps-float-panel.is-map .ps-float-body {
+    padding-bottom: 4px;
+  }
+}

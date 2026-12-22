@@ -130,6 +130,7 @@ export function SiteChrome({ current, onNavigate, extra, crt }: Props) {
           </button>
         </div>
         <div className="beza-menu-body">
+          <div id="ps-session-slot" style={{display: 'contents'}} />
           <section>
             <h3>Nawigacja</h3>
             <nav className="beza-menu-links" aria-label="Nawigacja">

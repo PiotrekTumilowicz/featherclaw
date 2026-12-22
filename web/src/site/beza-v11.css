@@ -713,7 +713,8 @@ body:has(.table-shell.council) .account-menu {
 }
 
 .pas-snow-root .ps-stage-table .ps-gm-table-desc {
-  max-height: 3.2rem;
+  max-height: none;
+  overflow: visible;
 }
 
 .pas-snow-root .ps-stage-table .ps-float-stage.is-desktop .ps-float-edge {
