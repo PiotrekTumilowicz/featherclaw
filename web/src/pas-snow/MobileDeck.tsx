@@ -14,7 +14,8 @@ export type DeckPage = {
   label: string
 }
 
-const MOBILE_MQ = '(max-width: 780px)'
+const MOBILE_MQ =
+  '(max-width: 780px), (max-height: 500px) and (max-width: 980px)'
 
 export function useIsMobileDeck() {
   const [mobile, setMobile] = useState(() =>
@@ -112,10 +113,10 @@ export function MobileDeck({
     )
     if (!target) return
     skipIo.current = true
-    target.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      inline: 'start',
-      block: 'nearest',
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    root.scrollTo({
+      left: target.offsetLeft,
+      behavior: reduce ? 'instant' : 'smooth',
     })
     const t = window.setTimeout(() => {
       skipIo.current = false

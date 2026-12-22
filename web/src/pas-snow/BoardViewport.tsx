@@ -76,7 +76,11 @@ export function BoardViewport({
 
   return (
     <div
-      className={'ps-board-viewport' + (className ? ' ' + className : '')}
+      className={
+        'ps-board-viewport' +
+        (scale > 1 ? ' is-zoomed' : '') +
+        (className ? ' ' + className : '')
+      }
       style={{ ['--ps-map-zoom' as string]: String(scale) }}
       onWheel={onWheel}
       onTouchStart={onTouchStart}
