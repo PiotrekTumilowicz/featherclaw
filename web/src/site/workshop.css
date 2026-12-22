@@ -457,3 +457,195 @@
     padding-bottom: max(28px, env(safe-area-inset-bottom));
   }
 }
+
+/* Edytor MG. Jedna biblioteka w układzie strony, bez wysuwanego okna. */
+.pas-snow-page.is-map-edit .pas-snow-root.is-map-edit {
+  --edge: #344154;
+  --ink: #edf0f5;
+  --accent: #ffca7c;
+  & .ps-map-editor {
+    display:grid; grid-template-columns:minmax(0, 1fr) clamp(330px,29vw,420px);
+    align-items:start; gap:20px; height:auto; overflow:visible;
+  }
+  & .ps-map-editor .ps-map-canvas {grid-area:1/1; display:flex; flex-direction:column; gap:8px; overflow:visible; padding:0; min-width:0}
+  & .ps-map-editor .ps-map-assets:not(.is-open) {
+    display:flex; flex-flow:column; grid-area:1/2; position:static; transform:none; visibility:visible;
+    width:auto; min-width:0; height:auto; max-height:none; min-height:0;
+    background:#131c29; border:1px solid var(--edge); border-radius:7px; padding:0 12px 12px; gap:10px; overflow:visible;
+  }
+  & .ps-layer-strip {display:grid; grid-template-columns:1fr 1.24fr .9fr; position:sticky; top:0; background:#131c29; z-index:2; flex:none}
+  & .ps-layer-strip .ps-map-layer-tab {
+    color:#bbc7d9; background:none; text-align:center; font-size:14px; padding:0 4px; min-height:44px;
+    border:0; border-bottom:2px solid var(--edge); box-shadow:none; text-transform:none; letter-spacing:0;
+  }
+  & .ps-layer-strip button[aria-pressed=true] {color:var(--accent);border-color:currentColor;background:#ffca7c0d}
+  & .ps-map-assets .ps-map-layer:not(.is-active), & .ps-map-assets .ps-tile-cats {display:none}
+  & .ps-map-assets .ps-map-layer.is-active {display:flex;flex-flow:column;flex:none;gap:8px;padding:0;overflow:visible;border:none;background:none}
+  & .ps-map-layer .ps-map-cat-select {display:flex;order:-3;align-items:center;gap:8px;color:#b8c5d5}
+  & .ps-map-cat-select select {flex:1;min-width:0;min-height:42px;font-size:16px;background:#1a2535;color:var(--ink);border:1px solid var(--edge)}
+  & .ps-map-layer .ps-asset-grid {display:grid;order:-2;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:none;overflow:visible}
+  & .ps-asset-grid .ps-asset-btn {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;width:auto;min-width:0;padding:4px;gap:4px}
+  & .ps-asset-grid .ps-asset-btn span {display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+  & .ps-asset-grid .ps-map-field {grid-column:1/-1}
+  & .ps-map-edit-tools,& .ps-map-fog-tools {display:flex;flex-wrap:wrap;gap:6px}
+  & .ps-map-edit-tools[aria-label="Postacie"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .ps-map-assets .ps-map-aux-btn,& .ps-asset-grid .ps-asset-btn,& .ps-map-mobile-tools button {
+    background:#1b2636;border:1px solid var(--edge);border-radius:4px;color:var(--ink);box-shadow:none;
+    text-transform:none;letter-spacing:0;overflow-wrap:anywhere;
+  }
+  & .ps-map-assets .ps-map-aux-btn {min-height:40px;font-size:13px;padding:5px;flex:auto}
+  & .ps-map-assets .ps-asset-btn.is-selected,& .ps-map-assets .ps-map-aux-btn.is-permit-on,& .ps-map-mobile-tools button[aria-pressed=true] {border-color:var(--accent);color:var(--accent);background:#372c20}
+  & .ps-map-canvas .ps-map-mobile-tools {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  & .ps-map-mobile-tools button {min-height:40px;font-size:13px;padding:0 8px}
+  & .ps-brush-label {flex:1;min-width:60px;color:var(--accent);font-size:13px;overflow-wrap:anywhere}
+  & .ps-map-canvas .ps-map-canvas-board {position:relative;flex:none;width:100%;aspect-ratio:3/2;max-height:68dvh}
+  & .ps-map-canvas .ps-board-viewport.ps-board-host {height:100%;width:100%;min-height:0}
+  & .ps-map-canvas details {display:block;margin:0;border-top:1px solid var(--edge)}
+  & .ps-map-canvas summary {padding:12px 0;cursor:pointer;color:var(--ink)}
+  & .ps-map-desc-fold p {white-space:pre-wrap;overflow-wrap:anywhere}
+  & .ps-map-canvas-meta strong {font:normal 23px Georgia,serif}
+  & .ps-stage-map-edit .ps-workspace-map {overflow:hidden}
+}
+@media(max-width:820px){
+  .pas-snow-page.is-map-edit .pas-snow-root.is-map-edit {
+    & .ps-map-editor {display:flex;flex-direction:column;gap:8px;align-items:stretch}
+    & .ps-map-editor .ps-map-canvas {display:contents}
+    & .ps-map-canvas-meta {order:-5}
+    & .ps-map-canvas-board {order:-4}
+    & .ps-map-mobile-tools {order:-3}
+    & .ps-map-editor .ps-map-assets:not(.is-open) {order:-2;max-height:none;min-height:0;overflow:visible;flex:none;padding:0 6px 8px}
+    & .ps-layer-strip {position:static}
+    & .ps-map-layer .ps-asset-grid {grid-template-columns:repeat(auto-fit,minmax(46px,1fr));max-height:none}
+    & .ps-asset-grid .ps-asset-btn {min-height:48px}
+    & .ps-asset-grid .ps-asset-btn span {font-size:11px}
+    & .ps-map-canvas .ps-map-mobile-tools button {min-height:44px;padding:0 6px}
+    & .ps-map-assets .ps-map-aux-btn {min-height:44px}
+    & .ps-map-canvas-meta strong {font-size:19px}
+    & .ps-gm-dock {display:flex;flex-wrap:wrap;overflow-x:visible}
+    & .ps-gm-dock .ps-dock-btn {flex:none}
+    & .ps-mobile-tabs {display:none}
+    & .ps-status-bar > :not(.ps-status-hint) {display:none}
+    & .ps-status-bar:not(:has(.ps-status-hint)) {display:none}
+  }
+}
+.pas-snow-page.is-map-edit .pas-snow-root.is-map-edit {
+  color-scheme:dark;
+  & .ps-map-editor .ps-map-assets:not(.is-open) {display:flex !important;scrollbar-width:thin}
+  & .ps-layer-strip .ps-map-layer-tab[aria-pressed=true] {border-color:var(--accent);color:var(--accent);font-weight:600;background:#ffca7c12}
+  & .ps-layer-strip .ps-map-layer-tab {font-size:14px !important;opacity:1;box-shadow:none}
+  & .ps-map-assets .ps-map-edit-tools .ps-map-aux-btn {width:auto;min-width:0}
+  & .ps-asset-grid {scrollbar-width:thin}
+  & .ps-map-editor {padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:821px){
+  .pas-snow-page.is-map-edit {
+    & .ps-session-tools:not(.is-open), & .ps-status-bar:not(:has(.ps-status-hint)) {display:none}
+    & .pas-snow-chrome .ps-session-open {display:inline-flex}
+    & .pas-snow-chrome {padding-block:3px;min-height:0}
+    & .ps-gm-dock {gap:6px;flex-wrap:wrap}
+    & .ps-gm-dock button {min-height:36px;border-radius:4px;box-shadow:none}
+    & .ps-stage-map-edit .ps-workspace-map .ps-map-editor {height:100%;padding:0 6px 36px 0;overflow-y:auto;overflow-x:hidden}
+    & .ps-map-editor .ps-map-assets:not(.is-open) {max-height:none;min-height:0}
+    & .ps-map-editor .ps-map-canvas {overflow:visible;max-height:none;padding:0 5px 16px 0}
+    & .ps-map-editor .ps-map-canvas .ps-map-canvas-board {max-height:none;height:clamp(265px,calc(100dvh - 320px),65vw)}
+    & .ps-map-canvas .ps-board-viewport-stage {container-type:size}
+    & .ps-map-canvas .ps-board-viewport .board {--ps-cell:calc(min((100cqi - 2px)/12,(100cqh - 2px)/8)*var(--ps-map-zoom,1))}
+  }
+}
+@media(max-width:820px){
+  .pas-snow-page.is-map-edit .pas-snow-root.is-map-edit .ps-workspace-map .ps-map-editor {
+    overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior-y:contain;
+  }
+}
+.pas-snow-page.is-map-edit .pas-snow-root.is-map-edit .ps-map-editor {
+  overflow-anchor:none;
+  & .ps-layer-strip button {
+    display:block; min-width:0; width:100%; color:#c8d1df !important;
+    background:transparent !important; border:0 !important; border-bottom:2px solid #35455c !important;
+    text-align:center; font:600 14px 'IBM Plex Mono',monospace !important;
+  }
+  & .ps-layer-strip button[aria-pressed=true] {
+    color:#ffca7c !important; border-bottom-color:#ffca7c !important; background:#ffca7c10 !important;
+  }
+  & .ps-map-edit-tools:not([aria-label="Postacie"]) {
+    display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+  & .ps-map-edit-tools button.ps-map-aux-btn {padding:4px 2px !important;font-size:12px !important}
+  & .ps-map-assets button:hover {outline:1px solid #ffca7c;outline-offset:-2px}
+  & .ps-map-assets button:focus-visible {outline:2px solid white;outline-offset:-2px}
+}
+@media(max-width:820px){
+  .pas-snow-page.is-map-edit .pas-snow-root.is-map-edit .ps-map-editor {
+    & .ps-map-layer .ps-asset-grid {grid-auto-rows:minmax(48px,auto);align-content:start;max-height:none;gap:5px}
+    & .ps-asset-grid button.ps-asset-btn:not(.ps-asset-upload) {padding:2px !important;min-height:48px !important;height:auto !important;gap:1px}
+    & .ps-asset-grid button.ps-asset-btn img {width:32px !important;height:32px !important}
+    & .ps-asset-grid button.ps-asset-btn:has(img) span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    & .ps-map-edit-tools[aria-label="Postacie"] {max-height:none;overflow:visible}
+    & .ps-map-assets .ps-map-layer.is-active {margin:0;gap:6px}
+  }
+}
+/* Jeden pionowy obszar przewijania. Zoom zachowuje własną obsługę planszy. */
+.pas-snow-page.is-map-edit .pas-snow-root.is-map-edit {
+  & .ps-workspace-map .ps-map-editor {
+    scrollbar-width:thin; scrollbar-color:#58677c transparent; scrollbar-gutter:stable;
+    scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  }
+  & .ps-map-editor .ps-map-assets .ps-map-layer > :is(.ps-asset-grid,.ps-map-edit-tools,.ps-map-fog-tools) {
+    max-height:none;overflow:visible;flex-shrink:0;
+  }
+  & .ps-map-canvas details, & .ps-map-canvas details[open] > * {
+    max-height:none; overflow:visible; overflow-wrap:anywhere;
+  }
+  & .ps-map-editor .ps-map-layer .ps-asset-grid {grid-auto-rows:auto}
+  & .ps-map-assets .ps-map-edit-tools[aria-label="Postacie"] {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  & .ps-map-assets .ps-map-edit-tools[aria-label="Postacie"] button {min-height:44px !important}
+  & .ps-map-canvas .ps-board-viewport:not(.is-zoomed) .ps-board-viewport-stage {overflow:hidden}
+}
+.pas-snow-page.is-map-edit :is(button,select):not(.tile) {
+  letter-spacing:normal !important;
+  transition:color 120ms,background-color 120ms,border-color 120ms !important;
+}
+.pas-snow-page.is-map-edit :is(button,select):is(:hover,:active,:focus-visible) {
+  animation:none !important; transform:none !important; box-shadow:none !important;
+}
+.pas-snow-page.is-map-edit button:hover:not(:disabled)::after {animation:none !important}
+.pas-snow-page.is-map-edit .ps-map-editor select:hover {background:#1a2535;color:#edf0f5}
+@media(hover:hover) and (pointer:fine) {
+  .pas-snow-page.is-map-edit :is(button:not(.tile),select):hover:not(:disabled) {
+    outline:1px solid #ffca7c;outline-offset:-2px;
+  }
+}
+/* Nagłówek edytora przewija się z treścią. Nawigacja portalu zostaje. */
+@media(min-width:821px) {
+  .pas-snow-page.is-map-edit {
+    overflow-y:auto !important;overflow-x:hidden;scrollbar-gutter:stable;
+    scrollbar-width:thin;scrollbar-color:#58677c transparent;overflow-anchor:none;
+    & .ps-session-tools.is-open {flex:none;max-height:none;overflow:visible}
+    & .pas-snow-chrome:not([hidden]) {flex:none;position:static;padding:0 12px;min-height:44px}
+    & .pas-snow-chrome-start {width:100%;gap:10px;display:flex;align-items:center;flex-wrap:wrap}
+    & .pas-snow-chrome-context {margin-right:auto}
+    & .pas-snow-chrome-role,& .pas-snow-chrome-sep {display:none}
+    & .pas-snow-chrome .pas-snow-view-switch {font-size:13px !important;color:#b9c3d1;gap:4px}
+    & .pas-snow-chrome .ps-session-open,& .pas-snow-chrome .pas-snow-view-switch select {
+      align-items:center;background:transparent !important;box-shadow:none !important;
+      font:normal 14px 'IBM Plex Mono',monospace !important;min-height:40px;height:40px;
+      color:#d5dfea !important;padding:0 6px;border:0 !important;max-width:230px;
+    }
+    & .pas-snow-chrome .pas-snow-view-switch:last-child select {width:76px;min-width:0}
+    & .pas-snow-root.is-map-edit, & .pas-snow-root.is-map-edit main.gm-layout:not([hidden]),
+    & .pas-snow-root.is-map-edit .ps-stage.ps-stage-map-edit,
+    & .pas-snow-root.is-map-edit .ps-stage-map-edit .ps-workspace-map,
+    & .pas-snow-root.is-map-edit .ps-stage-map-edit .ps-workspace-map .ps-map-editor {
+      flex:none; height:auto !important;max-height:none;overflow:visible !important;min-height:0;
+    }
+    & .pas-snow-root.is-map-edit main.gm-layout:not([hidden]) {display:flex;flex-direction:column;gap:8px}
+    & .pas-snow-root.is-map-edit .ps-stage-map-edit .ps-workspace-map .ps-map-editor {
+      padding:0 0 calc(64px + env(safe-area-inset-bottom,0px));width:100%;gap:16px;
+      grid-template-columns:minmax(0,1fr) clamp(302px,29vw,420px)
+    }
+    & .ps-map-editor .ps-map-canvas .ps-map-canvas-board {height:auto;max-height:calc(100dvh - 286px);min-height:240px}
+    & .ps-gm-dock {position:static !important;display:flex;gap:4px;flex-wrap:wrap}
+    & .ps-gm-dock .ps-dock-btn {padding:0 9px;min-height:38px;border:0 !important;font-size:14px !important;color:#c1cdde;background:transparent}
+    & .ps-gm-dock .ps-dock-btn:hover {color:#ffca7c;background:#ffca7c12}
+  }
+}

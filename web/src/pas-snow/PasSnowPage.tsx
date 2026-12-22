@@ -643,7 +643,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   const [uploadLayer, setUploadLayer] = useState<'terrain' | 'object'>('object')
   const mapMotion = useMapMotion()
   const [mapGrid, setMapGrid] = useState(true)
-  const [mapSheet, setMapSheet] = useState(false)
   const [mapViewMenu, setMapViewMenu] = useState(false)
   const mapTapRef = useRef<{
     key: string
@@ -689,7 +688,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
   }
 
   function pickMapTool(next: string) {
-    setMapSheet(false)
     setTool(next)
     setMapLayer(layerForTool(next, customTiles))
     setSelected(null)
@@ -3825,34 +3823,8 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                 variant="map"
               >
               <div className="ps-map-editor" aria-label="Edytor mapy">
-                <aside
-                  className={'ps-map-assets' + (mapSheet ? ' is-open' : '')}
-                  aria-label="Assety mapy"
-                >
-                  <header className="ps-map-assets-head">
-                    <strong>Biblioteka</strong>
-                    <button
-                      type="button"
-                      className="ps-map-sheet-close"
-                      onClick={() => setMapSheet(false)}
-                    >
-                      Zamknij
-                    </button>
-                    <button
-                      type="button"
-                      className="ps-map-assets-close"
-                      aria-label="Wróć do sceny"
-                      onClick={() => setGmPanel('scenes')}
-                    >
-                      ✕
-                    </button>
-                  </header>
-                  <div
-                    className={
-                      'ps-map-layer' +
-                      (mapLayer === 'terrain' ? ' is-active' : '')
-                    }
-                  >
+                <aside className="ps-map-assets" aria-label="Narzędzia mapy">
+                  <nav className="ps-layer-strip" aria-label="Warstwy">
                     <button
                       type="button"
                       className="ps-map-layer-tab"
@@ -3866,6 +3838,39 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                     >
                       Teren
                     </button>
+                    <button
+                      type="button"
+                      className="ps-map-layer-tab"
+                      aria-pressed={mapLayer === 'tokens'}
+                      onClick={() => {
+                        setMapLayer('tokens')
+                        if (layerForTool(tool, customTiles) !== 'tokens') {
+                          pickMapTool('move')
+                        }
+                      }}
+                    >
+                      Postacie
+                    </button>
+                    <button
+                      type="button"
+                      className="ps-map-layer-tab"
+                      aria-pressed={mapLayer === 'fog'}
+                      onClick={() => {
+                        setMapLayer('fog')
+                        if (layerForTool(tool, customTiles) !== 'fog') {
+                          pickMapTool('fog-reveal')
+                        }
+                      }}
+                    >
+                      Mgła
+                    </button>
+                  </nav>
+                  <div
+                    className={
+                      'ps-map-layer' +
+                      (mapLayer === 'terrain' ? ' is-active' : '')
+                    }
+                  >
                     <div
                       className="ps-map-edit-tools"
                       role="toolbar"
@@ -4221,19 +4226,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       (mapLayer === 'tokens' ? ' is-active' : '')
                     }
                   >
-                    <button
-                      type="button"
-                      className="ps-map-layer-tab"
-                      aria-pressed={mapLayer === 'tokens'}
-                      onClick={() => {
-                        setMapLayer('tokens')
-                        if (layerForTool(tool, customTiles) !== 'tokens') {
-                          pickMapTool('move')
-                        }
-                      }}
-                    >
-                      Postacie
-                    </button>
                     <div
                       className="ps-map-edit-tools"
                       role="group"
@@ -4309,19 +4301,6 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                       'ps-map-layer' + (mapLayer === 'fog' ? ' is-active' : '')
                     }
                   >
-                    <button
-                      type="button"
-                      className="ps-map-layer-tab"
-                      aria-pressed={mapLayer === 'fog'}
-                      onClick={() => {
-                        setMapLayer('fog')
-                        if (layerForTool(tool, customTiles) !== 'fog') {
-                          pickMapTool('fog-reveal')
-                        }
-                      }}
-                    >
-                      Mgła
-                    </button>
                     <div
                       className="ps-map-fog-tools"
                       role="group"
@@ -4420,14 +4399,9 @@ export function PasSnowPage({ onOpenHome, onNavigate }: PasSnowPageProps = {}) {
                   ) : null}
                   </div>
                   <div className="ps-map-mobile-tools">
-                    <button
-                      type="button"
-                      className="ps-map-tool-now"
-                      onClick={() => setMapSheet(true)}
-                    >
-                      <span>{currentToolLabel()}</span>
-                      <span className="ps-change-tool">Zmień narzędzie</span>
-                    </button>
+                    <span className="ps-brush-label" aria-live="polite">
+                      {currentToolLabel()}
+                    </span>
                     <button
                       type="button"
                       onClick={() => setGmPanel('scenes')}
