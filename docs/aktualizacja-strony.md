@@ -2,7 +2,7 @@
 
 Aktualizacja idzie z Maca do działającego kontenera na Pi. Baza zostaje na miejscu.
 
-Źródło kodu żywej strony sprawdzaj przed buildem: gałąź, commit i bundle. Na 2026-12-22 żywa strona stoi na `cursor/pas-snow-v16-d5e3`, commit `7824ead`. Bundle: `index-NKyCjDTd.js` i `index-C4EOCnhp.css`. Starsze dokumenty wskazują wcześniejsze gałęzie.
+Źródło kodu żywej strony sprawdzaj przed buildem: gałąź, commit i bundle. Na 2026-12-22 żywa strona stoi na `cursor/pas-snow-v16-d5e3`. Frontend wydano z commita `7824ead`. Bundle: `index-NKyCjDTd.js` i `index-C4EOCnhp.css`. Starsze dokumenty wskazują wcześniejsze gałęzie.
 
 ## 1. Stan przed zmianą
 
