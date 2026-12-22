@@ -17,7 +17,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 | Rzecz | Gdzie |
 |---|---|
-| Kod, z którego stoi żywa strona | gałąź `cursor/gm-mobile-scroll-d5e3`, nie `main` |
+| Kod, z którego stoi żywa strona | gałąź `cursor/pas-snow-v16-d5e3`, nie `main` |
 | Żywa strona | `https://piotrtumilowicz.pl` |
 | Pas Snów | `/pas-snow` |
 | Featherclaw | `/play` |
@@ -27,7 +27,7 @@ Hasła, tokenów i kluczy tu nie ma i nie dopisuj ich.
 
 `main` na GitHubie jest starszy niż gra na żywo. Katalog `~/featherclaw` na Raspberry Pi nie ma commitów i nie jest źródłem kodu.
 
-Starsze nazwy gałęzi w notatkach, między innymi `cursor/site-wiki-d5e3` i `cursor/beza-ui-v10-d5e3`, opisują wcześniejsze wydania. Przed pracą sprawdź bieżącą gałąź, commit i bundle na żywej stronie. Na 2026-12-22 żywa strona stoi na `cursor/gm-mobile-scroll-d5e3`, commit `7d465b0`, z edytorem mapy v15. Bundle: `index-C0jQI0hl.js` i `index-DBnsYw_M.css`.
+Starsze nazwy gałęzi w notatkach, między innymi `cursor/site-wiki-d5e3` i `cursor/beza-ui-v10-d5e3`, opisują wcześniejsze wydania. Przed pracą sprawdź bieżącą gałąź, commit i bundle na żywej stronie. Na 2026-12-22 żywa strona stoi na `cursor/pas-snow-v16-d5e3`, commit `7824ead`, z układem stołu v16 i edytorem mapy v15. Bundle: `index-NKyCjDTd.js` i `index-C4EOCnhp.css`. Kopia sprzed wydania: `~/featherclaw-backups/20261222-v16/`.
 
 Warstwa wyglądu strony jest w `web/src/site/`. Układ wąskiego ekranu zostaje w `web/src/responsive.css`. Edytor mapy Pas Snów ma układ w `web/src/site/workshop.css`. To warstwa wyglądu. Nie przenoś tam zasad gry. Nie publikuj makiety HTML ani jej danych demonstracyjnych.
 
